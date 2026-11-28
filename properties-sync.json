@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-28T23:15:49.147Z",
-  "revision": 1795907746480,
+  "updatedAt": "2026-11-28T23:16:08.289Z",
+  "revision": 1795907766873,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -126,7 +126,7 @@
       "ownerName": "مكتب الطبي",
       "ownerPhone": "0914664430",
       "description": "شقة واسعة بمساحة 205 متر مربع بتصميم عصري وتشطيب ممتاز قريبة من كافة الخدمات.",
-      "closedStamp": "",
+      "closedStamp": "تم الإيجار",
       "likes": 9,
       "images": [],
       "primaryImage": "",
