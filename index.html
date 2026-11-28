@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -299,7 +299,7 @@
           <div>
             <h4 class="text-xs sm:text-sm font-black text-goldLuxury-300">الإملاء الصوتي الفوري للعقارات</h4>
             <p class="text-[11px] text-emeraldLuxury-100/80">
-              تحدث بالصوت أو اكتب تفاصيل العقار وسيتم إدراجه تلقائياً في الصفحة ومزامنته على جميع المتصفحات
+              أملي النص بالصوت أو راجعه ثم اضغط على «نشر العقار الآن» ليتم نشره ومزامنته فور إتمام النص
             </p>
           </div>
           <span id="voice-dictation-status" class="px-2.5 py-1 rounded-xl bg-emeraldLuxury-900 text-emeraldLuxury-100 border border-white/15 text-[11px] font-bold">
@@ -310,9 +310,12 @@
         <textarea
           id="voice-dictation-input"
           rows="2"
+          oninput="previewVoiceParsedSummary()"
           placeholder="مثال: شقة للبيع في الفرناج، الدور الثالث، تشطيب حديث، السعر 250000 ، صاحب العقار أحمد هاتفه 0910000000"
           class="w-full px-3.5 py-2.5 rounded-xl bg-emeraldLuxury-900/80 text-white placeholder-emeraldLuxury-100/40 border border-white/15 focus:border-goldLuxury-400 focus:outline-none text-xs sm:text-sm resize-none"
         ></textarea>
+
+        <div id="voice-parsed-preview" class="hidden px-3 py-2 rounded-xl bg-emeraldLuxury-900/90 border border-goldLuxury-400/30 text-[11px] text-emeraldLuxury-50 flex flex-wrap items-center justify-between gap-2"></div>
 
         <div class="flex flex-wrap items-center justify-center gap-2.5">
           <button
@@ -1777,14 +1780,44 @@
       };
     }
 
+    // معاينة سريعة ومباشرة لنتيجة تحليل النص المملى قبل النشر
+    function previewVoiceParsedSummary() {
+      const inputEl = document.getElementById('voice-dictation-input');
+      const previewEl = document.getElementById('voice-parsed-preview');
+      if (!inputEl || !previewEl) return;
+
+      const rawText = String(inputEl.value || '').trim();
+      if (!rawText) {
+        previewEl.classList.add('hidden');
+        previewEl.innerHTML = '';
+        return;
+      }
+
+      const parsed = parseDictatedPropertyText(rawText);
+      if (!parsed) {
+        previewEl.classList.add('hidden');
+        return;
+      }
+
+      previewEl.classList.remove('hidden');
+      previewEl.innerHTML = `
+        <span class="font-extrabold text-goldLuxury-300">التصنيف: ${escapeHtml(parsed.category)} (${escapeHtml(parsed.dealType)}) • الموقع: ${escapeHtml(parsed.location)}</span>
+        <span class="font-black text-emerald-300">السعر: ${formatNumber(parsed.price)} ${escapeHtml(parsed.currency)}</span>
+      `;
+    }
+
     // صياغة النص المملى تلقائياً فور التوقف عن التسجيل ليكون جاهزاً للنشر بضغطة واحدة
     function formatDictatedTextAutomatically() {
       const inputEl = document.getElementById('voice-dictation-input');
       const rawText = String(inputEl?.value || '').trim();
-      if (!rawText) return;
+      previewVoiceParsedSummary();
+      if (!rawText) {
+        updateVoiceControlsUI('جاهز للاستماع');
+        return;
+      }
       const parsed = parseDictatedPropertyText(rawText);
       if (!parsed) return;
-      updateVoiceControlsUI(`جاهز للنشر: ${parsed.category} (${parsed.dealType}) • اضغط "نشر العقار الآن"`);
+      updateVoiceControlsUI(`اكتمل النص (${parsed.category} • ${parsed.dealType}) — اضغط "نشر العقار الآن"`);
     }
 
     async function addPropertyFromVoiceText() {
@@ -1792,7 +1825,7 @@
       const rawText = String(inputEl?.value || '').trim();
       if (!rawText) {
         updateVoiceControlsUI('جاهز للاستماع');
-        showToast('يرجى تسجيل أو كتابة وصف العقار أولاً ثم الضغط على زر النشر.', 'warning');
+        showToast('يرجى إتمام النص الصوتي أو كتابته أولاً ثم الضغط على "نشر العقار الآن".', 'warning');
         return;
       }
 
@@ -1830,8 +1863,9 @@
       renderProperties();
 
       if (inputEl) inputEl.value = '';
+      previewVoiceParsedSummary();
       voiceCommittedTranscript = '';
-      updateVoiceControlsUI(`تم نشر (${savedProp.category} - ${code}) على الموقع ومزامنته`);
+      updateVoiceControlsUI(`تم نشر (${savedProp.category} - ${code}) فوراً ومزامنته`);
 
       const listingsSection = document.getElementById('listings-section');
       if (listingsSection && typeof listingsSection.scrollIntoView === 'function') {
@@ -1947,9 +1981,9 @@
           if (finalChunk.trim()) {
             voiceCommittedTranscript = `${voiceCommittedTranscript} ${finalChunk.trim()}`.trim();
           }
-          const combined = `${voiceCommittedTranscript} ${interimChunk.trim()}`.trim();
-          if (inputEl && combined) {
+          if (combined) {
             inputEl.value = combined;
+            previewVoiceParsedSummary();
           }
         };
 
