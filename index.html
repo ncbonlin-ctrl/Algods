@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -316,26 +316,28 @@
 
         <div class="flex flex-wrap items-center justify-center gap-2.5">
           <button
-            id="voice-record-btn"
+            id="voice-continue-btn"
             type="button"
-            onclick="toggleVoiceDictation()"
+            onclick="startOrContinueVoiceDictation()"
             class="px-4 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
           >
-            <span>بدء الإملاء بالصوت</span>
+            <span>استمرار</span>
           </button>
           <button
+            id="voice-stop-btn"
+            type="button"
+            onclick="stopVoiceDictationRecording()"
+            class="px-4 h-10 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+          >
+            <span>توقف</span>
+          </button>
+          <button
+            id="voice-publish-btn"
             type="button"
             onclick="addPropertyFromVoiceText()"
-            class="px-4 h-10 rounded-xl bg-goldLuxury-400 hover:bg-goldLuxury-300 text-emeraldLuxury-950 font-black text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+            class="px-5 h-10 rounded-xl bg-goldLuxury-400 hover:bg-goldLuxury-300 text-emeraldLuxury-950 font-black text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
           >
-            <span>إدراج فوري</span>
-          </button>
-          <button
-            type="button"
-            onclick="clearVoiceDictationBox()"
-            class="px-3.5 h-10 rounded-xl bg-white/10 hover:bg-white/15 text-emeraldLuxury-100 border border-white/15 font-bold text-xs transition cursor-pointer"
-          >
-            مسح النص
+            <span>نشر واعتماد</span>
           </button>
         </div>
       </div>
@@ -1765,8 +1767,7 @@
           voiceRecognition.stop();
         } catch (e) {}
         isVoiceListening = false;
-        const btnEl = document.getElementById('voice-record-btn');
-        if (btnEl) btnEl.textContent = 'بدء الإملاء بالصوت';
+        updateVoiceControlsUI('تم إيقاف التسجيل - جاهز للنشر والاعتماد');
       }
 
       const parsed = parseDictatedPropertyText(rawText);
@@ -1796,48 +1797,61 @@
 
       if (inputEl) inputEl.value = '';
       voiceCommittedTranscript = '';
-      const statusEl = document.getElementById('voice-dictation-status');
-      if (statusEl) statusEl.textContent = `تم نشر العرض (${code}) ومزامنته على الصفحة`;
+      updateVoiceControlsUI(`تم نشر واعتماد العقار (${code}) مباشرة على الصفحة`);
 
       const listingsSection = document.getElementById('listings-section');
       if (listingsSection && typeof listingsSection.scrollIntoView === 'function') {
         listingsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
-      showToast(`تم إدراج ونشر العقار (${code}) مباشرة على الصفحة، وجاري المزامنة...`, 'success');
+      showToast(`تم نشر واعتماد العقار (${code}) مباشرة على الصفحة، وجاري المزامنة...`, 'success');
       await syncSinglePropertyToCloud(savedProp);
       await pushUnifiedMasterState();
       await pushDirectToGitHubRepo(false);
     }
 
-    function clearVoiceDictationBox() {
-      const inputEl = document.getElementById('voice-dictation-input');
-      if (inputEl) inputEl.value = '';
-      voiceCommittedTranscript = '';
+    function updateVoiceControlsUI(statusMessage) {
       const statusEl = document.getElementById('voice-dictation-status');
-      if (statusEl) statusEl.textContent = 'جاهز للاستماع';
+      const continueBtn = document.getElementById('voice-continue-btn');
+      const stopBtn = document.getElementById('voice-stop-btn');
+      if (statusEl && statusMessage) {
+        statusEl.textContent = statusMessage;
+      }
+      if (continueBtn) {
+        continueBtn.classList.toggle('ring-2', isVoiceListening);
+        continueBtn.classList.toggle('ring-goldLuxury-300', isVoiceListening);
+      }
+      if (stopBtn) {
+        stopBtn.classList.toggle('opacity-60', !isVoiceListening);
+      }
     }
 
-    function toggleVoiceDictation() {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    function stopVoiceDictationRecording() {
       const statusEl = document.getElementById('voice-dictation-status');
-      const btnEl = document.getElementById('voice-record-btn');
-      const inputEl = document.getElementById('voice-dictation-input');
-
-      if (!SpeechRecognition) {
-        showToast('الإملاء الصوتي غير مدعوم في هذا المتصفح، يمكنك الكتابة والإضافة التلقائية مباشرة.', 'warning');
-        return;
-      }
-
       if (isVoiceListening && voiceRecognition) {
         voiceManualStopRequested = true;
         try {
           voiceRecognition.stop();
         } catch (e) {}
         isVoiceListening = false;
-        if (btnEl) btnEl.textContent = 'بدء الإملاء بالصوت';
-        if (statusEl) statusEl.textContent = 'تم إيقاف الصوت - جاري إضافة العقار...';
-        addPropertyFromVoiceText();
+        updateVoiceControlsUI('تم توقف التسجيل - اضغط "نشر واعتماد" لإدراجه على الصفحة');
+        showToast('تم إيقاف التسجيل الصوتي؛ يمكنك مراجعة النص ثم الضغط على "نشر واعتماد".', 'info');
+      } else if (statusEl) {
+        updateVoiceControlsUI('التسجيل متوقف حالياً');
+      }
+    }
+
+    function startOrContinueVoiceDictation() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const inputEl = document.getElementById('voice-dictation-input');
+
+      if (!SpeechRecognition) {
+        showToast('الإملاء الصوتي غير مدعوم في هذا المتصفح، يمكنك الكتابة ثم الضغط على "نشر واعتماد".', 'warning');
+        return;
+      }
+
+      if (isVoiceListening) {
+        updateVoiceControlsUI('جاري الاستماع المستمر... تحدث الآن أو اضغط "توقف"');
         return;
       }
 
@@ -1851,8 +1865,7 @@
 
         voiceRecognition.onstart = () => {
           isVoiceListening = true;
-          if (btnEl) btnEl.textContent = 'إيقاف الاستماع';
-          if (statusEl) statusEl.textContent = 'جاري الاستماع... خذ راحتك في الحديث ولن يُضاف حتى تنهي';
+          updateVoiceControlsUI('جاري التسجيل (استمرار)... اضغط "توقف" عند الانتهاء');
         };
 
         voiceRecognition.onresult = (event) => {
@@ -1878,8 +1891,7 @@
         voiceRecognition.onerror = (e) => {
           if (e && e.error === 'no-speech' && !voiceManualStopRequested) return;
           isVoiceListening = false;
-          if (btnEl) btnEl.textContent = 'بدء الإملاء بالصوت';
-          if (statusEl) statusEl.textContent = 'تم إيقاف الاستماع';
+          updateVoiceControlsUI('تم توقف التسجيل');
         };
 
         voiceRecognition.onend = () => {
@@ -1890,10 +1902,9 @@
             } catch (err) {}
           }
           isVoiceListening = false;
-          if (btnEl) btnEl.textContent = 'بدء الإملاء بالصوت';
-          if (statusEl) {
-            statusEl.textContent = voiceManualStopRequested ? 'تمت إضافة العرض فوراً عند إيقاف الصوت ✓' : 'جاهز للاستماع';
-          }
+          updateVoiceControlsUI(
+            voiceManualStopRequested ? 'تم توقف التسجيل - جاهز لـ "نشر واعتماد"' : 'جاهز للاستماع'
+          );
         };
 
         voiceRecognition.start();
