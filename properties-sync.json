@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-28T23:42:40.034Z",
-  "revision": 1795909357750,
+  "updatedAt": "2026-11-28T23:43:39.127Z",
+  "revision": 1795909416893,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -115,7 +115,7 @@
       "ownerName": "الشقه",
       "ownerPhone": "",
       "description": "شقه للبيع في عماره الطبي الدور السادس السعر ال ابو السريويل",
-      "closedStamp": "",
+      "closedStamp": "تم البيع",
       "likes": 0,
       "images": [],
       "primaryImage": "",
