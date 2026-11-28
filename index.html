@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -2534,6 +2534,10 @@
       const waLink = `https://wa.me/218${cleanPhone}?text=${encodeURIComponent(`مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code}): ${prop.title}`)}`;
       const telLink = `tel:${prop.phone || DEFAULT_CONTACT_PHONE}`;
 
+      window._detailGalleryImages = imgs;
+      window._detailGalleryIndex = 0;
+      window._detailGalleryPropId = String(prop.id);
+
       content.innerHTML = `
         <div class="luxury-pattern px-6 py-5 text-white flex items-center justify-between gap-3">
           <div>
@@ -2557,32 +2561,74 @@
         </div>
 
         <div class="p-5 sm:p-7 space-y-5 max-h-[82vh] overflow-y-auto">
-          <div class="relative rounded-2xl overflow-hidden bg-emeraldLuxury-950 border border-sandWarm-200 aspect-[16/9] max-h-96">
+          <div
+            id="detail-gallery-stage"
+            oncontextmenu="return false;"
+            ondragstart="return false;"
+            class="relative rounded-2xl overflow-hidden bg-emeraldLuxury-950 border border-sandWarm-200 aspect-[16/9] max-h-96 select-none"
+          >
             ${
               imgs.length > 0
                 ? `<img
                     id="detail-main-image"
                     src="${escapeHtml(imgs[0])}"
                     alt="${escapeHtml(prop.title)}"
+                    draggable="false"
+                    oncontextmenu="return false;"
                     onerror="this.onerror=null;this.src='${escapeHtml(generateFallbackPropertyImage(prop))}';"
-                    class="w-full h-full object-contain bg-emeraldLuxury-950"
-                  />`
+                    class="w-full h-full object-contain bg-emeraldLuxury-950 pointer-events-none select-none"
+                  />
+                  <div class="absolute inset-0 z-10" oncontextmenu="return false;" ondragstart="return false;"></div>
+                  <div class="absolute top-3 right-3 z-20 px-3 py-1 rounded-xl bg-emeraldLuxury-950/80 text-goldLuxury-300 border border-goldLuxury-400/40 text-[11px] font-black pointer-events-none select-none">
+                    مكتب الطبي • صور محمية
+                  </div>
+                  <div id="detail-gallery-counter" class="absolute top-3 left-3 z-20 px-3 py-1 rounded-xl bg-emeraldLuxury-950/85 text-white border border-white/20 text-xs font-mono font-bold pointer-events-none select-none">
+                    1 / ${imgs.length}
+                  </div>
+                  ${
+                    imgs.length > 1
+                      ? `<button
+                          type="button"
+                          onclick="stepDetailGalleryImage(-1)"
+                          aria-label="الصورة السابقة"
+                          class="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-emeraldLuxury-950/80 hover:bg-goldLuxury-400 text-white hover:text-emeraldLuxury-950 border border-goldLuxury-400/50 flex items-center justify-center shadow-lg transition cursor-pointer"
+                        >
+                          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="9 18 15 12 9 6" />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          onclick="stepDetailGalleryImage(1)"
+                          aria-label="الصورة التالية"
+                          class="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-emeraldLuxury-950/80 hover:bg-goldLuxury-400 text-white hover:text-emeraldLuxury-950 border border-goldLuxury-400/50 flex items-center justify-center shadow-lg transition cursor-pointer"
+                        >
+                          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="15 18 9 12 15 6" />
+                          </svg>
+                        </button>`
+                      : ''
+                  }`
                 : renderArabicDefaultCardOverlay(prop)
             }
           </div>
 
           ${
             imgs.length > 1
-              ? `<div class="grid grid-cols-5 gap-2.5">
+              ? `<div id="detail-thumbs-grid" class="grid grid-cols-5 gap-2.5 select-none" oncontextmenu="return false;" ondragstart="return false;">
                   ${imgs
                     .map(
                       (src, idx) => `
                     <button
                       type="button"
-                      onclick="document.getElementById('detail-main-image').src='${escapeHtml(src)}'"
-                      class="aspect-square rounded-xl overflow-hidden border-2 border-sandWarm-200 hover:border-goldLuxury-500 transition cursor-pointer bg-emeraldLuxury-950"
+                      data-thumb-idx="${idx}"
+                      onclick="selectDetailGalleryImage(${idx})"
+                      class="detail-thumb-btn relative aspect-square rounded-xl overflow-hidden border-2 ${
+                        idx === 0 ? 'border-goldLuxury-500 ring-2 ring-goldLuxury-300' : 'border-sandWarm-200'
+                      } hover:border-goldLuxury-500 transition cursor-pointer bg-emeraldLuxury-950 select-none"
                     >
-                      <img src="${escapeHtml(src)}" alt="صورة ${idx + 1}" onerror="this.onerror=null;this.src='${escapeHtml(generateFallbackPropertyImage(prop))}';" class="w-full h-full object-cover" />
+                      <img src="${escapeHtml(src)}" alt="صورة ${idx + 1}" draggable="false" oncontextmenu="return false;" onerror="this.onerror=null;this.src='${escapeHtml(generateFallbackPropertyImage(prop))}';" class="w-full h-full object-cover pointer-events-none select-none" />
+                      <span class="absolute inset-0"></span>
                     </button>
                   `
                     )
@@ -2648,6 +2694,80 @@
         </div>
       `;
       modal.classList.remove('hidden');
+      bindDetailGalleryGestures();
+    }
+
+    function selectDetailGalleryImage(idx) {
+      const imgs = Array.isArray(window._detailGalleryImages) ? window._detailGalleryImages : [];
+      if (!imgs.length) return;
+      const normalizedIdx = ((idx % imgs.length) + imgs.length) % imgs.length;
+      window._detailGalleryIndex = normalizedIdx;
+      const mainImg = document.getElementById('detail-main-image');
+      if (mainImg) {
+        mainImg.src = imgs[normalizedIdx];
+      }
+      const counter = document.getElementById('detail-gallery-counter');
+      if (counter) {
+        counter.textContent = `${normalizedIdx + 1} / ${imgs.length}`;
+      }
+      document.querySelectorAll('.detail-thumb-btn').forEach((btn) => {
+        const btnIdx = Number(btn.getAttribute('data-thumb-idx'));
+        const active = btnIdx === normalizedIdx;
+        btn.classList.toggle('border-goldLuxury-500', active);
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-goldLuxury-300', active);
+        btn.classList.toggle('border-sandWarm-200', !active);
+      });
+    }
+
+    function stepDetailGalleryImage(delta) {
+      const currentIdx = Number(window._detailGalleryIndex) || 0;
+      selectDetailGalleryImage(currentIdx + delta);
+    }
+
+    function bindDetailGalleryGestures() {
+      const stage = document.getElementById('detail-gallery-stage');
+      if (!stage) return;
+      let startX = 0;
+      let isPointerDown = false;
+
+      stage.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches && e.touches.length === 1) {
+            startX = e.touches[0].clientX;
+          }
+        },
+        { passive: true }
+      );
+
+      stage.addEventListener(
+        'touchend',
+        (e) => {
+          if (!startX || !e.changedTouches || !e.changedTouches.length) return;
+          const diffX = e.changedTouches[0].clientX - startX;
+          if (Math.abs(diffX) > 40) {
+            stepDetailGalleryImage(diffX < 0 ? 1 : -1);
+          }
+          startX = 0;
+        },
+        { passive: true }
+      );
+
+      stage.addEventListener('mousedown', (e) => {
+        isPointerDown = true;
+        startX = e.clientX;
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!isPointerDown) return;
+        isPointerDown = false;
+        const diffX = e.clientX - startX;
+        if (Math.abs(diffX) > 45) {
+          stepDetailGalleryImage(diffX < 0 ? 1 : -1);
+        }
+        startX = 0;
+      });
     }
 
     function closePropertyDetailModal() {
