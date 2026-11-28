@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-28T19:30:41.751Z",
-  "revision": 1795893953070,
+  "updatedAt": "2026-11-28T19:38:32.983Z",
+  "revision": 1795894710661,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -35,6 +35,26 @@
     "prop-1795881382446-j9il"
   ],
   "properties": [
+    {
+      "id": "prop-1795894710658-kxtm",
+      "code": "TAB-0020",
+      "title": "منزل في الفورناج موقع ممتاز جيد جدا السعر ال اسم",
+      "dealType": "بيع",
+      "category": "منزل",
+      "location": "الفورناج",
+      "price": 300000,
+      "currency": "د.ل",
+      "phone": "0914664430",
+      "ownerName": "محمد",
+      "ownerPhone": "",
+      "description": "منزل في الفورناج موقع ممتاز جيد جدا السعر ال اسم",
+      "closedStamp": "",
+      "likes": 0,
+      "images": [],
+      "primaryImage": "",
+      "img": "",
+      "createdAt": "2026-11-28T19:38:30.658Z"
+    },
     {
       "id": "prop-tab-0018",
       "code": "TAB-0018",
