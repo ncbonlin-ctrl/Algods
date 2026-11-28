@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1417,7 +1417,22 @@
     function isRealPropertyImage(src) {
       if (!src || typeof src !== 'string') return false;
       const trimmed = src.trim();
-      return trimmed.startsWith('data:image/') || trimmed.startsWith('http://') || trimmed.startsWith('https://');
+      return (
+        trimmed.startsWith('data:image/') ||
+        trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('blob:')
+      );
+    }
+
+    function isPersistentPropertyImage(src) {
+      if (!src || typeof src !== 'string') return false;
+      const trimmed = src.trim();
+      return (
+        trimmed.startsWith('data:image/') ||
+        trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://')
+      );
     }
 
     function extractNormalizedImages(raw) {
@@ -2550,7 +2565,7 @@
                     src="${escapeHtml(imgs[0])}"
                     alt="${escapeHtml(prop.title)}"
                     onerror="this.onerror=null;this.src='${escapeHtml(generateFallbackPropertyImage(prop))}';"
-                    class="w-full h-full object-cover"
+                    class="w-full h-full object-contain bg-emeraldLuxury-950"
                   />`
                 : renderArabicDefaultCardOverlay(prop)
             }
@@ -2565,9 +2580,9 @@
                     <button
                       type="button"
                       onclick="document.getElementById('detail-main-image').src='${escapeHtml(src)}'"
-                      class="aspect-square rounded-xl overflow-hidden border-2 border-sandWarm-200 hover:border-goldLuxury-500 transition cursor-pointer"
+                      class="aspect-square rounded-xl overflow-hidden border-2 border-sandWarm-200 hover:border-goldLuxury-500 transition cursor-pointer bg-emeraldLuxury-950"
                     >
-                      <img src="${escapeHtml(src)}" alt="صورة ${idx + 1}" class="w-full h-full object-cover" />
+                      <img src="${escapeHtml(src)}" alt="صورة ${idx + 1}" onerror="this.onerror=null;this.src='${escapeHtml(generateFallbackPropertyImage(prop))}';" class="w-full h-full object-cover" />
                     </button>
                   `
                     )
@@ -2743,8 +2758,10 @@
         const idxInForm = formImages.indexOf(tempSrc);
         if (idxInForm !== -1) {
           formImages[idxInForm] = finalSrc;
-          renderImagePreviewList();
+        } else if (!formImages.includes(finalSrc) && formImages.length < 10) {
+          formImages.push(finalSrc);
         }
+        renderImagePreviewList();
       }
 
       const existingIdx = properties.findIndex((p) => String(p.id) === String(targetPropId));
@@ -2770,6 +2787,13 @@
       const nextList = properties.map((p, i) => (i === existingIdx ? updatedProp : p));
       properties = saveLocalProperties(nextList);
       renderProperties();
+
+      // إذا كانت نافذة تفاصيل هذا العقار مفتوحة حالياً فحدّث صورها فوراً
+      const detailModal = document.getElementById('property-detail-modal');
+      if (detailModal && !detailModal.classList.contains('hidden')) {
+        openPropertyDetailModal(updatedProp.id);
+      }
+
       await syncSinglePropertyToCloud(updatedProp);
       await pushUnifiedMasterState();
       await pushDirectToGitHubRepo(false);
@@ -2786,7 +2810,7 @@
         return;
       }
 
-      const targetPropId = String(document.getElementById('prop-edit-id')?.value || '').trim();
+      const targetPropIdAtStart = String(document.getElementById('prop-edit-id')?.value || '').trim();
       const selectedFiles = files.slice(0, availableSlots);
 
       selectedFiles.forEach((file) => {
@@ -2798,17 +2822,37 @@
         activeBackgroundImageJobs += 1;
         readAndResizeImageFile(file)
           .then(async (resizedDataUrl) => {
-            const cloudUrl = await uploadImageToIndependentCloud(resizedDataUrl);
-            const finalImageSrc = isRealPropertyImage(cloudUrl) ? cloudUrl : resizedDataUrl;
-
-            const idx = formImages.indexOf(tempPreviewUrl);
-            if (idx !== -1) {
-              formImages[idx] = finalImageSrc;
+            // إظهار الصورة المعالجة فوراً في المعاينة والبطاقة قبل رفعها السحابي
+            const idxImmediate = formImages.indexOf(tempPreviewUrl);
+            if (idxImmediate !== -1) {
+              formImages[idxImmediate] = resizedDataUrl;
               renderImagePreviewList();
             }
 
-            if (targetPropId) {
-              await finalizeBackgroundImageForProperty(targetPropId, tempPreviewUrl, finalImageSrc);
+            const effectivePropId =
+              targetPropIdAtStart || String(document.getElementById('prop-edit-id')?.value || '').trim();
+            if (effectivePropId) {
+              await finalizeBackgroundImageForProperty(effectivePropId, tempPreviewUrl, resizedDataUrl);
+            }
+
+            // ثم رفعها ومزامنتها سحابياً في الخلفية
+            const cloudUrl = await uploadImageToIndependentCloud(resizedDataUrl);
+            const finalImageSrc = isPersistentPropertyImage(cloudUrl) ? cloudUrl : resizedDataUrl;
+
+            const idxFinal = formImages.indexOf(resizedDataUrl);
+            if (idxFinal !== -1) {
+              formImages[idxFinal] = finalImageSrc;
+              renderImagePreviewList();
+            } else {
+              const idxTemp = formImages.indexOf(tempPreviewUrl);
+              if (idxTemp !== -1) {
+                formImages[idxTemp] = finalImageSrc;
+                renderImagePreviewList();
+              }
+            }
+
+            if (effectivePropId) {
+              await finalizeBackgroundImageForProperty(effectivePropId, resizedDataUrl, finalImageSrc);
             }
           })
           .catch(() => {
@@ -3015,7 +3059,7 @@
         const id = existingProp ? existingProp.id : `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
         const closedStamp = existingProp ? existingProp.closedStamp || '' : '';
         const cleanImgs = Array.isArray(formImages)
-          ? formImages.filter((src) => isRealPropertyImage(src) || String(src || '').startsWith('blob:')).slice(0, 10)
+          ? formImages.filter(isRealPropertyImage).slice(0, 10)
           : [];
 
         const savedProp = normalizeProperty({
