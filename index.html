@@ -1456,7 +1456,6 @@
       const code = escapeHtml(prop?.code || 'TAB-0000');
       const deal = escapeHtml(prop?.dealType || 'بيع');
       const category = escapeHtml(prop?.category || 'عقار');
-      const areaBadge = extractAreaMetersText(prop);
       const priceText = prop?.price ? `${formatNumber(prop.price)} ${escapeHtml(prop.currency || 'د.ل')}` : '';
 
       return `
@@ -1482,14 +1481,6 @@
             <div class="text-xl sm:text-2xl font-black text-white leading-snug line-clamp-2 drop-shadow">
               ${title}
             </div>
-            ${
-              areaBadge
-                ? `<div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-goldLuxury-400/20 border border-goldLuxury-300/60 text-goldLuxury-200 text-xs sm:text-sm font-black">
-                     <span>المساحة:</span>
-                     <span>${escapeHtml(areaBadge)}</span>
-                   </div>`
-                : ''
-            }
           </div>
 
           <div class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-emeraldLuxury-950/85 border border-goldLuxury-400/35 text-xs font-extrabold z-10">
@@ -1509,6 +1500,15 @@
     function getClosedStampLabelForDeal(dealType) {
       if (dealType === 'إيجار') return 'تم الإيجار';
       if (dealType === 'استبدال') return 'تم الاستبدال';
+      return 'تم البيع';
+    }
+
+    // تحديد الختم المناسب للعقار سواء بحسب نوع العرض أو تصنيفه
+    function resolveClosedStampForProperty(prop) {
+      const cat = String(prop?.category || '').trim();
+      const deal = String(prop?.dealType || '').trim();
+      if (deal === 'إيجار' || cat === 'إيجار') return 'تم الإيجار';
+      if (deal === 'استبدال' || cat === 'استبدال') return 'تم الاستبدال';
       return 'تم البيع';
     }
 
@@ -1597,27 +1597,49 @@
       if (locMatch && locMatch[1]) location = locMatch[1].trim();
 
       let ownerName = '';
-      const ownerMatch = text.match(/(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل))?|المالك|مالك|اسمه|الاسم)\s*(?:هو|:|-)?\s*([^\s،.0-9٠-٩]+)/i);
+      const ownerMatch = text.match(/(?:اسم\s*(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك)|صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|مالك)\s*(?:هو|:|-)?\s*([^\s،.0-9٠-٩]+)/i);
       if (ownerMatch && ownerMatch[1]) {
         const candidateName = ownerMatch[1].trim();
-        if (!/^(?:رقم|هاتف|جوال|موبايل|السعر|سعر|للبيع|للإيجار|للاستبدال|في|بمنطقة|منطقة|حي)$/i.test(candidateName)) {
+        if (!/^(?:رقم|هاتف|جوال|موبايل|السعر|سعر|للبيع|للإيجار|للاستبدال|في|بمنطقة|منطقة|حي|اسمه|الاسم)$/i.test(candidateName)) {
           ownerName = candidateName;
         }
       }
 
+      // إزالة أي أرقام هواتف أو عبارات مرتبطة بصاحب العقار / المالك / الاسم من الوصف فوراً
       let cleanDescription = text;
       if (ownerPhone) {
-        cleanDescription = cleanDescription.replace(new RegExp(ownerPhone.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), ' ');
+        const escapedPhone = ownerPhone.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        cleanDescription = cleanDescription.replace(new RegExp(escapedPhone, 'g'), ' ');
+        const westernPhone = ownerPhone.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
+        if (westernPhone !== ownerPhone) {
+          cleanDescription = cleanDescription.replace(
+            new RegExp(westernPhone.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
+            ' '
+          );
+        }
       }
       if (ownerName) {
-        cleanDescription = cleanDescription.replace(new RegExp(ownerName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), ' ');
+        cleanDescription = cleanDescription.replace(
+          new RegExp(ownerName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'),
+          ' '
+        );
       }
+
       cleanDescription = cleanDescription
-        .replace(/(?:رقم\s*)?(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل))?|المالك|هاتف|جوال|موبايل)\s*(?:العقار|الفيلا|الشقة|المنزل|المالك)?\s*(?:هاتفه|رقمه|جواله|موبايله)?\s*(?:هو|:|-)?\s*[\d٠-٩+\s\-]*/gi, ' ')
-        .replace(/(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|مالك|اسمه|الاسم)\s*(?:هو|:|-)?\s*[^\s،.]+/gi, ' ')
+        // إزالة عبارات الهاتف والجوال والموبايل الخاصة بالمالك أو العقار
+        .replace(/(?:رقم\s*)?(?:هاتف|جوال|موبايل)\s*(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|العقار)?\s*(?:هاتفه|رقمه|جواله|موبايله)?\s*(?:هو|:|-)?\s*[\d٠-٩+\s\-]*/gi, ' ')
+        // إزالة عبارات "صاحب العقار ..." أو "المالك ..." متبوعة بأرقام أو كلمات
+        .replace(/(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|مالك)\s*(?:هاتفه|رقمه|جواله|موبايله|اسمه)?\s*(?:هو|:|-)?\s*[\d٠-٩+\s\-]*/gi, ' ')
+        .replace(/(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|مالك)\b/gi, ' ')
+        // إزالة عبارات الاسم / اسم صاحب العقار / اسم المالك
+        .replace(/اسم\s*(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك)?\s*(?:هو|:|-)?\s*[^\s،.]+/gi, ' ')
+        .replace(/(?:الاسم|اسمه)\s*(?:هو|:|-)?\s*[^\s،.]+/gi, ' ')
+        // إزالة السعر وأرقام الهواتف المتبقية
         .replace(/(?:السعر|سعر|بمبلغ|مطلوب)\s*[:\-]?\s*[\d٠-٩,\.]+\s*(?:مليون|ألف|الف|دينار|د\.ل)?/gi, ' ')
         .replace(/\b(?:\+?218|0)?9[1-6]\d{7}\b/g, ' ')
+        .replace(/\b(?:\+?218|0)?[٠-٩]{8,10}\b/g, ' ')
         .replace(/\s{2,}/g, ' ')
+        .replace(/[،,\-\s]+([،,\-\s]+)/g, '، ')
         .replace(/^[،,\-\s]+|[،,\-\s]+$/g, '')
         .trim();
 
@@ -2333,12 +2355,13 @@
           const uploadedImg = hasUploadedPhoto ? prop.images.find(isRealPropertyImage) : '';
           const { dateText, timeText } = formatPropertyDateTime(prop.createdAt);
           const hasClosedStamp = Boolean(prop.closedStamp);
-          const expectedStamp = getClosedStampLabelForDeal(prop.dealType);
+          const isHiddenDetailsForPublic = hasClosedStamp && !isAdminLoggedIn;
+          const expectedStamp = resolveClosedStampForProperty(prop);
 
           return `
             <article class="bg-white rounded-3xl border border-sandWarm-200 shadow-luxury hover:shadow-luxury-hover transition-all overflow-hidden flex flex-col justify-between group animate-fade-up">
               <div>
-                <div class="relative h-60 bg-emeraldLuxury-950 overflow-hidden cursor-pointer" onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')">
+                <div class="relative h-60 bg-emeraldLuxury-950 overflow-hidden ${isHiddenDetailsForPublic ? '' : 'cursor-pointer'}" ${isHiddenDetailsForPublic ? '' : `onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')"`}>
                   ${
                     hasUploadedPhoto
                       ? `<img
@@ -2364,8 +2387,9 @@
                   }
                   ${
                     hasClosedStamp
-                      ? `<div class="absolute inset-0 bg-emeraldLuxury-950/65 backdrop-blur-[1px] flex flex-col items-center justify-center z-20 pointer-events-none select-none">
-                          <span class="px-4 py-1.5 rounded-2xl bg-rose-600 text-white text-sm font-black shadow-lg border border-rose-300/60">
+                      ? `<div class="absolute inset-0 bg-emeraldLuxury-950/70 backdrop-blur-[1.5px] flex flex-col items-center justify-center z-20 pointer-events-none select-none">
+                          <span class="text-5xl font-black text-rose-400 drop-shadow leading-none mb-2">✕</span>
+                          <span class="px-5 py-2 rounded-2xl bg-rose-600 text-white text-base sm:text-lg font-black shadow-xl border border-rose-300/70">
                             ${escapeHtml(prop.closedStamp)}
                           </span>
                         </div>`
@@ -2383,87 +2407,94 @@
                   </div>
 
                   <h3
-                    onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')"
-                    class="text-base sm:text-lg font-black text-emeraldLuxury-950 hover:text-emeraldLuxury-700 transition cursor-pointer line-clamp-2"
+                    ${isHiddenDetailsForPublic ? '' : `onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')"`}
+                    class="text-base sm:text-lg font-black text-emeraldLuxury-950 ${isHiddenDetailsForPublic ? '' : 'hover:text-emeraldLuxury-700 transition cursor-pointer'} line-clamp-2"
                   >
                     ${escapeHtml(prop.title)}
                   </h3>
 
                   ${
-                    prop.description
-                      ? `<p class="text-xs text-gray-600 leading-relaxed line-clamp-2">${escapeHtml(prop.description)}</p>`
-                      : ''
-                  }
-
-                  ${
-                    isAdminLoggedIn
-                      ? `<div class="p-3 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs font-extrabold text-amber-950 flex flex-col gap-1">
-                          <span>صاحب العقار: ${escapeHtml(prop.ownerName || 'غير محدد')}</span>
-                          <span dir="ltr" class="text-left text-emeraldLuxury-900">هاتف المالك: ${escapeHtml(prop.ownerPhone || 'غير محدد')}</span>
+                    isHiddenDetailsForPublic
+                      ? ''
+                      : `${
+                          prop.description
+                            ? `<p class="text-xs text-gray-600 leading-relaxed line-clamp-2">${escapeHtml(prop.description)}</p>`
+                            : ''
+                        }
+                        ${
+                          isAdminLoggedIn
+                            ? `<div class="p-3 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs font-extrabold text-amber-950 flex flex-col gap-1">
+                                <span>صاحب العقار: ${escapeHtml(prop.ownerName || 'غير محدد')}</span>
+                                <span dir="ltr" class="text-left text-emeraldLuxury-900">هاتف المالك: ${escapeHtml(prop.ownerPhone || 'غير محدد')}</span>
+                              </div>`
+                            : ''
+                        }
+                        <div class="pt-2 flex items-baseline justify-between border-t border-sandWarm-100">
+                          <span class="text-xs font-bold text-gray-500">السعر المطلوب</span>
+                          <span class="text-lg sm:text-xl font-black text-emeraldLuxury-800">
+                            ${formatNumber(prop.price)} <span class="text-xs font-extrabold text-goldLuxury-600">${escapeHtml(prop.currency)}</span>
+                          </span>
                         </div>`
-                      : ''
                   }
-
-                  <div class="pt-2 flex items-baseline justify-between border-t border-sandWarm-100">
-                    <span class="text-xs font-bold text-gray-500">السعر المطلوب</span>
-                    <span class="text-lg sm:text-xl font-black text-emeraldLuxury-800">
-                      ${formatNumber(prop.price)} <span class="text-xs font-extrabold text-goldLuxury-600">${escapeHtml(prop.currency)}</span>
-                    </span>
-                  </div>
                 </div>
               </div>
 
-              <div class="px-5 pb-5 pt-2 flex flex-col gap-2">
-                <div class="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')"
-                    class="w-full h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-emeraldLuxury-800 hover:bg-emeraldLuxury-900 text-white border border-emeraldLuxury-900"
-                  >
-                    عرض التفاصيل
-                  </button>
-                  <a
-                    href="https://wa.me/218${escapeHtml(String(prop.phone || DEFAULT_CONTACT_PHONE).replace(/^0+/, ''))}?text=${encodeURIComponent(`مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code}): ${prop.title}`)}"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="w-full h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-700"
-                  >
-                    واتساب
-                  </a>
-                </div>
+              ${
+                isHiddenDetailsForPublic
+                  ? ''
+                  : `<div class="px-5 pb-5 pt-2 flex flex-col gap-2">
+                      <div class="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')"
+                          class="w-full h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-emeraldLuxury-800 hover:bg-emeraldLuxury-900 text-white border border-emeraldLuxury-900"
+                        >
+                          عرض التفاصيل
+                        </button>
+                        <a
+                          href="https://wa.me/218${escapeHtml(String(prop.phone || DEFAULT_CONTACT_PHONE).replace(/^0+/, ''))}?text=${encodeURIComponent(`مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code}): ${prop.title}`)}"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="w-full h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-700"
+                        >
+                          واتساب
+                        </a>
+                      </div>
 
-                ${
-                  isAdminLoggedIn
-                    ? `<div class="grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onclick="togglePropertyClosedStamp('${escapeHtml(prop.id)}')"
-                          class="w-full h-10 inline-flex items-center justify-center gap-1 px-2 rounded-xl text-[11px] font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm ${
-                            hasClosedStamp
-                              ? 'bg-rose-600 text-white border border-rose-700'
-                              : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
-                          }"
-                        >
-                          ✕ ${escapeHtml(expectedStamp)}
-                        </button>
-                        <button
-                          type="button"
-                          onclick="openPropertyFormModal('${escapeHtml(prop.id)}')"
-                          class="w-full h-10 inline-flex items-center justify-center gap-1 px-2 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200"
-                        >
-                          تعديل
-                        </button>
-                        <button
-                          type="button"
-                          onclick="deleteProperty('${escapeHtml(prop.id)}')"
-                          class="w-full h-10 inline-flex items-center justify-center gap-1 px-2 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200"
-                        >
-                          حذف
-                        </button>
-                      </div>`
-                    : ''
-                }
-              </div>
+                      ${
+                        isAdminLoggedIn
+                          ? `<div class="grid grid-cols-3 gap-2">
+                              <button
+                                type="button"
+                                onclick="togglePropertyClosedStamp('${escapeHtml(prop.id)}')"
+                                class="w-full h-11 inline-flex items-center justify-center gap-1.5 px-2 rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap shadow-sm ${
+                                  hasClosedStamp
+                                    ? 'bg-rose-600 text-white border border-rose-700'
+                                    : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'
+                                }"
+                              >
+                                <span class="text-base leading-none font-black">✕</span>
+                                <span>${escapeHtml(expectedStamp)}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onclick="openPropertyFormModal('${escapeHtml(prop.id)}')"
+                                class="w-full h-11 inline-flex items-center justify-center gap-1 px-2 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200"
+                              >
+                                تعديل
+                              </button>
+                              <button
+                                type="button"
+                                onclick="deleteProperty('${escapeHtml(prop.id)}')"
+                                class="w-full h-11 inline-flex items-center justify-center gap-1 px-2 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200"
+                              >
+                                حذف
+                              </button>
+                            </div>`
+                          : ''
+                      }
+                    </div>`
+              }
             </article>
           `;
         })
@@ -2473,6 +2504,9 @@
     function openPropertyDetailModal(propId) {
       const prop = properties.find((p) => String(p.id) === String(propId));
       if (!prop) return;
+      if (prop.closedStamp && !isAdminLoggedIn) {
+        return;
+      }
       const modal = document.getElementById('property-detail-modal');
       const content = document.getElementById('property-detail-content');
       if (!modal || !content) return;
@@ -2567,7 +2601,7 @@
 
           <div class="space-y-1.5">
             <h4 class="text-sm font-black text-emeraldLuxury-900">تفاصيل ومواصفات العقار</h4>
-            <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-line bg-white p-4 rounded-2xl border border-sandWarm-200">
+            <p class="text-[20px] text-gray-700 leading-relaxed whitespace-pre-line bg-white p-4 rounded-2xl border border-sandWarm-200">
               ${escapeHtml(prop.description || 'لا توجد تفاصيل إضافية مسجلة لهذا العقار.')}
             </p>
           </div>
@@ -2953,14 +2987,20 @@
     async function togglePropertyClosedStamp(propId) {
       const target = properties.find((p) => String(p.id) === String(propId));
       if (!target) return;
-      const expectedStamp = getClosedStampLabelForDeal(target.dealType);
+      const expectedStamp = resolveClosedStampForProperty(target);
       const nextStamp = target.closedStamp ? '' : expectedStamp;
       const updated = normalizeProperty({ ...target, closedStamp: nextStamp });
       properties = saveLocalProperties(properties.map((p) => (String(p.id) === String(propId) ? updated : p)));
       renderProperties();
-      showToast(nextStamp ? `تم وضع ختم (${nextStamp}) على العقار.` : 'تمت إزالة ختم الحالة عن العقار.', 'info');
+      showToast(
+        nextStamp
+          ? `✕ تم تفعيل (${nextStamp}) وإخفاء التفاصيل الحساسة للزوار.`
+          : 'تمت إزالة ختم الحالة وإظهار تفاصيل العرض.',
+        'info'
+      );
       await syncSinglePropertyToCloud(updated);
       await pushUnifiedMasterState();
+      await pushDirectToGitHubRepo(false);
     }
 
     async function deleteProperty(propId) {
