@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -855,6 +855,77 @@
   <!-- نافذة تفاصيل العقار -->
   <div id="property-detail-modal" class="fixed inset-0 z-50 hidden bg-emeraldLuxury-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
     <div id="property-detail-content" class="bg-white rounded-3xl w-full max-w-4xl border border-sandWarm-200 shadow-2xl overflow-hidden my-auto animate-fade-up"></div>
+  </div>
+
+  <!-- عارض الصور بملء الشاشة للزوار مع حماية الخصوصية والتنقل -->
+  <div
+    id="full-image-lightbox-modal"
+    oncontextmenu="return false;"
+    ondragstart="return false;"
+    class="fixed inset-0 z-[65] hidden bg-emeraldLuxury-950/95 backdrop-blur-md flex flex-col items-center justify-center p-3 sm:p-6 select-none"
+  >
+    <div class="w-full max-w-6xl flex items-center justify-between gap-3 text-white pb-3">
+      <div class="flex items-center gap-2.5">
+        <span class="px-3 py-1 rounded-xl bg-emeraldLuxury-900 text-goldLuxury-300 border border-goldLuxury-400/40 text-xs font-black">
+          مكتب الطبي • عرض كامل محمي
+        </span>
+        <span id="lightbox-image-counter" class="px-3 py-1 rounded-xl bg-white/10 text-white text-xs font-mono font-bold">
+          1 / 1
+        </span>
+      </div>
+      <button
+        type="button"
+        onclick="closeFullImageLightbox()"
+        aria-label="إغلاق العرض الكامل"
+        class="w-10 h-10 rounded-xl bg-white/15 hover:bg-rose-600 text-white flex items-center justify-center transition cursor-pointer"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
+    </div>
+
+    <div
+      id="lightbox-stage"
+      oncontextmenu="return false;"
+      ondragstart="return false;"
+      class="relative w-full max-w-6xl flex-1 max-h-[82vh] rounded-3xl overflow-hidden bg-emeraldLuxury-950 border border-goldLuxury-400/35 flex items-center justify-center shadow-2xl"
+    >
+      <img
+        id="lightbox-main-image"
+        src=""
+        alt="صورة العقار الكاملة"
+        draggable="false"
+        oncontextmenu="return false;"
+        class="max-w-full max-h-full w-auto h-auto object-contain pointer-events-none select-none"
+      />
+      <div class="absolute inset-0 z-10" oncontextmenu="return false;" ondragstart="return false;"></div>
+
+      <button
+        id="lightbox-prev-btn"
+        type="button"
+        onclick="stepLightboxImage(-1)"
+        aria-label="الصورة السابقة"
+        class="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-emeraldLuxury-900/85 hover:bg-goldLuxury-400 text-white hover:text-emeraldLuxury-950 border border-goldLuxury-400/50 flex items-center justify-center shadow-xl transition cursor-pointer"
+      >
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="9 18 15 12 9 6" />
+        </svg>
+      </button>
+
+      <button
+        id="lightbox-next-btn"
+        type="button"
+        onclick="stepLightboxImage(1)"
+        aria-label="الصورة التالية"
+        class="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-emeraldLuxury-900/85 hover:bg-goldLuxury-400 text-white hover:text-emeraldLuxury-950 border border-goldLuxury-400/50 flex items-center justify-center shadow-xl transition cursor-pointer"
+      >
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6" />
+        </svg>
+      </button>
+    </div>
   </div>
 
   <!-- نافذة جسر المزامنة المباشر مع GitHub -->
@@ -2563,9 +2634,11 @@
         <div class="p-5 sm:p-7 space-y-5 max-h-[82vh] overflow-y-auto">
           <div
             id="detail-gallery-stage"
+            onclick="openFullImageLightbox(window._detailGalleryIndex || 0)"
             oncontextmenu="return false;"
             ondragstart="return false;"
-            class="relative rounded-2xl overflow-hidden bg-emeraldLuxury-950 border border-sandWarm-200 aspect-[16/9] max-h-96 select-none"
+            title="اضغط لعرض الصورة كاملة"
+            class="relative rounded-2xl overflow-hidden bg-emeraldLuxury-950 border border-sandWarm-200 aspect-[16/9] max-h-96 select-none cursor-zoom-in"
           >
             ${
               imgs.length > 0
@@ -2580,7 +2653,7 @@
                   />
                   <div class="absolute inset-0 z-10" oncontextmenu="return false;" ondragstart="return false;"></div>
                   <div class="absolute top-3 right-3 z-20 px-3 py-1 rounded-xl bg-emeraldLuxury-950/80 text-goldLuxury-300 border border-goldLuxury-400/40 text-[11px] font-black pointer-events-none select-none">
-                    مكتب الطبي • صور محمية
+                    مكتب الطبي • صور محمية • اضغط للتكبير
                   </div>
                   <div id="detail-gallery-counter" class="absolute top-3 left-3 z-20 px-3 py-1 rounded-xl bg-emeraldLuxury-950/85 text-white border border-white/20 text-xs font-mono font-bold pointer-events-none select-none">
                     1 / ${imgs.length}
@@ -2589,7 +2662,7 @@
                     imgs.length > 1
                       ? `<button
                           type="button"
-                          onclick="stepDetailGalleryImage(-1)"
+                          onclick="event.stopPropagation(); stepDetailGalleryImage(-1)"
                           aria-label="الصورة السابقة"
                           class="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-emeraldLuxury-950/80 hover:bg-goldLuxury-400 text-white hover:text-emeraldLuxury-950 border border-goldLuxury-400/50 flex items-center justify-center shadow-lg transition cursor-pointer"
                         >
@@ -2599,7 +2672,7 @@
                         </button>
                         <button
                           type="button"
-                          onclick="stepDetailGalleryImage(1)"
+                          onclick="event.stopPropagation(); stepDetailGalleryImage(1)"
                           aria-label="الصورة التالية"
                           class="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-emeraldLuxury-950/80 hover:bg-goldLuxury-400 text-white hover:text-emeraldLuxury-950 border border-goldLuxury-400/50 flex items-center justify-center shadow-lg transition cursor-pointer"
                         >
@@ -2623,6 +2696,7 @@
                       type="button"
                       data-thumb-idx="${idx}"
                       onclick="selectDetailGalleryImage(${idx})"
+                      ondblclick="openFullImageLightbox(${idx})"
                       class="detail-thumb-btn relative aspect-square rounded-xl overflow-hidden border-2 ${
                         idx === 0 ? 'border-goldLuxury-500 ring-2 ring-goldLuxury-300' : 'border-sandWarm-200'
                       } hover:border-goldLuxury-500 transition cursor-pointer bg-emeraldLuxury-950 select-none"
@@ -2723,6 +2797,77 @@
     function stepDetailGalleryImage(delta) {
       const currentIdx = Number(window._detailGalleryIndex) || 0;
       selectDetailGalleryImage(currentIdx + delta);
+    }
+
+    function openFullImageLightbox(idx = 0) {
+      const imgs = Array.isArray(window._detailGalleryImages) ? window._detailGalleryImages : [];
+      if (!imgs.length) return;
+      const modal = document.getElementById('full-image-lightbox-modal');
+      if (!modal) return;
+      const normalizedIdx = ((idx % imgs.length) + imgs.length) % imgs.length;
+      window._lightboxIndex = normalizedIdx;
+      updateLightboxImageView();
+      const prevBtn = document.getElementById('lightbox-prev-btn');
+      const nextBtn = document.getElementById('lightbox-next-btn');
+      const showNav = imgs.length > 1;
+      if (prevBtn) prevBtn.classList.toggle('hidden', !showNav);
+      if (nextBtn) nextBtn.classList.toggle('hidden', !showNav);
+      modal.classList.remove('hidden');
+      bindLightboxGestures();
+    }
+
+    function updateLightboxImageView() {
+      const imgs = Array.isArray(window._detailGalleryImages) ? window._detailGalleryImages : [];
+      if (!imgs.length) return;
+      const idx = ((Number(window._lightboxIndex) || 0) % imgs.length + imgs.length) % imgs.length;
+      window._lightboxIndex = idx;
+      const imgEl = document.getElementById('lightbox-main-image');
+      const counterEl = document.getElementById('lightbox-image-counter');
+      if (imgEl) imgEl.src = imgs[idx];
+      if (counterEl) counterEl.textContent = `${idx + 1} / ${imgs.length}`;
+      selectDetailGalleryImage(idx);
+    }
+
+    function stepLightboxImage(delta) {
+      window._lightboxIndex = (Number(window._lightboxIndex) || 0) + delta;
+      updateLightboxImageView();
+    }
+
+    function closeFullImageLightbox() {
+      const modal = document.getElementById('full-image-lightbox-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    let _lightboxGesturesBound = false;
+    function bindLightboxGestures() {
+      if (_lightboxGesturesBound) return;
+      const stage = document.getElementById('lightbox-stage');
+      if (!stage) return;
+      _lightboxGesturesBound = true;
+      let startX = 0;
+
+      stage.addEventListener(
+        'touchstart',
+        (e) => {
+          if (e.touches && e.touches.length === 1) {
+            startX = e.touches[0].clientX;
+          }
+        },
+        { passive: true }
+      );
+
+      stage.addEventListener(
+        'touchend',
+        (e) => {
+          if (!startX || !e.changedTouches || !e.changedTouches.length) return;
+          const diffX = e.changedTouches[0].clientX - startX;
+          if (Math.abs(diffX) > 40) {
+            stepLightboxImage(diffX < 0 ? 1 : -1);
+          }
+          startX = 0;
+        },
+        { passive: true }
+      );
     }
 
     function bindDetailGalleryGestures() {
