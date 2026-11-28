@@ -2712,7 +2712,7 @@
           img.onload = () => {
             try {
               const canvas = document.createElement('canvas');
-              const maxSide = 480;
+              const maxSide = 1000;
               let targetW = img.width || maxSide;
               let targetH = img.height || maxSide;
               if (targetW > maxSide || targetH > maxSide) {
@@ -2724,7 +2724,7 @@
               canvas.height = targetH;
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, targetW, targetH);
-              const compressed = canvas.toDataURL('image/jpeg', 0.72);
+              const compressed = canvas.toDataURL('image/jpeg', 0.82);
               uploadImageToIndependentCloud(compressed).then((finalSrc) => {
                 if (formImages.length < maxImages) {
                   formImages.push(finalSrc);
@@ -3697,4 +3697,3 @@
   </script>
 </body>
 </html>
-```
