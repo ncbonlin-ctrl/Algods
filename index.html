@@ -3475,8 +3475,8 @@
 
         const code = existingProp ? existingProp.code : generateNextPropertyCode(properties);
         const id = existingProp ? existingProp.id : `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-        const closedStamp = existingProp ? (existingProp.closedStamp || '') : '';
-        const cleanImgs = Array.isArray(formImages)
+      const closedStamp = existingProp ? (existingProp.closedStamp || '') : '';
+      const cleanImgs = Array.isArray(formImages)
           ? formImages.filter(isRealPropertyImage).slice(0, 10)
           : [];
 
@@ -3544,34 +3544,49 @@
       const expectedStamp = resolveClosedStampForProperty(target);
       const hasStamp = Boolean(String(target.closedStamp || '').trim());
       const nextStamp = hasStamp ? '' : expectedStamp;
-      const updated = normalizeProperty({
-        ...target,
-        closedStamp: nextStamp,
-        _stampClearedAt: nextStamp ? '' : String(Date.now()),
-      });
-      if (!nextStamp) {
-        updated.closedStamp = '';
-      }
+      const clearedAt = nextStamp ? '' : String(Date.now());
+
+      // تحديث فوري وحازم في الذاكرة وتفريغ closedStamp بالكامل عند الإزالة
       const nextPropertiesList = properties.map((p) => {
         if (String(p.id) !== String(propId)) return p;
-        return {
-          ...updated,
+        const base = normalizeProperty({
+          ...p,
           closedStamp: nextStamp,
+        });
+        return {
+          ...base,
+          closedStamp: nextStamp,
+          _stampClearedAt: clearedAt,
         };
       });
-      properties = saveLocalProperties(nextPropertiesList);
+
+      // حفظ مباشر في localStorage مع زيادة مراجعة المزامنة لمنع استرجاع نسخة سحابية أقدم
+      currentSyncRevision = Math.max(Date.now(), (currentSyncRevision || 0) + 1);
+      try {
+        localStorage.setItem(SYNC_REVISION_KEY, String(currentSyncRevision));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextPropertiesList));
+      } catch (e) {}
+
+      properties = nextPropertiesList;
       lastAppliedCloudFingerprint = '';
       renderProperties();
+      broadcastLocalSyncState('toggle_closed_stamp');
+
       showToast(
         nextStamp
           ? `✕ تم تفعيل (${nextStamp}) وإخفاء التفاصيل الحساسة للزوار.`
           : 'تمت إزالة علامة الختم بنجاح وإعادة إظهار العقار.',
         'info'
       );
-      await syncSinglePropertyToCloud({
-        ...updated,
-        closedStamp: nextStamp,
-      });
+
+      const updatedTarget = properties.find((p) => String(p.id) === String(propId));
+      if (updatedTarget) {
+        await syncSinglePropertyToCloud({
+          ...updatedTarget,
+          closedStamp: nextStamp,
+          _stampClearedAt: clearedAt,
+        });
+      }
       await pushUnifiedMasterState();
       await pushDirectToGitHubRepo(false);
     }
@@ -3815,11 +3830,13 @@
         );
         cleanProps.forEach((item) => {
           const propRef = db.collection('althabi_real_estate_properties').doc(String(item.id));
+          const stampVal = String(item.closedStamp || '').trim();
           batch.set(
             propRef,
             {
               ...item,
-              closedStamp: item.closedStamp || '',
+              closedStamp: stampVal,
+              _stampClearedAt: stampVal ? '' : (item._stampClearedAt || String(Date.now())),
             },
             { merge: false }
           );
@@ -3834,10 +3851,12 @@
     async function syncSinglePropertyToCloud(prop) {
       if (!db || !prop) return;
       try {
+        const stampVal = String(prop.closedStamp || '').trim();
         await db.collection('althabi_real_estate_properties').doc(String(prop.id)).set(
           {
             ...prop,
-            closedStamp: prop.closedStamp || '',
+            closedStamp: stampVal,
+            _stampClearedAt: stampVal ? '' : (prop._stampClearedAt || String(Date.now())),
           },
           { merge: false }
         );
@@ -4146,7 +4165,7 @@
 
     async function pullLatestAuthoritativeState() {
       if (isSyncPullInProgress || isSyncPushInProgress || isApplyingRemoteSync) return;
-      if (Date.now() - (currentSyncRevision || 0) < 2000) return;
+      if (Date.now() - (currentSyncRevision || 0) < 3500) return;
 
       const pulledFromGh = await pullDirectFromGitHubRepo();
       if (pulledFromGh) return;
