@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -318,10 +318,19 @@
           <button
             id="voice-toggle-publish-btn"
             type="button"
-            onclick="toggleVoiceRecordingAndPublish()"
+            onclick="toggleVoiceRecordingState()"
             class="px-5 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
           >
             <span id="voice-toggle-btn-label">بدء التسجيل الصوتي</span>
+          </button>
+
+          <button
+            id="voice-publish-now-btn"
+            type="button"
+            onclick="addPropertyFromVoiceText()"
+            class="btn-shine px-6 h-10 rounded-xl bg-gradient-to-l from-goldLuxury-500 to-goldLuxury-400 hover:from-goldLuxury-600 hover:to-goldLuxury-500 text-emeraldLuxury-950 font-black text-xs border border-goldLuxury-500 shadow-btn-gold transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+          >
+            <span>نشر العقار الآن</span>
           </button>
         </div>
       </div>
@@ -1652,16 +1661,16 @@
 
       // تحديد نوع العرض بدقة
       let dealType = 'بيع';
-      if (/إيجار|للإيجار|ايجار|للايجار|شهري/.test(text)) dealType = 'إيجار';
-      else if (/استبدال|للاستبدال|بدل/.test(text)) dealType = 'استبدال';
+      if (/إيجار|للإيجار|ايجار|للايجار|شهري|أجار|اجار/.test(text)) dealType = 'إيجار';
+      else if (/استبدال|للاستبدال|بدل|مقايضة/.test(text)) dealType = 'استبدال';
 
-      // تحديد تصنيف العقار مع أولوية الكلمة التي يبدأ بها النص الإملائي
+      // تحديد تصنيف العقار بذكاء مع أولوية الكلمة المفتاحية في بداية الكلام ثم كامل النص
       let category = 'شقة';
-      const leadingMatch = text.match(/^(?:عرض\s+)?(فيلا|فيللا|فيلات|شقة|شقق|منزل|بيت|حوش|منازل|بيوت|أرض|ارض|قطعة|أراضي|اراضي|محل\s*تجاري|محل|محلات|عمارة|عمارات)\b/i);
+      const leadingMatch = text.match(/^(?:عرض\s+|إعلان\s+|اعلان\s+)?(فيلا|فيللا|فيلات|شقة|شقق|منزل|بيت|حوش|منازل|بيوت|أرض|ارض|قطعة\s*أرض|قطعة|أراضي|اراضي|محل\s*تجاري|محل|محلات|عمارة|عمارات)\b/i);
       const categorySource = leadingMatch ? leadingMatch[1] : text;
       if (/فيلا|فيللا|فيلات/i.test(categorySource)) category = 'فيلا';
-      else if (/شقة|شقق/i.test(categorySource)) category = 'شقة';
       else if (/منزل|بيت|حوش|منازل|بيوت/i.test(categorySource)) category = 'منزل';
+      else if (/شقة|شقق/i.test(categorySource)) category = 'شقة';
       else if (/أرض|ارض|قطعة|أراضي|اراضي/i.test(categorySource)) category = 'أرض';
       else if (/محل\s*تجاري|محل|محلات/i.test(categorySource)) category = 'محل تجاري';
       else if (/عمارة|عمارات/i.test(categorySource)) category = 'عمارة';
@@ -1673,7 +1682,7 @@
       let price = 0;
       const millionMatch = normalizedDigits.match(/(\d+(?:\.\d+)?)\s*مليون/);
       const thousandMatch = normalizedDigits.match(/(\d+(?:\.\d+)?)\s*(?:ألف|الف)/);
-      const priceKeywordMatch = normalizedDigits.match(/(?:السعر|سعر|بمبلغ|مطلوب)\s*[:\-]?\s*(\d[\d,\.]*)/);
+      const priceKeywordMatch = normalizedDigits.match(/(?:السعر|سعر|بمبلغ|مطلوب|بقيمة)\s*[:\-]?\s*(\d[\d,\.]*)/);
       if (millionMatch) {
         price = Math.round(parseFloat(millionMatch[1]) * 1000000);
       } else if (thousandMatch) {
@@ -1683,13 +1692,17 @@
       } else {
         const numberCandidates = (normalizedDigits.match(/\b\d{4,9}\b/g) || [])
           .map((n) => Number(n))
-          .filter((n) => n >= 1000 && (!ownerPhone || String(n) !== ownerPhone.replace(/\D/g, '')));
+          .filter((n) => n >= 500 && (!ownerPhone || String(n) !== ownerPhone.replace(/\D/g, '')));
         if (numberCandidates.length > 0) price = numberCandidates[0];
       }
 
       let location = 'طرابلس';
-      const locMatch = text.match(/(?:في|بمنطقة|منطقة|حي)\s+([^\s،.]+)/);
-      if (locMatch && locMatch[1]) location = locMatch[1].trim();
+      const locMatch = text.match(/(?:في|بمنطقة|منطقة|حي|طريق)\s+([^\s،.]+(?:\s+[^\s،.]+)?)/);
+      if (locMatch && locMatch[1]) {
+        location = locMatch[1]
+          .replace(/\b(?:للبيع|للإيجار|للايجار|للاستبدال|السعر|سعر|بمبلغ|مساحة|مساحته)\b.*/i, '')
+          .trim() || 'طرابلس';
+      }
 
       let ownerName = '';
       const ownerMatch = text.match(/(?:اسم\s*(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك)|صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|مالك)\s*(?:هو|:|-)?\s*([^\s،.0-9٠-٩]+)/i);
@@ -1700,7 +1713,7 @@
         }
       }
 
-      // إزالة أي أرقام هواتف أو عبارات مرتبطة بصاحب العقار / المالك / الاسم من الوصف فوراً
+      // تنقية الوصف من أرقام الهواتف وبيانات المالك الخاصة
       let cleanDescription = text;
       if (ownerPhone) {
         const escapedPhone = ownerPhone.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -1721,16 +1734,12 @@
       }
 
       cleanDescription = cleanDescription
-        // إزالة عبارات الهاتف والجوال والموبايل الخاصة بالمالك أو العقار
         .replace(/(?:رقم\s*)?(?:هاتف|جوال|موبايل)\s*(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|العقار)?\s*(?:هاتفه|رقمه|جواله|موبايله)?\s*(?:هو|:|-)?\s*[\d٠-٩+\s\-]*/gi, ' ')
-        // إزالة عبارات "صاحب العقار ..." أو "المالك ..." متبوعة بأرقام أو كلمات
         .replace(/(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|مالك)\s*(?:هاتفه|رقمه|جواله|موبايله|اسمه)?\s*(?:هو|:|-)?\s*[\d٠-٩+\s\-]*/gi, ' ')
         .replace(/(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|مالك)\b/gi, ' ')
-        // إزالة عبارات الاسم / اسم صاحب العقار / اسم المالك
         .replace(/اسم\s*(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك)?\s*(?:هو|:|-)?\s*[^\s،.]+/gi, ' ')
         .replace(/(?:الاسم|اسمه)\s*(?:هو|:|-)?\s*[^\s،.]+/gi, ' ')
-        // إزالة السعر وأرقام الهواتف المتبقية
-        .replace(/(?:السعر|سعر|بمبلغ|مطلوب)\s*[:\-]?\s*[\d٠-٩,\.]+\s*(?:مليون|ألف|الف|دينار|د\.ل)?/gi, ' ')
+        .replace(/(?:السعر|سعر|بمبلغ|مطلوب|بقيمة)\s*[:\-]?\s*[\d٠-٩,\.]+\s*(?:مليون|ألف|الف|دينار|د\.ل)?/gi, ' ')
         .replace(/\b(?:\+?218|0)?9[1-6]\d{7}\b/g, ' ')
         .replace(/\b(?:\+?218|0)?[٠-٩]{8,10}\b/g, ' ')
         .replace(/\s{2,}/g, ' ')
@@ -1738,8 +1747,16 @@
         .replace(/^[،,\-\s]+|[،,\-\s]+$/g, '')
         .trim();
 
-      const baseTitleText = cleanDescription || `${category} ${dealType} في ${location}`;
-      const title = baseTitleText.length > 75 ? `${baseTitleText.slice(0, 72).trim()}...` : baseTitleText;
+      // بناء عنوان ذكي يبدأ بتصنيف العقار ونوع العرض والموقع والمواصفات الأساسية
+      const dealLabel = dealType === 'إيجار' ? 'للإيجار' : dealType === 'استبدال' ? 'للاستبدال' : 'للبيع';
+      let smartTitle = `${category} ${dealLabel} في ${location}`;
+      if (cleanDescription) {
+        const startsWithCategory = new RegExp(`^(?:${category}|بيت|حوش|ارض|فيللا)`, 'i').test(cleanDescription);
+        smartTitle = startsWithCategory
+          ? cleanDescription
+          : `${category} ${dealLabel} - ${cleanDescription}`;
+      }
+      const title = smartTitle.length > 82 ? `${smartTitle.slice(0, 79).trim()}...` : smartTitle;
 
       return {
         title,
@@ -1751,11 +1768,21 @@
         phone: DEFAULT_CONTACT_PHONE,
         ownerName,
         ownerPhone,
-        description: cleanDescription,
+        description: cleanDescription || smartTitle,
         closedStamp: '',
         images: [],
         createdAt: new Date().toISOString(),
       };
+    }
+
+    // صياغة النص المملى تلقائياً فور التوقف عن التسجيل ليكون جاهزاً للنشر بضغطة واحدة
+    function formatDictatedTextAutomatically() {
+      const inputEl = document.getElementById('voice-dictation-input');
+      const rawText = String(inputEl?.value || '').trim();
+      if (!rawText) return;
+      const parsed = parseDictatedPropertyText(rawText);
+      if (!parsed) return;
+      updateVoiceControlsUI(`جاهز للنشر: ${parsed.category} (${parsed.dealType}) • اضغط "نشر العقار الآن"`);
     }
 
     async function addPropertyFromVoiceText() {
@@ -1763,7 +1790,7 @@
       const rawText = String(inputEl?.value || '').trim();
       if (!rawText) {
         updateVoiceControlsUI('جاهز للاستماع');
-        showToast('لم يتم التقاط نص عقاري للنشر.', 'warning');
+        showToast('يرجى تسجيل أو كتابة وصف العقار أولاً ثم الضغط على زر النشر.', 'warning');
         return;
       }
 
@@ -1802,14 +1829,14 @@
 
       if (inputEl) inputEl.value = '';
       voiceCommittedTranscript = '';
-      updateVoiceControlsUI(`تم نشر العقار (${code}) مباشرة على الصفحة`);
+      updateVoiceControlsUI(`تم نشر (${savedProp.category} - ${code}) على الموقع ومزامنته`);
 
       const listingsSection = document.getElementById('listings-section');
       if (listingsSection && typeof listingsSection.scrollIntoView === 'function') {
         listingsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
-      showToast(`تم نشر العقار (${code}) مباشرة على الصفحة، وجاري المزامنة...`, 'success');
+      showToast(`تم نشر العقار (${savedProp.category} • ${code}) فوراً على الموقع ومزامنته.`, 'success');
       await syncSinglePropertyToCloud(savedProp);
       await pushUnifiedMasterState();
       await pushDirectToGitHubRepo(false);
@@ -1833,7 +1860,7 @@
       }
       if (toggleLabel) {
         toggleLabel.textContent = isVoiceListening
-          ? 'إيقاف التسجيل ونشر العقار'
+          ? 'إيقاف التسجيل'
           : 'بدء التسجيل الصوتي';
       }
     }
@@ -1855,8 +1882,7 @@
       });
     }
 
-    async function toggleVoiceRecordingAndPublish() {
-      const inputEl = document.getElementById('voice-dictation-input');
+    function toggleVoiceRecordingState() {
       if (isVoiceListening) {
         voiceManualStopRequested = true;
         if (voiceRecognition) {
@@ -1865,14 +1891,7 @@
           } catch (e) {}
         }
         isVoiceListening = false;
-        updateVoiceControlsUI('جاري إيقاف التسجيل ونشر العقار...');
-        await addPropertyFromVoiceText();
-        return;
-      }
-
-      const typedText = String(inputEl?.value || '').trim();
-      if (typedText) {
-        await addPropertyFromVoiceText();
+        formatDictatedTextAutomatically();
         return;
       }
 
@@ -1880,7 +1899,9 @@
     }
 
     function stopVoiceDictationRecording() {
-      toggleVoiceRecordingAndPublish();
+      if (isVoiceListening) {
+        toggleVoiceRecordingState();
+      }
     }
 
     function startOrContinueVoiceDictation() {
@@ -1888,12 +1909,12 @@
       const inputEl = document.getElementById('voice-dictation-input');
 
       if (!SpeechRecognition) {
-        showToast('الإملاء الصوتي غير مدعوم في هذا المتصفح، اكتب النص ثم اضغط على الزر للنشر.', 'warning');
+        showToast('الإملاء الصوتي غير مدعوم في هذا المتصفح، اكتب النص ثم اضغط على "نشر العقار الآن".', 'warning');
         return;
       }
 
       if (isVoiceListening) {
-        updateVoiceControlsUI('جاري التسجيل... اضغط على الزر مرة أخرى للإيقاف والنشر');
+        updateVoiceControlsUI('جاري الاستماع... أكمل الكلام ثم اضغط "إيقاف التسجيل" أو "نشر العقار الآن"');
         return;
       }
 
@@ -1907,7 +1928,7 @@
 
         voiceRecognition.onstart = () => {
           isVoiceListening = true;
-          updateVoiceControlsUI('جاري التسجيل... اضغط على الزر مرة أخرى لإيقاف التسجيل ونشره');
+          updateVoiceControlsUI('جاري الاستماع... تحدث الآن ثم اضغط "نشر العقار الآن"');
         };
 
         voiceRecognition.onresult = (event) => {
@@ -1933,7 +1954,7 @@
         voiceRecognition.onerror = (e) => {
           if (e && e.error === 'no-speech' && !voiceManualStopRequested) return;
           isVoiceListening = false;
-          updateVoiceControlsUI('جاهز للاستماع');
+          formatDictatedTextAutomatically();
         };
 
         voiceRecognition.onend = () => {
@@ -1944,7 +1965,11 @@
             } catch (err) {}
           }
           isVoiceListening = false;
-          updateVoiceControlsUI('جاهز للاستماع');
+          if (String(inputEl?.value || '').trim()) {
+            formatDictatedTextAutomatically();
+          } else {
+            updateVoiceControlsUI('جاهز للاستماع');
+          }
         };
 
         voiceRecognition.start();
