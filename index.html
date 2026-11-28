@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -322,14 +322,6 @@
             class="px-5 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
           >
             <span id="voice-toggle-btn-label">بدء التسجيل الصوتي</span>
-          </button>
-          <button
-            id="voice-clear-pending-btn"
-            type="button"
-            onclick="clearPendingVoiceAndDraftProperties()"
-            class="px-4 h-10 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
-          >
-            <span>إزالة العروض المؤقتة</span>
           </button>
         </div>
       </div>
@@ -1825,25 +1817,14 @@
       }
     }
 
-    // إزالة أي عروض صوتية أو مسودات مؤقتة عالقة في الانتظار أو التخزين المؤقت
-    async function clearPendingVoiceAndDraftProperties() {
-      if (isVoiceListening && voiceRecognition) {
-        voiceManualStopRequested = true;
-        try {
-          voiceRecognition.stop();
-        } catch (e) {}
-        isVoiceListening = false;
-      }
-      voiceCommittedTranscript = '';
-
-      const inputEl = document.getElementById('voice-dictation-input');
-      if (inputEl) inputEl.value = '';
-
+    // تنظيف تلقائي فوري لأي عروض صوتية أو مسودات مؤقتة عالقة في الانتظار أو التخزين
+    function purgePendingAndTempStorageSilently() {
       const tempKeys = [
         'althabi_pending_voice_properties_v1',
         'althabi_voice_drafts_v1',
         'althabi_pending_properties_v1',
         'althabi_draft_property_v1',
+        'althabi_voice_queue_v1',
       ];
       tempKeys.forEach((k) => {
         try {
@@ -1851,45 +1832,6 @@
           sessionStorage.removeItem(k);
         } catch (e) {}
       });
-
-      const initialIds = new Set(INITIAL_PROPERTIES.map((item) => String(item.id)));
-      const removedVoiceProps = (properties || []).filter((p) => {
-        const idStr = String(p?.id || '');
-        const isSeed = initialIds.has(idStr);
-        const looksLikeVoiceOrPending =
-          !isSeed &&
-          (Boolean(p?.isVoiceDraft) ||
-            Boolean(p?.pending) ||
-            String(p?.source || '').toLowerCase().includes('voice') ||
-            /^prop-\d{10,}/.test(idStr));
-        return looksLikeVoiceOrPending;
-      });
-
-      if (removedVoiceProps.length > 0) {
-        removedVoiceProps.forEach((p) => markPropertyDeletedEverywhere(p));
-        const kept = (properties || []).filter(
-          (p) => !removedVoiceProps.some((r) => String(r.id) === String(p.id))
-        );
-        properties = saveLocalProperties(kept);
-        renderProperties();
-        await pushUnifiedMasterState();
-        await pushDirectToGitHubRepo(false);
-        if (db) {
-          for (const rem of removedVoiceProps) {
-            try {
-              await db.collection('althabi_real_estate_properties').doc(String(rem.id)).delete();
-            } catch (e) {}
-          }
-        }
-      }
-
-      updateVoiceControlsUI('تمت إزالة العروض المؤقتة والانتظار');
-      showToast(
-        removedVoiceProps.length > 0
-          ? `تمت إزالة ${formatNumber(removedVoiceProps.length)} عرض صوتي/مؤقت ومزامنة الحذف.`
-          : 'تم تفريغ مسودة الإملاء الصوتي وحذف أي بيانات مؤقتة عالقة.',
-        'success'
-      );
     }
 
     async function toggleVoiceRecordingAndPublish() {
@@ -2107,10 +2049,11 @@
     function saveLocalProperties(list) {
       const normalized = (list || [])
         .map((item, idx) => normalizeProperty(item, idx))
-        .filter((item) => !isPropertyMarkedDeleted(item));
+        .filter((item) => !isPropertyMarkedDeleted(item) && !item.pending && !item.isVoiceDraft);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
       } catch (e) {}
+      purgePendingAndTempStorageSilently();
       lastAppliedCloudFingerprint = JSON.stringify({
         p: normalized,
         d: Array.from(deletedPropertyIds).sort(),
@@ -3588,6 +3531,7 @@
       const cleanRemoteProps = rawProperties
         .map((item, idx) => normalizeProperty(item, idx))
         .filter((item) => {
+          if (item.pending || item.isVoiceDraft) return false;
           const idKey = String(item.id || '').trim();
           const codeKey = String(item.code || '').trim();
           return (
@@ -4120,12 +4064,7 @@
       }
 
       // تنظيف أي مفاتيح مسودات أو عروض مؤقتة قديمة عند بدء التشغيل
-      ['althabi_pending_voice_properties_v1', 'althabi_voice_drafts_v1', 'althabi_pending_properties_v1', 'althabi_draft_property_v1'].forEach((k) => {
-        try {
-          localStorage.removeItem(k);
-          sessionStorage.removeItem(k);
-        } catch (e) {}
-      });
+      purgePendingAndTempStorageSilently();
 
       initFirebase();
       applyAdminUIState();
@@ -4197,3 +4136,4 @@
   </script>
 </body>
 </html>
+```
