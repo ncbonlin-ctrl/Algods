@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-28T20:19:38.107Z",
-  "revision": 1795897176718,
+  "updatedAt": "2026-11-28T20:19:50.507Z",
+  "revision": 1795897189094,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -88,7 +88,7 @@
       "ownerName": "مكتب الطبي",
       "ownerPhone": "0914664430",
       "description": "شقة بمساحة 185 متر مربع، 3 غرف نوم، صالة واسعة، مطبخ راكب، تشطيب حديث جاهز للسكن.",
-      "closedStamp": "",
+      "closedStamp": "تم البيع",
       "likes": 14,
       "images": [],
       "primaryImage": "",
