@@ -291,6 +291,19 @@
           </svg>
           <span>نسخ احتياطي واستعادة</span>
         </button>
+
+        <button
+          id="copy-full-platform-btn"
+          onclick="copyEntirePlatformCode()"
+          title="نسخ الكود الكامل للمنصة بكل التنسيق والخطوط والإحصائيات والصور والعقارات"
+          class="btn-shine w-44 h-11 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/60 text-xs font-black shadow-md transition cursor-pointer inline-flex items-center justify-center gap-1.5 text-center whitespace-nowrap"
+        >
+          <svg class="w-4 h-4 text-goldLuxury-200 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+          </svg>
+          <span>نسخ المنصة بالكامل</span>
+        </button>
       </div>
 
       <!-- خانة الإملاء الصوتي وإضافة العقار تلقائياً داخل لوحة المشرف -->
@@ -2336,6 +2349,52 @@
       if (modal) modal.classList.add('hidden');
     }
 
+    // نسخ الكود المصدري الكامل للمنصة متضمناً التنسيق والخطوط والإحصائيات والأرقام والصور وجميع العروض العقارية الحالية
+    function copyEntirePlatformCode() {
+      try {
+        const cleanProps = (Array.isArray(properties) ? properties : [])
+          .map((item, idx) => normalizeProperty(item, idx))
+          .filter((item) => !isPropertyMarkedDeleted(item));
+
+        const fullDocHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const serializedProps = JSON.stringify(cleanProps, null, 2).replace(/<\/script>/gi, '<\\/script>');
+        const serializedDeleted = JSON.stringify(Array.from(deletedPropertyIds || []));
+
+        // حقن أحدث قائمة عروض عقارية وصور وأرقام وإحصائيات مباشرة داخل النسخة المنسوخة
+        const updatedFullSource = fullDocHtml
+          .replace(
+            /const INITIAL_PROPERTIES = \[[\s\S]*?\n    \];/,
+            `const INITIAL_PROPERTIES = ${serializedProps};`
+          )
+          .replace(
+            /let deletedPropertyIds = new Set\(\);/,
+            `let deletedPropertyIds = new Set(${serializedDeleted});`
+          );
+
+        const tempArea = document.createElement('textarea');
+        tempArea.value = updatedFullSource;
+        tempArea.setAttribute('readonly', '');
+        tempArea.style.position = 'fixed';
+        tempArea.style.top = '0';
+        tempArea.style.left = '-9999px';
+        document.body.appendChild(tempArea);
+        tempArea.focus();
+        tempArea.select();
+        tempArea.setSelectionRange(0, tempArea.value.length);
+
+        const copied = document.execCommand('copy');
+        document.body.removeChild(tempArea);
+
+        if (copied) {
+          showToast(`تم نسخ المنصة بالكامل (${formatNumber(cleanProps.length)} عقار بكل الصور والتنسيق والخطوط والأزرار) إلى الحافظة.`, 'success');
+        } else {
+          showToast('تعذر النسخ التلقائي من المتصفح، يرجى المحاولة مرة أخرى.', 'warning');
+        }
+      } catch (err) {
+        showToast('حدث خطأ أثناء تجهيز نسخة المنصة الكاملة.', 'error');
+      }
+    }
+
     // بث التحديثات الفورية عبر قناة البث المحلية بين التبويبات
     function broadcastLocalSyncState(reason = 'update') {
       try {
@@ -4136,4 +4195,3 @@
   </script>
 </body>
 </html>
-```
