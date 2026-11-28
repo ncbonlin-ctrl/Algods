@@ -3475,7 +3475,7 @@
 
         const code = existingProp ? existingProp.code : generateNextPropertyCode(properties);
         const id = existingProp ? existingProp.id : `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-        const closedStamp = existingProp ? existingProp.closedStamp || '' : '';
+        const closedStamp = existingProp ? (existingProp.closedStamp || '') : '';
         const cleanImgs = Array.isArray(formImages)
           ? formImages.filter(isRealPropertyImage).slice(0, 10)
           : [];
@@ -3542,17 +3542,36 @@
       const target = properties.find((p) => String(p.id) === String(propId));
       if (!target) return;
       const expectedStamp = resolveClosedStampForProperty(target);
-      const nextStamp = target.closedStamp ? '' : expectedStamp;
-      const updated = normalizeProperty({ ...target, closedStamp: nextStamp });
-      properties = saveLocalProperties(properties.map((p) => (String(p.id) === String(propId) ? updated : p)));
+      const hasStamp = Boolean(String(target.closedStamp || '').trim());
+      const nextStamp = hasStamp ? '' : expectedStamp;
+      const updated = normalizeProperty({
+        ...target,
+        closedStamp: nextStamp,
+        _stampClearedAt: nextStamp ? '' : String(Date.now()),
+      });
+      if (!nextStamp) {
+        updated.closedStamp = '';
+      }
+      const nextPropertiesList = properties.map((p) => {
+        if (String(p.id) !== String(propId)) return p;
+        return {
+          ...updated,
+          closedStamp: nextStamp,
+        };
+      });
+      properties = saveLocalProperties(nextPropertiesList);
+      lastAppliedCloudFingerprint = '';
       renderProperties();
       showToast(
         nextStamp
           ? `✕ تم تفعيل (${nextStamp}) وإخفاء التفاصيل الحساسة للزوار.`
-          : 'تمت إزالة ختم الحالة وإظهار تفاصيل العرض.',
+          : 'تمت إزالة علامة الختم بنجاح وإعادة إظهار العقار.',
         'info'
       );
-      await syncSinglePropertyToCloud(updated);
+      await syncSinglePropertyToCloud({
+        ...updated,
+        closedStamp: nextStamp,
+      });
       await pushUnifiedMasterState();
       await pushDirectToGitHubRepo(false);
     }
@@ -3781,7 +3800,10 @@
 
       if (!db) return true;
       try {
-        await db.collection('althabi_real_estate_meta').doc('unified_master_state').set(
+        const batch = db.batch();
+        const masterRef = db.collection('althabi_real_estate_meta').doc('unified_master_state');
+        batch.set(
+          masterRef,
           {
             properties: cleanProps,
             deletedIds: cleanDeleted,
@@ -3791,6 +3813,18 @@
           },
           { merge: false }
         );
+        cleanProps.forEach((item) => {
+          const propRef = db.collection('althabi_real_estate_properties').doc(String(item.id));
+          batch.set(
+            propRef,
+            {
+              ...item,
+              closedStamp: item.closedStamp || '',
+            },
+            { merge: false }
+          );
+        });
+        await batch.commit();
         return true;
       } catch (e) {
         return false;
@@ -3800,7 +3834,13 @@
     async function syncSinglePropertyToCloud(prop) {
       if (!db || !prop) return;
       try {
-        await db.collection('althabi_real_estate_properties').doc(String(prop.id)).set(prop, { merge: false });
+        await db.collection('althabi_real_estate_properties').doc(String(prop.id)).set(
+          {
+            ...prop,
+            closedStamp: prop.closedStamp || '',
+          },
+          { merge: false }
+        );
       } catch (e) {}
     }
 
