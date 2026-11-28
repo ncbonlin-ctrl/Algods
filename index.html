@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1364,6 +1364,7 @@
     let currentSortMode = 'newest';
     let isAdminLoggedIn = false;
     let formImages = [];
+    let activeBackgroundImageJobs = 0;
     let db = null;
     let unsubscribeSnapshot = null;
     let unsubscribeUnifiedState = null;
@@ -2693,21 +2694,16 @@
       renderImagePreviewList();
     }
 
-    function handleImageUpload(event) {
-      const files = Array.from(event.target?.files || []);
-      if (!files.length) return;
-      const maxImages = 10;
-      const availableSlots = Math.max(0, maxImages - formImages.length);
-      if (availableSlots === 0) {
-        showToast('الحد الأقصى 10 صور لكل عقار.', 'warning');
-        event.target.value = '';
-        return;
-      }
-
-      const selectedFiles = files.slice(0, availableSlots);
-      selectedFiles.forEach((file) => {
+    // قراءة صورة من الملف وتحويلها إلى dataUrl ثم تقليص أبعادها في الخلفية بحد أقصى 1000px
+    function readAndResizeImageFile(file) {
+      return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
+          const rawDataUrl = String(e.target?.result || '');
+          if (!isRealPropertyImage(rawDataUrl)) {
+            reject(new Error('Invalid image'));
+            return;
+          }
           const img = new Image();
           img.onload = () => {
             try {
@@ -2724,19 +2720,109 @@
               canvas.height = targetH;
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, targetW, targetH);
-              const compressed = canvas.toDataURL('image/jpeg', 0.82);
-              uploadImageToIndependentCloud(compressed).then((finalSrc) => {
-                if (formImages.length < maxImages) {
-                  formImages.push(finalSrc);
-                  renderImagePreviewList();
-                }
-              });
-            } catch (err) {}
+              resolve(canvas.toDataURL('image/jpeg', 0.82));
+            } catch (err) {
+              resolve(rawDataUrl);
+            }
           };
-          img.src = e.target.result;
+          img.onerror = () => resolve(rawDataUrl);
+          img.src = rawDataUrl;
         };
+        reader.onerror = () => reject(new Error('FileReader failed'));
         reader.readAsDataURL(file);
       });
+    }
+
+    // تحديث عقار محدد بعد اكتمال معالجة أو رفع صورة له في الخلفية ثم مزامنته
+    async function finalizeBackgroundImageForProperty(targetPropId, tempSrc, finalSrc) {
+      if (!finalSrc || !isRealPropertyImage(finalSrc)) return;
+
+      // تحديث مصفوفة النموذج إن كان العقار مفتوحاً حالياً
+      const activeEditId = String(document.getElementById('prop-edit-id')?.value || '').trim();
+      if (activeEditId && activeEditId === String(targetPropId)) {
+        const idxInForm = formImages.indexOf(tempSrc);
+        if (idxInForm !== -1) {
+          formImages[idxInForm] = finalSrc;
+          renderImagePreviewList();
+        }
+      }
+
+      const existingIdx = properties.findIndex((p) => String(p.id) === String(targetPropId));
+      if (existingIdx === -1) return;
+
+      const currentProp = properties[existingIdx];
+      const currentImgs = Array.isArray(currentProp.images) ? [...currentProp.images] : [];
+      const tempIdx = currentImgs.indexOf(tempSrc);
+      if (tempIdx !== -1) {
+        currentImgs[tempIdx] = finalSrc;
+      } else if (!currentImgs.includes(finalSrc) && currentImgs.length < 10) {
+        currentImgs.push(finalSrc);
+      }
+
+      const cleanImgs = currentImgs.filter(isRealPropertyImage).slice(0, 10);
+      const updatedProp = normalizeProperty({
+        ...currentProp,
+        images: cleanImgs,
+        primaryImage: cleanImgs[0] || '',
+        img: cleanImgs[0] || '',
+      });
+
+      const nextList = properties.map((p, i) => (i === existingIdx ? updatedProp : p));
+      properties = saveLocalProperties(nextList);
+      renderProperties();
+      await syncSinglePropertyToCloud(updatedProp);
+      await pushUnifiedMasterState();
+      await pushDirectToGitHubRepo(false);
+    }
+
+    function handleImageUpload(event) {
+      const files = Array.from(event.target?.files || []);
+      if (!files.length) return;
+      const maxImages = 10;
+      const availableSlots = Math.max(0, maxImages - formImages.length);
+      if (availableSlots === 0) {
+        showToast('الحد الأقصى 10 صور لكل عقار.', 'warning');
+        event.target.value = '';
+        return;
+      }
+
+      const targetPropId = String(document.getElementById('prop-edit-id')?.value || '').trim();
+      const selectedFiles = files.slice(0, availableSlots);
+
+      selectedFiles.forEach((file) => {
+        if (formImages.length >= maxImages) return;
+        const tempPreviewUrl = URL.createObjectURL(file);
+        formImages.push(tempPreviewUrl);
+        renderImagePreviewList();
+
+        activeBackgroundImageJobs += 1;
+        readAndResizeImageFile(file)
+          .then(async (resizedDataUrl) => {
+            const cloudUrl = await uploadImageToIndependentCloud(resizedDataUrl);
+            const finalImageSrc = isRealPropertyImage(cloudUrl) ? cloudUrl : resizedDataUrl;
+
+            const idx = formImages.indexOf(tempPreviewUrl);
+            if (idx !== -1) {
+              formImages[idx] = finalImageSrc;
+              renderImagePreviewList();
+            }
+
+            if (targetPropId) {
+              await finalizeBackgroundImageForProperty(targetPropId, tempPreviewUrl, finalImageSrc);
+            }
+          })
+          .catch(() => {
+            formImages = formImages.filter((item) => item !== tempPreviewUrl);
+            renderImagePreviewList();
+          })
+          .finally(() => {
+            try {
+              URL.revokeObjectURL(tempPreviewUrl);
+            } catch (e) {}
+            activeBackgroundImageJobs = Math.max(0, activeBackgroundImageJobs - 1);
+          });
+      });
+
       event.target.value = '';
     }
 
@@ -2928,7 +3014,9 @@
         const code = existingProp ? existingProp.code : generateNextPropertyCode(properties);
         const id = existingProp ? existingProp.id : `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
         const closedStamp = existingProp ? existingProp.closedStamp || '' : '';
-        const cleanImgs = Array.isArray(formImages) ? formImages.filter(isRealPropertyImage).slice(0, 10) : [];
+        const cleanImgs = Array.isArray(formImages)
+          ? formImages.filter((src) => isRealPropertyImage(src) || String(src || '').startsWith('blob:')).slice(0, 10)
+          : [];
 
         const savedProp = normalizeProperty({
           id,
@@ -2966,8 +3054,12 @@
 
         showToast(
           existingProp
-            ? `تم التعديل بنجاح — تم حفظ ومزامنة العقار (${code})`
-            : `تمت الإضافة بنجاح — تم حفظ ومزامنة العقار (${code})`,
+            ? activeBackgroundImageJobs > 0
+              ? `تم حفظ التعديل (${code}) وجاري استكمال تحميل الصور في الخلفية...`
+              : `تم التعديل بنجاح — تم حفظ ومزامنة العقار (${code})`
+            : activeBackgroundImageJobs > 0
+              ? `تمت الإضافة (${code}) وجاري استكمال تحميل الصور في الخلفية...`
+              : `تمت الإضافة بنجاح — تم حفظ ومزامنة العقار (${code})`,
           'success'
         );
 
