@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -316,28 +316,20 @@
 
         <div class="flex flex-wrap items-center justify-center gap-2.5">
           <button
-            id="voice-continue-btn"
+            id="voice-toggle-publish-btn"
             type="button"
-            onclick="startOrContinueVoiceDictation()"
-            class="px-4 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
+            onclick="toggleVoiceRecordingAndPublish()"
+            class="px-5 h-10 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
           >
-            <span>استمرار</span>
+            <span id="voice-toggle-btn-label">بدء التسجيل الصوتي</span>
           </button>
           <button
-            id="voice-stop-btn"
+            id="voice-clear-pending-btn"
             type="button"
-            onclick="stopVoiceDictationRecording()"
+            onclick="clearPendingVoiceAndDraftProperties()"
             class="px-4 h-10 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
           >
-            <span>توقف</span>
-          </button>
-          <button
-            id="voice-publish-btn"
-            type="button"
-            onclick="addPropertyFromVoiceText()"
-            class="px-5 h-10 rounded-xl bg-goldLuxury-400 hover:bg-goldLuxury-300 text-emeraldLuxury-950 font-black text-xs transition cursor-pointer inline-flex items-center justify-center gap-1.5"
-          >
-            <span>نشر واعتماد</span>
+            <span>إزالة العروض المؤقتة</span>
           </button>
         </div>
       </div>
@@ -1757,7 +1749,8 @@
       const inputEl = document.getElementById('voice-dictation-input');
       const rawText = String(inputEl?.value || '').trim();
       if (!rawText) {
-        showToast('يرجى إملاء أو كتابة بيانات العقار أولاً.', 'warning');
+        updateVoiceControlsUI('جاهز للاستماع');
+        showToast('لم يتم التقاط نص عقاري للنشر.', 'warning');
         return;
       }
 
@@ -1767,7 +1760,6 @@
           voiceRecognition.stop();
         } catch (e) {}
         isVoiceListening = false;
-        updateVoiceControlsUI('تم إيقاف التسجيل - جاهز للنشر والاعتماد');
       }
 
       const parsed = parseDictatedPropertyText(rawText);
@@ -1797,14 +1789,14 @@
 
       if (inputEl) inputEl.value = '';
       voiceCommittedTranscript = '';
-      updateVoiceControlsUI(`تم نشر واعتماد العقار (${code}) مباشرة على الصفحة`);
+      updateVoiceControlsUI(`تم نشر العقار (${code}) مباشرة على الصفحة`);
 
       const listingsSection = document.getElementById('listings-section');
       if (listingsSection && typeof listingsSection.scrollIntoView === 'function') {
         listingsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
-      showToast(`تم نشر واعتماد العقار (${code}) مباشرة على الصفحة، وجاري المزامنة...`, 'success');
+      showToast(`تم نشر العقار (${code}) مباشرة على الصفحة، وجاري المزامنة...`, 'success');
       await syncSinglePropertyToCloud(savedProp);
       await pushUnifiedMasterState();
       await pushDirectToGitHubRepo(false);
@@ -1812,33 +1804,120 @@
 
     function updateVoiceControlsUI(statusMessage) {
       const statusEl = document.getElementById('voice-dictation-status');
-      const continueBtn = document.getElementById('voice-continue-btn');
-      const stopBtn = document.getElementById('voice-stop-btn');
+      const toggleBtn = document.getElementById('voice-toggle-publish-btn');
+      const toggleLabel = document.getElementById('voice-toggle-btn-label');
       if (statusEl && statusMessage) {
         statusEl.textContent = statusMessage;
       }
-      if (continueBtn) {
-        continueBtn.classList.toggle('ring-2', isVoiceListening);
-        continueBtn.classList.toggle('ring-goldLuxury-300', isVoiceListening);
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('bg-emerald-600', !isVoiceListening);
+        toggleBtn.classList.toggle('hover:bg-emerald-500', !isVoiceListening);
+        toggleBtn.classList.toggle('text-white', !isVoiceListening);
+        toggleBtn.classList.toggle('bg-rose-600', isVoiceListening);
+        toggleBtn.classList.toggle('hover:bg-rose-500', isVoiceListening);
+        toggleBtn.classList.toggle('ring-2', isVoiceListening);
+        toggleBtn.classList.toggle('ring-goldLuxury-300', isVoiceListening);
       }
-      if (stopBtn) {
-        stopBtn.classList.toggle('opacity-60', !isVoiceListening);
+      if (toggleLabel) {
+        toggleLabel.textContent = isVoiceListening
+          ? 'إيقاف التسجيل ونشر العقار'
+          : 'بدء التسجيل الصوتي';
       }
     }
 
-    function stopVoiceDictationRecording() {
-      const statusEl = document.getElementById('voice-dictation-status');
+    // إزالة أي عروض صوتية أو مسودات مؤقتة عالقة في الانتظار أو التخزين المؤقت
+    async function clearPendingVoiceAndDraftProperties() {
       if (isVoiceListening && voiceRecognition) {
         voiceManualStopRequested = true;
         try {
           voiceRecognition.stop();
         } catch (e) {}
         isVoiceListening = false;
-        updateVoiceControlsUI('تم توقف التسجيل - اضغط "نشر واعتماد" لإدراجه على الصفحة');
-        showToast('تم إيقاف التسجيل الصوتي؛ يمكنك مراجعة النص ثم الضغط على "نشر واعتماد".', 'info');
-      } else if (statusEl) {
-        updateVoiceControlsUI('التسجيل متوقف حالياً');
       }
+      voiceCommittedTranscript = '';
+
+      const inputEl = document.getElementById('voice-dictation-input');
+      if (inputEl) inputEl.value = '';
+
+      const tempKeys = [
+        'althabi_pending_voice_properties_v1',
+        'althabi_voice_drafts_v1',
+        'althabi_pending_properties_v1',
+        'althabi_draft_property_v1',
+      ];
+      tempKeys.forEach((k) => {
+        try {
+          localStorage.removeItem(k);
+          sessionStorage.removeItem(k);
+        } catch (e) {}
+      });
+
+      const initialIds = new Set(INITIAL_PROPERTIES.map((item) => String(item.id)));
+      const removedVoiceProps = (properties || []).filter((p) => {
+        const idStr = String(p?.id || '');
+        const isSeed = initialIds.has(idStr);
+        const looksLikeVoiceOrPending =
+          !isSeed &&
+          (Boolean(p?.isVoiceDraft) ||
+            Boolean(p?.pending) ||
+            String(p?.source || '').toLowerCase().includes('voice') ||
+            /^prop-\d{10,}/.test(idStr));
+        return looksLikeVoiceOrPending;
+      });
+
+      if (removedVoiceProps.length > 0) {
+        removedVoiceProps.forEach((p) => markPropertyDeletedEverywhere(p));
+        const kept = (properties || []).filter(
+          (p) => !removedVoiceProps.some((r) => String(r.id) === String(p.id))
+        );
+        properties = saveLocalProperties(kept);
+        renderProperties();
+        await pushUnifiedMasterState();
+        await pushDirectToGitHubRepo(false);
+        if (db) {
+          for (const rem of removedVoiceProps) {
+            try {
+              await db.collection('althabi_real_estate_properties').doc(String(rem.id)).delete();
+            } catch (e) {}
+          }
+        }
+      }
+
+      updateVoiceControlsUI('تمت إزالة العروض المؤقتة والانتظار');
+      showToast(
+        removedVoiceProps.length > 0
+          ? `تمت إزالة ${formatNumber(removedVoiceProps.length)} عرض صوتي/مؤقت ومزامنة الحذف.`
+          : 'تم تفريغ مسودة الإملاء الصوتي وحذف أي بيانات مؤقتة عالقة.',
+        'success'
+      );
+    }
+
+    async function toggleVoiceRecordingAndPublish() {
+      const inputEl = document.getElementById('voice-dictation-input');
+      if (isVoiceListening) {
+        voiceManualStopRequested = true;
+        if (voiceRecognition) {
+          try {
+            voiceRecognition.stop();
+          } catch (e) {}
+        }
+        isVoiceListening = false;
+        updateVoiceControlsUI('جاري إيقاف التسجيل ونشر العقار...');
+        await addPropertyFromVoiceText();
+        return;
+      }
+
+      const typedText = String(inputEl?.value || '').trim();
+      if (typedText) {
+        await addPropertyFromVoiceText();
+        return;
+      }
+
+      startOrContinueVoiceDictation();
+    }
+
+    function stopVoiceDictationRecording() {
+      toggleVoiceRecordingAndPublish();
     }
 
     function startOrContinueVoiceDictation() {
@@ -1846,12 +1925,12 @@
       const inputEl = document.getElementById('voice-dictation-input');
 
       if (!SpeechRecognition) {
-        showToast('الإملاء الصوتي غير مدعوم في هذا المتصفح، يمكنك الكتابة ثم الضغط على "نشر واعتماد".', 'warning');
+        showToast('الإملاء الصوتي غير مدعوم في هذا المتصفح، اكتب النص ثم اضغط على الزر للنشر.', 'warning');
         return;
       }
 
       if (isVoiceListening) {
-        updateVoiceControlsUI('جاري الاستماع المستمر... تحدث الآن أو اضغط "توقف"');
+        updateVoiceControlsUI('جاري التسجيل... اضغط على الزر مرة أخرى للإيقاف والنشر');
         return;
       }
 
@@ -1865,7 +1944,7 @@
 
         voiceRecognition.onstart = () => {
           isVoiceListening = true;
-          updateVoiceControlsUI('جاري التسجيل (استمرار)... اضغط "توقف" عند الانتهاء');
+          updateVoiceControlsUI('جاري التسجيل... اضغط على الزر مرة أخرى لإيقاف التسجيل ونشره');
         };
 
         voiceRecognition.onresult = (event) => {
@@ -1891,7 +1970,7 @@
         voiceRecognition.onerror = (e) => {
           if (e && e.error === 'no-speech' && !voiceManualStopRequested) return;
           isVoiceListening = false;
-          updateVoiceControlsUI('تم توقف التسجيل');
+          updateVoiceControlsUI('جاهز للاستماع');
         };
 
         voiceRecognition.onend = () => {
@@ -1902,13 +1981,13 @@
             } catch (err) {}
           }
           isVoiceListening = false;
-          updateVoiceControlsUI(
-            voiceManualStopRequested ? 'تم توقف التسجيل - جاهز لـ "نشر واعتماد"' : 'جاهز للاستماع'
-          );
+          updateVoiceControlsUI('جاهز للاستماع');
         };
 
         voiceRecognition.start();
       } catch (e) {
+        isVoiceListening = false;
+        updateVoiceControlsUI('جاهز للاستماع');
         showToast('تعذر تشغيل الميكروفون، تأكد من صلاحيات المتصفح.', 'error');
       }
     }
@@ -4039,6 +4118,14 @@
         const initSnap = buildBackupSnapshotObject('نسخة تشغيل أولية');
         saveBackupSnapshotsList([initSnap]);
       }
+
+      // تنظيف أي مفاتيح مسودات أو عروض مؤقتة قديمة عند بدء التشغيل
+      ['althabi_pending_voice_properties_v1', 'althabi_voice_drafts_v1', 'althabi_pending_properties_v1', 'althabi_draft_property_v1'].forEach((k) => {
+        try {
+          localStorage.removeItem(k);
+          sessionStorage.removeItem(k);
+        } catch (e) {}
+      });
 
       initFirebase();
       applyAdminUIState();
