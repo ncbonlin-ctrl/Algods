@@ -3083,7 +3083,7 @@
       showToast('تم تسجيل الخروج من لوحة المشرف.', 'info');
     }
 
-    // تطبيق لقطة الحقيقة الواحدة مع الحفاظ على التعديلات والإضافات الأخيرة
+    // تطبيق لقطة الحقيقة الواحدة وتوحيد القائمة بالكامل عبر جميع المتصفحات
     function applyAuthoritativeRemoteSnapshot(rawProperties, rawDeletedIds = [], sourceLabel = 'cloud') {
       if (!Array.isArray(rawProperties)) return false;
       const combinedDeleted = new Set([
@@ -3105,22 +3105,11 @@
             !remoteDeletedSet.has(codeKey.toLowerCase())
           );
         });
-      // الحفاظ على أي إضافات أو تعديلات محلية حديثة لم تُستكمل في اللقطة البعيدة بعد
-      if (isAdminLoggedIn || Date.now() - (currentSyncRevision || 0) < 20000) {
-        (properties || []).forEach((localProp, idx) => {
-          const normLocal = normalizeProperty(localProp, idx);
-          const idKey = String(normLocal.id || '').trim();
-          const codeKey = String(normLocal.code || '').trim();
-          const isDel =
-            remoteDeletedSet.has(idKey) ||
-            remoteDeletedSet.has(idKey.toLowerCase()) ||
-            remoteDeletedSet.has(codeKey) ||
-            remoteDeletedSet.has(codeKey.toLowerCase());
-          if (!isDel && !mergedMap.has(String(normLocal.id))) {
-            mergedMap.set(String(normLocal.id), normLocal);
-          }
-        });
-      }
+
+      const mergedMap = new Map();
+      cleanRemoteProps.forEach((p) => {
+        if (p && p.id) mergedMap.set(String(p.id), p);
+      });
 
       const mergedProps = Array.from(mergedMap.values());
       const fingerprint = JSON.stringify({
@@ -3147,7 +3136,7 @@
       }
       return true;
     }
-// ... existing code ... -->
+
     // تفعيل المزامنة السحابية الحية عبر Firebase Firestore
     function getActiveFirebaseConfig() {
       try {
