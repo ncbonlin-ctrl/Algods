@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-28T22:54:14.645Z",
-  "revision": 1795906453668,
+  "updatedAt": "2026-11-28T22:54:25.461Z",
+  "revision": 1795906464689,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -47,7 +47,10 @@
     "tab-0022",
     "prop-tab-0018",
     "TAB-0018",
-    "tab-0018"
+    "tab-0018",
+    "prop-tab-0010",
+    "TAB-0010",
+    "tab-0010"
   ],
   "properties": [
     {
@@ -69,26 +72,6 @@
       "primaryImage": "",
       "img": "",
       "createdAt": "2026-11-21T16:30:00.000Z"
-    },
-    {
-      "id": "prop-tab-0010",
-      "code": "TAB-0010",
-      "title": "شقة عمارة الطبي - الفرناج (الدور السادس)",
-      "dealType": "إيجار",
-      "category": "شقة",
-      "location": "الفرناج - عمارة الطبي - الدور السادس",
-      "price": 1600,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "مكتب الطبي",
-      "ownerPhone": "0914664430",
-      "description": "شقة في عمارة الطبي بمنطقة الفرناج بالدور السادس بإطلالة مريحة وسهولة وصول.",
-      "closedStamp": "تم الإيجار",
-      "likes": 7,
-      "images": [],
-      "primaryImage": "",
-      "img": "",
-      "createdAt": "2026-11-21T21:12:00.000Z"
     },
     {
       "id": "prop-tab-0012",
