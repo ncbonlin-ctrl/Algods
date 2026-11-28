@@ -1460,6 +1460,7 @@
     let lastAppliedCloudFingerprint = '';
     let isSyncPullInProgress = false;
     let isSyncPushInProgress = false;
+    const recentStampOverrides = new Map();
     const BROADCAST_CHANNEL_NAME = 'althabi_real_estate_sync_channel_v1';
     let syncBroadcastChannel = null;
 
@@ -3546,6 +3547,12 @@
       const nextStamp = hasStamp ? '' : expectedStamp;
       const clearedAt = nextStamp ? '' : String(Date.now());
 
+      // تثبيت حالة الختم المطلوبة (سواء تفعيل أو إزالة) لمنع ارتدادها من أي مزامنة متأخرة
+      recentStampOverrides.set(String(propId), {
+        closedStamp: nextStamp,
+        expiresAt: Date.now() + 15000,
+      });
+
       // تحديث فوري وحازم في الذاكرة وتفريغ closedStamp بالكامل عند الإزالة
       const nextPropertiesList = properties.map((p) => {
         if (String(p.id) !== String(propId)) return p;
@@ -3562,13 +3569,16 @@
 
       // حفظ مباشر في localStorage مع زيادة مراجعة المزامنة لمنع استرجاع نسخة سحابية أقدم
       currentSyncRevision = Math.max(Date.now(), (currentSyncRevision || 0) + 1);
+      properties = nextPropertiesList;
       try {
         localStorage.setItem(SYNC_REVISION_KEY, String(currentSyncRevision));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextPropertiesList));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
       } catch (e) {}
 
-      properties = nextPropertiesList;
-      lastAppliedCloudFingerprint = '';
+      lastAppliedCloudFingerprint = JSON.stringify({
+        p: properties,
+        d: Array.from(deletedPropertyIds).sort(),
+      });
       renderProperties();
       broadcastLocalSyncState('toggle_closed_stamp');
 
@@ -3682,7 +3692,14 @@
         Array.from(combinedDeleted).map((x) => String(x).trim()).filter(Boolean)
       );
       const cleanRemoteProps = rawProperties
-        .map((item, idx) => normalizeProperty(item, idx))
+        .map((item, idx) => {
+          const norm = normalizeProperty(item, idx);
+          const override = recentStampOverrides.get(String(norm.id));
+          if (override && Date.now() < override.expiresAt) {
+            return { ...norm, closedStamp: override.closedStamp };
+          }
+          return norm;
+        })
         .filter((item) => {
           if (item.pending || item.isVoiceDraft) return false;
           const idKey = String(item.id || '').trim();
