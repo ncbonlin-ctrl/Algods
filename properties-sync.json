@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T01:31:53.253Z",
-  "revision": 1795915912403,
+  "updatedAt": "2026-11-29T01:33:02.173Z",
+  "revision": 1795915980985,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -300,6 +300,27 @@
       "isVoicePublished": false,
       "pinnedUntilDeleted": false,
       "createdAt": "2026-11-28T18:10:00.000Z"
+    },
+    {
+      "id": "prop-voice-1795915980982-i0gn7j",
+      "code": "TAB-0024",
+      "title": "شقة للبيع في الفرماج للبيع",
+      "dealType": "بيع",
+      "category": "شقة",
+      "location": "الفرماج للبيع",
+      "price": 264550000,
+      "currency": "د.ل",
+      "phone": "0914664430",
+      "ownerName": "",
+      "ownerPhone": "",
+      "description": "شقه في الفرماج للبيع بحاله ممتازه جدا السعر 264550 الف دينار اسم صاحب الشقه خالد رقم هاتفه 0 9 1 2 5 6 7 8 9",
+      "closedStamp": "",
+      "_stampClearedAt": "",
+      "likes": 0,
+      "images": [],
+      "isVoicePublished": true,
+      "pinnedUntilDeleted": true,
+      "createdAt": "2026-11-29T01:33:00.982Z"
     }
   ]
 }
