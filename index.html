@@ -1502,14 +1502,28 @@
 
     function generateNextPropertyCode(list) {
       let maxNum = 0;
+      const usedCodes = new Set();
       (list || []).forEach((item) => {
-        const match = String(item?.code || '').match(/(\d+)/);
+        const rawCode = String(item?.code || '').trim().toUpperCase();
+        if (rawCode) usedCodes.add(rawCode);
+        const match = rawCode.match(/(\d+)/);
         if (match) {
           const num = parseInt(match[1], 10);
           if (!Number.isNaN(num) && num > maxNum) maxNum = num;
         }
       });
-      return `TAB-${String(maxNum + 1).padStart(4, '0')}`;
+
+      // عداد تسلسلي إضافي يمنع تكرار نفس الرقم عند النشر السريع المتتالي في نفس الثانية
+      window._tabCodeSequenceCounter = (Number(window._tabCodeSequenceCounter) || 0) + 1;
+      let candidateNum = Math.max(maxNum + 1, window._tabCodeSequenceCounter);
+      let candidateCode = `TAB-${String(candidateNum).padStart(4, '0')}`;
+
+      while (usedCodes.has(candidateCode)) {
+        candidateNum += 1;
+        candidateCode = `TAB-${String(candidateNum).padStart(4, '0')}`;
+      }
+
+      return candidateCode;
     }
 
     function normalizeProperty(raw, idx = 0) {
@@ -1520,8 +1534,13 @@
         raw?.createdAt && !Number.isNaN(Date.parse(raw.createdAt))
           ? new Date(raw.createdAt).toISOString()
           : new Date().toISOString();
+      // نولد معرفاً فريداً لكل عقار جديد لضمان عدم استبدال عرض بعرض آخر حتى لو تطابق العنوان أو السعر أو المنطقة
+      const uniqueId =
+        raw?.id && String(raw.id).trim()
+          ? String(raw.id).trim()
+          : `prop-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 8)}`;
       return {
-        id: String(raw?.id || `prop-${code.toLowerCase()}-${idx}`),
+        id: uniqueId,
         code,
         title: String(raw?.title || 'عرض عقاري').trim(),
         dealType: ['بيع', 'إيجار', 'استبدال'].includes(raw?.dealType) ? raw.dealType : 'بيع',
@@ -1740,8 +1759,9 @@
       const parsed = parseDictatedPropertyText(rawText);
       if (!parsed) return;
 
+      // قبول النشر الصوتي دائماً ومنح كل عقار ترقيماً فريداً خاصاً به دون أي تقييد أو منع للتشابه
       const code = generateNextPropertyCode(properties);
-      const id = `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const id = `prop-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const savedProp = normalizeProperty({
         ...parsed,
         id,
@@ -3419,10 +3439,11 @@
           return;
         }
 
+        // عند إضافة عقار جديد يُمنح ترقيماً ومعرفاً فريداً دائماً ولا يُمنع بسبب تشابه العنوان أو السعر أو المنطقة أو المالك
         const code = existingProp ? existingProp.code : generateNextPropertyCode(properties);
-        const id = existingProp ? existingProp.id : `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const closedStamp = existingProp ? (existingProp.closedStamp || '') : '';
-      const cleanImgs = Array.isArray(formImages)
+        const id = existingProp ? existingProp.id : `prop-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const closedStamp = existingProp ? (existingProp.closedStamp || '') : '';
+        const cleanImgs = Array.isArray(formImages)
           ? formImages.filter(isRealPropertyImage).slice(0, 10)
           : [];
 
@@ -3657,9 +3678,11 @@
           );
         });
 
+      // الحفاظ على كل عقار بمعرفه الفريد (id) ليظهر كل عرض بترقيمه الخاص حتى لو تشابه العنوان أو السعر أو النوع
       const mergedMap = new Map();
-      cleanRemoteProps.forEach((p) => {
-        if (p && p.id) mergedMap.set(String(p.id), p);
+      cleanRemoteProps.forEach((p, idx) => {
+        const mapKey = p && p.id ? String(p.id) : `${p?.code || 'TAB'}-${idx}`;
+        mergedMap.set(mapKey, p);
       });
 
       const mergedProps = Array.from(mergedMap.values());
