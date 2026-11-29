@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T00:21:24.829Z",
-  "revision": 1795911631211,
+  "updatedAt": "2026-11-29T00:21:35.223Z",
+  "revision": 1795911694677,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -215,7 +215,7 @@
       "ownerName": "",
       "ownerPhone": "",
       "description": "منزل مناسب للعائلات مع حوش ومدخل مريح وتشطيب نظيف.",
-      "closedStamp": "تم الإيجار",
+      "closedStamp": "",
       "likes": 0,
       "images": [],
       "primaryImage": "",
