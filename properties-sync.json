@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T00:15:08.273Z",
-  "revision": 1795911286968,
+  "updatedAt": "2026-11-29T00:16:20.508Z",
+  "revision": 1795911379747,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -53,6 +53,26 @@
     "tab-0010"
   ],
   "properties": [
+    {
+      "id": "prop-1795911379744-av33",
+      "code": "TAB-0024",
+      "title": "شقة للبيع - شقه للبيع في غرغور السعر ال",
+      "dealType": "بيع",
+      "category": "شقة",
+      "location": "غرغور السعر",
+      "price": 900000,
+      "currency": "د.ل",
+      "phone": "0914664430",
+      "ownerName": "خالد",
+      "ownerPhone": "",
+      "description": "شقه للبيع في غرغور السعر ال",
+      "closedStamp": "",
+      "likes": 0,
+      "images": [],
+      "primaryImage": "",
+      "img": "",
+      "createdAt": "2026-11-29T00:16:19.744Z"
+    },
     {
       "id": "prop-1795903175098-w8ze",
       "code": "TAB-0023",
