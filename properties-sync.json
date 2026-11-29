@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T00:27:02.777Z",
-  "revision": 1795912022232,
+  "updatedAt": "2026-11-29T00:27:04.420Z",
+  "revision": 1795912023927,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -65,29 +65,12 @@
     "tab-0013",
     "prop-tab-0012",
     "TAB-0012",
-    "tab-0012"
+    "tab-0012",
+    "prop-tab-0009",
+    "TAB-0009",
+    "tab-0009"
   ],
   "properties": [
-    {
-      "id": "prop-tab-0009",
-      "code": "TAB-0009",
-      "title": "شقة للإيجار بطريق المشتل 205 متر بتصميم عصري حديث",
-      "dealType": "إيجار",
-      "category": "شقة",
-      "location": "طريق المشتل - طرابلس",
-      "price": 2200,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "مكتب الطبي",
-      "ownerPhone": "0914664430",
-      "description": "شقة واسعة بمساحة 205 متر مربع بتصميم عصري وتشطيب ممتاز قريبة من كافة الخدمات.",
-      "closedStamp": "",
-      "likes": 9,
-      "images": [],
-      "primaryImage": "",
-      "img": "",
-      "createdAt": "2026-11-21T16:30:00.000Z"
-    },
     {
       "id": "prop-tab-0002",
       "code": "TAB-0002",
