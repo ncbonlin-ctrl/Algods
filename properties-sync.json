@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29T01:12:08.630Z",
+  "updatedAt": "2026-11-29T01:15:39.567Z",
   "revision": 1795914702417,
   "deletedIds": [
     "prop-tab-0002",
@@ -21,10 +21,9 @@
       "ownerPhone": "",
       "description": "شقة تشطيب حديث بموقع هادئ ومخدوم قريب من الطرق الرئيسية والمرافق.",
       "closedStamp": "",
+      "_stampClearedAt": "",
       "likes": 0,
       "images": [],
-      "primaryImage": "",
-      "img": "",
       "isVoicePublished": false,
       "pinnedUntilDeleted": false,
       "createdAt": "2026-11-29T00:44:18.660Z"
