@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T09:52:19.708Z",
-  "revision": 1795945939046,
+  "updatedAt": "2026-11-29T09:52:30.239Z",
+  "revision": 1795945949579,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -356,8 +356,8 @@
       "ownerName": "",
       "ownerPhone": "",
       "description": "شقه للبيع في عمارات الطبي الدور السادس السعر 250 الف دينار اسم صاحب الشقه فتحي رقم صاحب الشقه 09553210",
-      "closedStamp": "تم البيع",
-      "_stampClearedAt": "",
+      "closedStamp": "",
+      "_stampClearedAt": "1795945949578",
       "likes": 0,
       "images": [],
       "isVoicePublished": true,
