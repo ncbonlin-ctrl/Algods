@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29T01:09:00.905Z",
+  "updatedAt": "2026-11-29T01:10:55.204Z",
   "revision": 1795914444690,
   "deletedIds": [
     "prop-tab-0002",
@@ -25,6 +25,8 @@
       "images": [],
       "primaryImage": "",
       "img": "",
+      "isVoicePublished": false,
+      "pinnedUntilDeleted": false,
       "createdAt": "2026-11-29T00:44:18.660Z"
     }
   ]
