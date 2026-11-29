@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T11:39:38.194Z",
-  "revision": 1795952377389,
+  "updatedAt": "2026-11-29T11:39:41.417Z",
+  "revision": 1795952380625,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -140,7 +140,7 @@
       "ownerName": "محمد",
       "ownerPhone": "",
       "description": "منزل في الفورناج موقع ممتاز جيد جدا السعر ال اسم",
-      "closedStamp": "",
+      "closedStamp": "تم البيع",
       "_stampClearedAt": "",
       "likes": 0,
       "images": [],
