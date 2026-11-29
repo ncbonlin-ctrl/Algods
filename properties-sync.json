@@ -1,32 +1,12 @@
 {
-  "updatedAt": "2026-11-29T01:11:43.076Z",
+  "updatedAt": "2026-11-29T01:12:08.630Z",
   "revision": 1795914702417,
   "deletedIds": [
-    "prop-tab-0002"
+    "prop-tab-0002",
+    "TAB-0002",
+    "tab-0002"
   ],
   "properties": [
-    {
-      "id": "prop-voice-1795914702414-m9gnwn",
-      "code": "TAB-0002",
-      "title": "شقة للبيع - شقه للبيع في الفرماج طرابلس تتكون من ثلاث غرف حمام مطبخ سحب الشقه ا...",
-      "dealType": "بيع",
-      "category": "شقة",
-      "location": "الفرماج طرابلس",
-      "price": 250000,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "",
-      "ownerPhone": "",
-      "description": "شقه للبيع في الفرماج طرابلس تتكون من ثلاث غرف حمام مطبخ سحب الشقه احمد ي 0952 66761",
-      "closedStamp": "",
-      "likes": 0,
-      "images": [],
-      "primaryImage": "",
-      "img": "",
-      "isVoicePublished": true,
-      "pinnedUntilDeleted": true,
-      "createdAt": "2026-11-29T01:11:42.415Z"
-    },
     {
       "id": "prop-tab-0001",
       "code": "TAB-0001",
