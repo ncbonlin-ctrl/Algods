@@ -1,35 +1,16 @@
 {
-  "updatedAt": "2026-11-29T01:17:26.205Z",
-  "revision": 1795915045459,
+  "updatedAt": "2026-11-29T01:17:28.015Z",
+  "revision": 1795915047468,
   "deletedIds": [
     "prop-tab-0002",
     "TAB-0002",
     "tab-0002",
     "prop-tab-0001",
     "TAB-0001",
-    "tab-0001"
+    "tab-0001",
+    "prop-voice-1795914998044-8vtivb",
+    "TAB-0003",
+    "tab-0003"
   ],
-  "properties": [
-    {
-      "id": "prop-voice-1795914998044-8vtivb",
-      "code": "TAB-0003",
-      "title": "شقة للبيع في عمارات الطبي",
-      "dealType": "بيع",
-      "category": "شقة",
-      "location": "عمارات الطبي",
-      "price": 300000,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "",
-      "ownerPhone": "",
-      "description": "شقه للبيع في عمارات الطبي في حاله ممتازه اسم صاحب الشقه علي رقم هاتفه 09523 السعر 300 الف دينار",
-      "closedStamp": "",
-      "_stampClearedAt": "",
-      "likes": 0,
-      "images": [],
-      "isVoicePublished": true,
-      "pinnedUntilDeleted": true,
-      "createdAt": "2026-11-29T01:16:38.044Z"
-    }
-  ]
+  "properties": []
 }
