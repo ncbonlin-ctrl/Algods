@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T20:26:37.533Z",
-  "revision": 1795983996675,
+  "updatedAt": "2026-11-29T20:27:21.204Z",
+  "revision": 1795984040487,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -41,9 +41,9 @@
     {
       "id": "prop-voice-1795983996670-56rred",
       "code": "TAB-0027",
-      "title": "منزل للبيع في زاويه الدهماني",
+      "title": "شقة للبيع في زاويه الدهماني",
       "dealType": "بيع",
-      "category": "منزل",
+      "category": "شقة",
       "location": "زاويه الدهماني",
       "price": 450000,
       "currency": "د.ل",
