@@ -1576,6 +1576,8 @@
         images,
         primaryImage,
         img: primaryImage,
+        isVoicePublished: Boolean(raw?.isVoicePublished),
+        pinnedUntilDeleted: Boolean(raw?.pinnedUntilDeleted || raw?.isVoicePublished),
         createdAt,
       };
     }
@@ -2160,7 +2162,6 @@
       const parsed = parseDictatedPropertyText(rawText);
       if (!parsed) return;
 
-      // نقل النص المدبلج والمحلل إلى حقول العقار وإلى لوحة الإدارة
       populatePropertyFormFieldsFromParsed(parsed);
       if (!isAdminLoggedIn) {
         isAdminLoggedIn = true;
@@ -2170,13 +2171,14 @@
         applyAdminUIState();
       }
 
-      // منح كل عقار ترقيماً فريداً خاصاً به ونشره فوراً على الصفحة دون أي تأخير أو تعليق
       const code = generateNextPropertyCode(properties);
-      const id = `prop-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const id = `prop-voice-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const savedProp = normalizeProperty({
         ...parsed,
         id,
         code,
+        isVoicePublished: true,
+        pinnedUntilDeleted: true,
         createdAt: new Date().toISOString(),
       });
 
@@ -2193,12 +2195,14 @@
       if (searchInput) searchInput.value = '';
       if (catSelect) catSelect.value = 'all';
 
-      // تحديث مباشر وحازم للقائمة والتخزين وإعادة الرسم فوراً
       isApplyingRemoteSync = true;
       try {
         properties = [savedProp, ...(Array.isArray(properties) ? properties : [])].map((item, idx) =>
           normalizeProperty(item, idx)
         );
+        if (!INITIAL_PROPERTIES.some((p) => String(p.id) === String(savedProp.id))) {
+          INITIAL_PROPERTIES.unshift(savedProp);
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
         currentSyncRevision = Math.max(Date.now(), (currentSyncRevision || 0) + 1);
         localStorage.setItem(SYNC_REVISION_KEY, String(currentSyncRevision));
@@ -2210,7 +2214,7 @@
         isApplyingRemoteSync = false;
       }
 
-      recordAutomaticBackupSnapshot('نشر صوتي فوري');
+      recordAutomaticBackupSnapshot('نشر صوتي مثبت');
       setFilter('all');
       setSortMode('newest');
       renderProperties();
@@ -2219,16 +2223,15 @@
       if (inputEl) inputEl.value = '';
       voiceCommittedTranscript = '';
       updateVoiceLivePreview();
-      updateVoiceControlsUI(`تمت الدبلجة ونشر (${savedProp.category} - ${code}) فوراً على الصفحة`);
+      updateVoiceControlsUI(`تمت الدبلجة وتثبيت (${savedProp.category} - ${code}) على الصفحة`);
 
       const listingsSection = document.getElementById('listings-section');
       if (listingsSection && typeof listingsSection.scrollIntoView === 'function') {
         listingsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
 
-      showToast(`تمت ترجمة ودبلجة التسجيل ونشر العقار (${savedProp.category} • ${code}) فوراً على الصفحة.`, 'success');
+      showToast(`تمت ترجمة ودبلجة التسجيل وتثبيت العقار (${savedProp.category} • ${code}) حتى يتم حذفه.`, 'success');
 
-      // مزامنة خلفية غير معطِّلة لضمان بقاء النشر لحظياً بدون انتظار
       Promise.resolve()
         .then(async () => {
           await syncSinglePropertyToCloud(savedProp);
@@ -3966,13 +3969,14 @@
         const mapKey = p && p.id ? String(p.id) : `${p?.code || 'TAB'}-${idx}`;
         mergedMap.set(mapKey, p);
       });
-      // ضمان بقاء أي عقار أُضيف حديثاً محلياً ولا يزال ضمن فترة التثبيت الفوري حتى لو لم تصل السحابة بعد
+      // تثبيت دائم لأي عقار نُشر عبر التسجيل الصوتي أو أُضيف حديثاً طالما لم يحذفه المشرف
       (Array.isArray(properties) ? properties : []).forEach((localProp, idx) => {
         if (!localProp || !localProp.id || isPropertyMarkedDeleted(localProp)) return;
         const localKey = String(localProp.id);
         const createdMs = Date.parse(localProp.createdAt || 0) || 0;
         const isFreshlyPublished = Date.now() - createdMs < 120000;
-        if (!mergedMap.has(localKey) && (isFreshlyPublished || localKey.startsWith('prop-'))) {
+        const isPinnedVoice = Boolean(localProp.pinnedUntilDeleted || localProp.isVoicePublished || localKey.startsWith('prop-voice-'));
+        if (!mergedMap.has(localKey) && (isPinnedVoice || isFreshlyPublished || localKey.startsWith('prop-'))) {
           mergedMap.set(localKey, normalizeProperty(localProp, idx));
         }
       });
