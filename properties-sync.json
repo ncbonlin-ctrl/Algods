@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29T00:20:31.930Z",
+  "updatedAt": "2026-11-29T00:20:46.473Z",
   "revision": 1795911631211,
   "deletedIds": [
     "prop-tab-0001",
@@ -53,26 +53,6 @@
     "tab-0010"
   ],
   "properties": [
-    {
-      "id": "prop-1795911631208-onff",
-      "code": "TAB-0024",
-      "title": "منزل للبيع في الفورناج دينار تفاصيل العقار مكون من ثلاث غرف وحمام ومطبخ وبلكونه",
-      "dealType": "بيع",
-      "category": "منزل",
-      "location": "الفورناج السعر",
-      "price": 500000,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "",
-      "ownerPhone": "",
-      "description": "منزل للبيع في الفورناج دينار تفاصيل العقار مكون من ثلاث غرف وحمام ومطبخ وبلكونه",
-      "closedStamp": "",
-      "likes": 0,
-      "images": [],
-      "primaryImage": "",
-      "img": "",
-      "createdAt": "2026-11-29T00:20:31.208Z"
-    },
     {
       "id": "prop-1795903175098-w8ze",
       "code": "TAB-0023",
