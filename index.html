@@ -1838,9 +1838,16 @@
         properties = [savedProp, ...(Array.isArray(properties) ? properties : [])].map((item, idx) =>
           normalizeProperty(item, idx)
         );
+        if (!INITIAL_PROPERTIES.some((p) => String(p.id) === String(savedProp.id))) {
+          INITIAL_PROPERTIES.unshift(savedProp);
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
         currentSyncRevision = Math.max(Date.now(), (currentSyncRevision || 0) + 1);
         localStorage.setItem(SYNC_REVISION_KEY, String(currentSyncRevision));
+        recentStampOverrides.set(String(savedProp.id), {
+          closedStamp: '',
+          expiresAt: Date.now() + 60000,
+        });
         lastAppliedCloudFingerprint = JSON.stringify({
           p: properties,
           d: Array.from(deletedPropertyIds).sort(),
@@ -3959,6 +3966,16 @@
         const mapKey = p && p.id ? String(p.id) : `${p?.code || 'TAB'}-${idx}`;
         mergedMap.set(mapKey, p);
       });
+      // ضمان بقاء أي عقار أُضيف حديثاً محلياً ولا يزال ضمن فترة التثبيت الفوري حتى لو لم تصل السحابة بعد
+      (Array.isArray(properties) ? properties : []).forEach((localProp, idx) => {
+        if (!localProp || !localProp.id || isPropertyMarkedDeleted(localProp)) return;
+        const localKey = String(localProp.id);
+        const createdMs = Date.parse(localProp.createdAt || 0) || 0;
+        const isFreshlyPublished = Date.now() - createdMs < 120000;
+        if (!mergedMap.has(localKey) && (isFreshlyPublished || localKey.startsWith('prop-'))) {
+          mergedMap.set(localKey, normalizeProperty(localProp, idx));
+        }
+      });
 
       const mergedProps = Array.from(mergedMap.values());
       const fingerprint = JSON.stringify({
@@ -4425,7 +4442,7 @@
 
     async function pullLatestAuthoritativeState() {
       if (isSyncPullInProgress || isSyncPushInProgress || isApplyingRemoteSync) return;
-      if (Date.now() - (currentSyncRevision || 0) < 3500) return;
+      if (Date.now() - (currentSyncRevision || 0) < 15000) return;
 
       const pulledFromGh = await pullDirectFromGitHubRepo();
       if (pulledFromGh) return;
