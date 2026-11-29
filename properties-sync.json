@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T22:42:31.088Z",
-  "revision": 1795992150605,
+  "updatedAt": "2026-11-29T22:42:35.707Z",
+  "revision": 1795992151108,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -394,13 +394,7 @@
       "closedStamp": "",
       "_stampClearedAt": "",
       "likes": 0,
-      "images": [
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795992146/althabi_real_estate/mjwri6oygdnmjpsv7jlu.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795992146/althabi_real_estate/i1xbkltniv23vhs3wfqx.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795992147/althabi_real_estate/p016tgch7ewefihlqztz.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795992147/althabi_real_estate/ylnpkcwd2finvuntnsfy.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795992147/althabi_real_estate/yl7rcyxph5ydimk2ul73.jpg"
-      ],
+      "images": [],
       "isVoicePublished": true,
       "pinnedUntilDeleted": true,
       "createdAt": "2026-11-29T09:07:08.722Z"
