@@ -1385,6 +1385,23 @@
       return n.toLocaleString('en-US');
     }
 
+    function formatPropertyDateTime(isoString) {
+      const parsedMs = isoString && !Number.isNaN(Date.parse(isoString)) ? Date.parse(isoString) : Date.now();
+      const dt = new Date(parsedMs);
+      const yyyy = dt.getFullYear();
+      const mm = String(dt.getMonth() + 1).padStart(2, '0');
+      const dd = String(dt.getDate()).padStart(2, '0');
+      let hours = dt.getHours();
+      const minutes = String(dt.getMinutes()).padStart(2, '0');
+      const period = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      if (hours === 0) hours = 12;
+      return {
+        dateText: `${yyyy}/${mm}/${dd}`,
+        timeText: `${String(hours).padStart(2, '0')}:${minutes} ${period}`,
+      };
+    }
+
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
       if (!container) return;
