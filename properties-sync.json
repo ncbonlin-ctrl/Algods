@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T10:57:06.559Z",
-  "revision": 1795949825449,
+  "updatedAt": "2026-11-29T11:39:08.737Z",
+  "revision": 1795952347757,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -51,7 +51,7 @@
       "ownerName": "فتحي",
       "ownerPhone": "0913228631",
       "description": "شقه للبيع في وجع دوجو بحاله ممتازه عين زارا المنطقه عين زارا السعر 500 الف دينار",
-      "closedStamp": "",
+      "closedStamp": "تم البيع",
       "_stampClearedAt": "",
       "likes": 0,
       "images": [
