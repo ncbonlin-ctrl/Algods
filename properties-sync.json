@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-29T00:30:09.952Z",
+  "updatedAt": "2026-11-29T00:30:18.120Z",
   "revision": 1795912209310,
   "deletedIds": [
     "prop-tab-0001",
@@ -70,28 +70,8 @@
     "tab-0009",
     "prop-tab-0002",
     "TAB-0002",
-    "tab-0002"
+    "tab-0002",
+    "tab-0001"
   ],
-  "properties": [
-    {
-      "id": "prop-1795912209306-rzuky8",
-      "code": "TAB-0001",
-      "title": "شقة للبيع - شقه للبيع في طرابلس الفرناج محمد ه 09555",
-      "dealType": "بيع",
-      "category": "شقة",
-      "location": "طرابلس الفرناج",
-      "price": 9500,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "الشقه",
-      "ownerPhone": "",
-      "description": "شقه للبيع في طرابلس الفرناج محمد ه 09555",
-      "closedStamp": "",
-      "likes": 0,
-      "images": [],
-      "primaryImage": "",
-      "img": "",
-      "createdAt": "2026-11-29T00:30:09.306Z"
-    }
-  ]
+  "properties": []
 }
