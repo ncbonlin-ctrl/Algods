@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T00:26:57.589Z",
-  "revision": 1795912016988,
+  "updatedAt": "2026-11-29T00:26:59.150Z",
+  "revision": 1795912018632,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -53,58 +53,12 @@
     "tab-0010",
     "prop-1795906503658-82fc",
     "TAB-0015",
-    "tab-0015"
+    "tab-0015",
+    "prop-1795903710706-svrn",
+    "TAB-0023",
+    "tab-0023"
   ],
   "properties": [
-    {
-      "id": "prop-1795903175098-w8ze",
-      "code": "TAB-0023",
-      "title": "فيلا دورين مقسم القجيجي في الفرماج طرابلس مقابل الدائري الثالث مباشره مس...",
-      "dealType": "بيع",
-      "category": "فيلا",
-      "location": "الفرماج",
-      "price": 3000000,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "اسم",
-      "ownerPhone": "0910078866",
-      "description": "فيلا دورين مقسم القجيجي في الفرماج طرابلس مقابل الدائري الثالث مباشره مساحه الارض 500 متر مساحه المسقوف 675 متر البناء حديث واجهتين الشارع 15 متر و700، 000 السعر قابل للنقاش في حدود المعقول ابو ثري ويل",
-      "closedStamp": "",
-      "likes": 0,
-      "images": [
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795907855/althabi_real_estate/geycqlwd7diz9slutvaj.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795907855/althabi_real_estate/gh3fgmp90nckunagpiej.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795907855/althabi_real_estate/f4lk8yrcurdevk0pynol.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795907856/althabi_real_estate/dz9siedilm5azbnzb53g.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795907856/althabi_real_estate/qyfnvu0srmpmdfzofcs6.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795907856/althabi_real_estate/czkdfl2yamqpbrrwbbmb.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795907856/althabi_real_estate/cx5cp8a4nshbgsbdj03z.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795907856/althabi_real_estate/yqvaxxrn714r5dlklbc8.jpg"
-      ],
-      "primaryImage": "https://res.cloudinary.com/gccyljpr/image/upload/v1795907855/althabi_real_estate/geycqlwd7diz9slutvaj.jpg",
-      "img": "https://res.cloudinary.com/gccyljpr/image/upload/v1795907855/althabi_real_estate/geycqlwd7diz9slutvaj.jpg",
-      "createdAt": "2026-11-28T21:59:35.099Z"
-    },
-    {
-      "id": "prop-1795903710706-svrn",
-      "code": "TAB-0023",
-      "title": "فيلا دورين في مقسم القجيجي في الفرماج مقابل الدائري الثالث مباشره مساحه...",
-      "dealType": "بيع",
-      "category": "فيلا",
-      "location": "مقسم",
-      "price": 3750000,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "ابو",
-      "ownerPhone": "091078866",
-      "description": "فيلا دورين في مقسم القجيجي في الفرماج مقابل الدائري الثالث مباشره مساحه الارض 500 متر المسقوف 675 متر البناء حديث واجهتين الشارع 15 متر التشطيب ممتاز جدا تم البناء والتشطيب باعلى درجات البناء السعر قابل للتفاوض ويل",
-      "closedStamp": "",
-      "likes": 0,
-      "images": [],
-      "primaryImage": "",
-      "img": "",
-      "createdAt": "2026-11-28T22:08:30.707Z"
-    },
     {
       "id": "prop-tab-0009",
       "code": "TAB-0009",
