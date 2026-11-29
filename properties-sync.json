@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T09:53:24.484Z",
-  "revision": 1795946003575,
+  "updatedAt": "2026-11-29T09:54:02.925Z",
+  "revision": 1795946041596,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -41,7 +41,7 @@
     {
       "id": "prop-voice-1795940685098-p67e3k",
       "code": "TAB-0025",
-      "title": "شقة للبيع في وجع دوجو",
+      "title": "شقة للبيع في عمارات الطبي",
       "dealType": "بيع",
       "category": "شقة",
       "location": "طريق المشتل - طرابلس",
@@ -49,7 +49,7 @@
       "currency": "د.ل",
       "phone": "0914664430",
       "ownerName": "فتحي",
-      "ownerPhone": "",
+      "ownerPhone": "0913228631",
       "description": "شقه للبيع في وجع دوجو بحاله ممتازه عين زارا المنطقه عين زارا السعر 500 الف دينار",
       "closedStamp": "",
       "_stampClearedAt": "",
