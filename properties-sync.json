@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T00:27:04.420Z",
-  "revision": 1795912023927,
+  "updatedAt": "2026-11-29T00:27:14.029Z",
+  "revision": 1795912033531,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -68,28 +68,10 @@
     "tab-0012",
     "prop-tab-0009",
     "TAB-0009",
-    "tab-0009"
+    "tab-0009",
+    "prop-tab-0002",
+    "TAB-0002",
+    "tab-0002"
   ],
-  "properties": [
-    {
-      "id": "prop-tab-0002",
-      "code": "TAB-0002",
-      "title": "منزل للإيجار في عين زارة بتشطيب ممتاز",
-      "dealType": "إيجار",
-      "category": "منزل",
-      "location": "عين زارة - طرابلس",
-      "price": 1800,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "",
-      "ownerPhone": "",
-      "description": "منزل مناسب للعائلات مع حوش ومدخل مريح وتشطيب نظيف.",
-      "closedStamp": "",
-      "likes": 0,
-      "images": [],
-      "primaryImage": "",
-      "img": "",
-      "createdAt": "2026-11-28T23:16:35.397Z"
-    }
-  ]
+  "properties": []
 }
