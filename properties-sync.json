@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T09:51:05.304Z",
-  "revision": 1795945864439,
+  "updatedAt": "2026-11-29T09:51:25.732Z",
+  "revision": 1795945884699,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -41,10 +41,10 @@
     {
       "id": "prop-voice-1795940685098-p67e3k",
       "code": "TAB-0025",
-      "title": "شقة للبيع في عمارات الطبي",
+      "title": "شقة للبيع في وجع دوجو",
       "dealType": "بيع",
       "category": "شقة",
-      "location": "طرابلس الفرناج",
+      "location": "وجع دوجو",
       "price": 500000,
       "currency": "د.ل",
       "phone": "0914664430",
