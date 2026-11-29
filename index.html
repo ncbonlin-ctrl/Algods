@@ -1278,9 +1278,11 @@
     const GH_BRIDGE_STORAGE_KEY = 'althabi_real_estate_gh_bridge_v1';
     const IMAGE_CLOUD_STORAGE_KEY = 'althabi_real_estate_img_cloud_v1';
     const BACKUP_SNAPSHOTS_KEY = 'althabi_real_estate_backup_snapshots_v1';
+    const PINNED_VOICE_PROPS_KEY = 'althabi_real_estate_pinned_voice_v1';
     const SEED_VERSION_KEY = 'althabi_real_estate_seed_version_v1';
     const CURRENT_SEED_VERSION = '2026-11-29-v1';
     const MAX_BACKUP_SNAPSHOTS = 15;
+    const BROADCAST_CHANNEL_NAME = 'althabi_real_estate_sync_channel_v1';
 
     const DEFAULT_FIREBASE_CONFIG = {
       apiKey: '',
@@ -1290,6 +1292,354 @@
       messagingSenderId: '',
       appId: '',
     };
+
+    // حالة التطبيق العامة
+    let properties = [];
+    let deletedPropertyIds = new Set();
+    let currentFilter = 'all';
+    let currentSortMode = 'newest';
+    let isAdminLoggedIn = false;
+    let formImages = [];
+    let activeBackgroundImageJobs = 0;
+    let db = null;
+    let unsubscribeSnapshot = null;
+    let unsubscribeUnifiedState = null;
+    let syncBroadcastChannel = null;
+    let currentSyncRevision = 0;
+    let isApplyingRemoteSync = false;
+    let isSyncPushInProgress = false;
+    let isSyncPullInProgress = false;
+    let lastAppliedCloudFingerprint = '';
+    const recentStampOverrides = new Map();
+
+    // حالة الإملاء الصوتي والأوامر الصوتية
+    let voiceRecognition = null;
+    let isVoiceListening = false;
+    let voiceManualStopRequested = false;
+    let voiceCommittedTranscript = '';
+    let nextSequentialPropertyNumber = 3;
+
+    // دوال التنسيق والأمان والواجهات المساعدة
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatNumber(num) {
+      const n = Number(num);
+      if (!Number.isFinite(n)) return '0';
+      return n.toLocaleString('en-US');
+    }
+
+    function formatPropertyDateTime(isoString) {
+      try {
+        const d = isoString ? new Date(isoString) : new Date();
+        if (Number.isNaN(d.getTime())) {
+          return { dateText: '2026-11-29', timeText: '12:00 PM' };
+        }
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const dateText = `${yyyy}-${mm}-${dd}`;
+        const timeText = d.toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true,
+        });
+        return { dateText, timeText };
+      } catch (e) {
+        return { dateText: '2026-11-29', timeText: '12:00 PM' };
+      }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-900 text-white border-emerald-400',
+        error: 'bg-rose-900 text-white border-rose-400',
+        warning: 'bg-amber-900 text-amber-50 border-amber-400',
+        info: 'bg-emeraldLuxury-950 text-white border-goldLuxury-400',
+      };
+      const cls = styles[type] || styles.info;
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-extrabold flex items-center justify-between gap-3 animate-fade-up ${cls}`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+        setTimeout(() => toast.remove(), 320);
+      }, 3600);
+    }
+
+    function isRealPropertyImage(src) {
+      if (typeof src !== 'string') return false;
+      const trimmed = src.trim();
+      if (!trimmed) return false;
+      return (
+        trimmed.startsWith('data:image/') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('http://') ||
+        trimmed.startsWith('blob:')
+      );
+    }
+
+    function isPersistentPropertyImage(src) {
+      if (typeof src !== 'string') return false;
+      const trimmed = src.trim();
+      return trimmed.startsWith('data:image/') || trimmed.startsWith('https://') || trimmed.startsWith('http://');
+    }
+
+    function generateFallbackPropertyImage(prop) {
+      const title = escapeHtml(prop?.category || 'عقار');
+      const code = escapeHtml(prop?.code || 'TAB');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500"><rect width="800" height="500" fill="#072e24"/><text x="400" y="235" fill="#efd085" font-size="44" font-family="Cairo, sans-serif" font-weight="800" text-anchor="middle">${title}</text><text x="400" y="290" fill="#e2f2ed" font-size="24" font-family="monospace" text-anchor="middle">${code}</text></svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    function renderArabicDefaultCardOverlay(prop) {
+      return `
+        <div class="w-full h-full luxury-pattern architectural-grid flex flex-col items-center justify-center p-5 text-center relative">
+          <div class="absolute top-3 right-3 flex flex-col items-start gap-1.5 z-10">
+            <span class="px-3 py-1 rounded-xl bg-emeraldLuxury-900/90 text-goldLuxury-300 border border-goldLuxury-400/50 text-xs font-black shadow">
+              ${escapeHtml(prop.dealType)}
+            </span>
+            <span class="px-3 py-1 rounded-xl bg-white/95 text-emeraldLuxury-950 border border-sandWarm-200 text-xs font-extrabold shadow">
+              ${escapeHtml(prop.category)}
+            </span>
+          </div>
+          <div class="absolute top-3 left-3 z-10">
+            <span class="px-2.5 py-1 rounded-xl bg-emeraldLuxury-950/90 text-white border border-white/20 text-[11px] font-mono font-bold shadow">
+              ${escapeHtml(prop.code)}
+            </span>
+          </div>
+          <div class="w-14 h-14 rounded-2xl bg-white/10 border border-goldLuxury-400/50 flex items-center justify-center text-goldLuxury-300 mb-2">
+            <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5" />
+              <path d="M5 9.5V20h14V9.5" />
+              <path d="M9.5 20v-6h5v6" />
+            </svg>
+          </div>
+          <span class="text-sm font-black text-goldLuxury-300">${escapeHtml(prop.category)} • ${escapeHtml(prop.dealType)}</span>
+          <span class="text-xs text-emeraldLuxury-100/80 mt-0.5">${escapeHtml(prop.location)}</span>
+        </div>
+      `;
+    }
+
+    function resolveClosedStampForProperty(prop) {
+      const deal = String(prop?.dealType || '').trim();
+      if (deal === 'إيجار') return 'تم الإيجار';
+      if (deal === 'استبدال') return 'تم الاستبدال';
+      return 'تم البيع';
+    }
+
+    function generateNextPropertyCode(list) {
+      let maxNum = nextSequentialPropertyNumber - 1;
+      const allSources = [
+        ...(Array.isArray(list) ? list : []),
+        ...(Array.isArray(INITIAL_PROPERTIES) ? INITIAL_PROPERTIES : []),
+      ];
+      allSources.forEach((item) => {
+        const m = String(item?.code || '').match(/(\d+)/);
+        if (m) {
+          const n = parseInt(m[1], 10);
+          if (Number.isFinite(n) && n > maxNum) maxNum = n;
+        }
+      });
+      const nextNum = maxNum + 1;
+      nextSequentialPropertyNumber = nextNum + 1;
+      return `TAB-${String(nextNum).padStart(4, '0')}`;
+    }
+
+    function normalizeProperty(raw, idx = 0) {
+      const item = raw && typeof raw === 'object' ? raw : {};
+      const id = String(item.id || `prop-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`).trim();
+      const code = String(item.code || `TAB-${String(idx + 1).padStart(4, '0')}`).trim();
+      const rawImgs = Array.isArray(item.images)
+        ? item.images
+        : item.primaryImage
+          ? [item.primaryImage]
+          : item.img
+            ? [item.img]
+            : [];
+      const cleanImgs = rawImgs.filter(isRealPropertyImage).slice(0, 10);
+      const stampClearedAt = String(item._stampClearedAt || '').trim();
+      const closedStamp = stampClearedAt ? '' : String(item.closedStamp || '').trim();
+
+      return {
+        id,
+        code,
+        title: String(item.title || 'عرض عقاري').trim(),
+        dealType: ['بيع', 'إيجار', 'استبدال'].includes(String(item.dealType || '').trim())
+          ? String(item.dealType).trim()
+          : 'بيع',
+        category: ['فيلا', 'منزل', 'شقة', 'أرض', 'محل تجاري', 'عمارة'].includes(String(item.category || '').trim())
+          ? String(item.category).trim()
+          : 'شقة',
+        location: String(item.location || 'طرابلس').trim(),
+        price: Math.max(0, Number(item.price) || 0),
+        currency: ['د.ل', '$', '€'].includes(String(item.currency || '').trim())
+          ? String(item.currency).trim()
+          : 'د.ل',
+        phone: String(item.phone || DEFAULT_CONTACT_PHONE).trim() || DEFAULT_CONTACT_PHONE,
+        ownerName: String(item.ownerName || '').trim(),
+        ownerPhone: String(item.ownerPhone || '').trim(),
+        description: String(item.description || '').trim(),
+        closedStamp,
+        _stampClearedAt: stampClearedAt,
+        likes: Math.max(0, Number(item.likes) || 0),
+        images: cleanImgs,
+        isVoicePublished: Boolean(item.isVoicePublished || item.pinnedUntilDeleted || id.startsWith('prop-voice-')),
+        pinnedUntilDeleted: Boolean(item.pinnedUntilDeleted || item.isVoicePublished || id.startsWith('prop-voice-')),
+        createdAt: item.createdAt ? String(item.createdAt) : new Date().toISOString(),
+      };
+    }
+
+    function purgePendingAndTempStorageSilently() {
+      try {
+        const tempKeys = [
+          'althabi_pending_properties_v1',
+          'althabi_voice_drafts_v1',
+          'althabi_temp_listings_v1',
+        ];
+        tempKeys.forEach((k) => {
+          try {
+            localStorage.removeItem(k);
+          } catch (e) {}
+        });
+      } catch (e) {}
+    }
+
+    function updateVoiceControlsUI(statusText) {
+      const statusEl = document.getElementById('voice-dictation-status');
+      const labelEl = document.getElementById('voice-toggle-btn-label');
+      const btnEl = document.getElementById('voice-toggle-publish-btn');
+      if (statusEl && statusText) {
+        statusEl.textContent = statusText;
+      }
+      if (labelEl) {
+        labelEl.textContent = isVoiceListening ? 'إيقاف التسجيل الصوتي' : 'بدء التسجيل الصوتي';
+      }
+      if (btnEl) {
+        btnEl.classList.toggle('bg-rose-600', isVoiceListening);
+        btnEl.classList.toggle('hover:bg-rose-500', isVoiceListening);
+        btnEl.classList.toggle('bg-emerald-600', !isVoiceListening);
+        btnEl.classList.toggle('hover:bg-emerald-500', !isVoiceListening);
+      }
+    }
+
+    function parseDictatedPropertyText(rawText) {
+      const text = translateAndDubVoiceToArabic(String(rawText || '').trim());
+      if (!text) return null;
+
+      let dealType = 'بيع';
+      if (/إيجار|ايجار|للإيجار|للايجار|شهري|إيجاره|ايجاره/i.test(text)) {
+        dealType = 'إيجار';
+      } else if (/استبدال|بدل|مبادلة/i.test(text)) {
+        dealType = 'استبدال';
+      } else if (/بيع|للبيع|بيعه/i.test(text)) {
+        dealType = 'بيع';
+      }
+
+      let category = 'شقة';
+      if (/فيلا|فلة|فله/i.test(text)) category = 'فيلا';
+      else if (/منزل|بيت|حوش|دار/i.test(text)) category = 'منزل';
+      else if (/شقة|شقه|دور|شقق/i.test(text)) category = 'شقة';
+      else if (/أرض|ارض|مقسم|أراضي|اراضي/i.test(text)) category = 'أرض';
+      else if (/محل|تجاري|دكان|معرض/i.test(text)) category = 'محل تجاري';
+      else if (/عمارة|عماره|مبنى|عماير/i.test(text)) category = 'عمارة';
+
+      let currency = 'د.ل';
+      if (/دولار|\$/i.test(text)) currency = '$';
+      else if (/يورو|€/i.test(text)) currency = '€';
+
+      // استخراج رقم الهاتف إن وُجد (8 إلى 12 رقماً متتالية)
+      let ownerPhone = '';
+      const phoneMatch = text.match(/\b(09\d{7,9}|\d{9,12})\b/);
+      if (phoneMatch) {
+        ownerPhone = phoneMatch[1];
+      }
+
+      // استخراج السعر مع دعم كلمات "ألف" و"مليون"
+      let price = 0;
+      const textWithoutPhone = ownerPhone ? text.replace(ownerPhone, ' ') : text;
+      const millionMatch = textWithoutPhone.match(/(\d+(?:\.\d+)?)\s*(?:مليون)/i);
+      const thousandMatch = textWithoutPhone.match(/(\d+(?:\.\d+)?)\s*(?:ألف|الف|الاف|آلاف)/i);
+      const priceKeywordMatch = textWithoutPhone.match(/(?:السعر|سعر|بمبلغ|مطلوب|بقيمة)\s*[:\-]?\s*(\d[\d,\.]*)/i);
+      const anyNumberMatch = textWithoutPhone.match(/\b(\d{3,9}(?:[\.,]\d+)?)\b/);
+
+      if (millionMatch) {
+        price = Math.round(parseFloat(millionMatch[1]) * 1000000);
+      } else if (thousandMatch) {
+        price = Math.round(parseFloat(thousandMatch[1]) * 1000);
+      } else if (priceKeywordMatch) {
+        price = Number(String(priceKeywordMatch[1]).replace(/,/g, '')) || 0;
+      } else if (anyNumberMatch) {
+        price = Number(String(anyNumberMatch[1]).replace(/,/g, '')) || 0;
+      }
+
+      // استخراج اسم صاحب العقار إن وُجد
+      let ownerName = '';
+      const ownerMatch = text.match(/(?:صاحب العقار|المالك|الاسم|باسم)\s+([^\s،,]+)/i);
+      if (ownerMatch && !/هاتف|رقمه|رقم/i.test(ownerMatch[1])) {
+        ownerName = ownerMatch[1].trim();
+      }
+
+      // استخراج الموقع / المنطقة
+      let location = 'طرابلس';
+      const locMatch = text.match(/(?:في|بمنطقة|منطقة|حي)\s+([^\s،,]+(?:\s+[^\s،,]+)?)/i);
+      if (locMatch && locMatch[1]) {
+        const candidateLoc = locMatch[1]
+          .replace(/\b(للبيع|للإيجار|للاستبدال|السعر|سعر|هاتف|صاحب|الدور|تشطيب)\b/gi, '')
+          .trim();
+        if (candidateLoc.length >= 2) {
+          location = candidateLoc;
+        }
+      }
+
+      const title = `${category} ${dealType === 'بيع' ? 'للبيع' : dealType === 'إيجار' ? 'للإيجار' : 'للاستبدال'} في ${location}`;
+
+      return {
+        title,
+        dealType,
+        category,
+        location,
+        price: price > 0 ? price : 1000,
+        currency,
+        phone: DEFAULT_CONTACT_PHONE,
+        ownerName,
+        ownerPhone,
+        description: text,
+        images: [],
+      };
+    }
+
+    function populatePropertyFormFieldsFromParsed(parsed) {
+      if (!parsed) return;
+      const titleEl = document.getElementById('prop-title');
+      const dealEl = document.getElementById('prop-deal');
+      const catEl = document.getElementById('prop-category');
+      const locEl = document.getElementById('prop-location');
+      const priceEl = document.getElementById('prop-price');
+      const curEl = document.getElementById('prop-currency');
+      const ownerNameEl = document.getElementById('prop-owner-name');
+      const ownerPhoneEl = document.getElementById('prop-owner-phone');
+      const descEl = document.getElementById('prop-description');
+
+      if (titleEl) titleEl.value = parsed.title || '';
+      if (dealEl) dealEl.value = parsed.dealType || 'بيع';
+      if (catEl) catEl.value = parsed.category || 'شقة';
+      if (locEl) locEl.value = parsed.location || '';
+      if (priceEl) priceEl.value = parsed.price || '';
+      if (curEl) curEl.value = parsed.currency || 'د.ل';
+      if (ownerNameEl) ownerNameEl.value = parsed.ownerName || '';
+      if (ownerPhoneEl) ownerPhoneEl.value = parsed.ownerPhone || '';
+      if (descEl) descEl.value = parsed.description || '';
+    }
 
     const INITIAL_PROPERTIES = [
       {
@@ -1332,7 +1682,8 @@
 
     function mergeWithInitialSeed(list) {
       const map = new Map();
-      (Array.isArray(list) ? list : []).forEach((item, idx) => {
+      const pinnedVoice = loadPinnedVoiceProperties();
+      [...(Array.isArray(list) ? list : []), ...pinnedVoice].forEach((item, idx) => {
         const norm = normalizeProperty(item, idx);
         if (norm && norm.id && !isPropertyMarkedDeleted(norm)) {
           map.set(String(norm.id), norm);
@@ -1347,597 +1698,41 @@
       return Array.from(map.values());
     }
 
-    // الحالة العامة للتطبيق
-    let properties = [];
-    let deletedPropertyIds = new Set();
-    let currentFilter = 'all';
-    let currentSortMode = 'newest';
-    let isAdminLoggedIn = false;
-    let formImages = [];
-    let activeBackgroundImageJobs = 0;
-    let db = null;
-    let unsubscribeSnapshot = null;
-    let unsubscribeUnifiedState = null;
-    let currentSyncRevision = 0;
-    let voiceRecognition = null;
-    let isVoiceListening = false;
-    let voiceCommittedTranscript = '';
-    let voiceManualStopRequested = false;
-    let isApplyingRemoteSync = false;
-    let lastAppliedCloudFingerprint = '';
-    let isSyncPullInProgress = false;
-    let isSyncPushInProgress = false;
-    const recentStampOverrides = new Map();
-    const BROADCAST_CHANNEL_NAME = 'althabi_real_estate_sync_channel_v1';
-    let syncBroadcastChannel = null;
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function formatNumber(num) {
-      const n = Number(num) || 0;
-      return n.toLocaleString('en-US');
-    }
-
-    function formatPropertyDateTime(isoString) {
-      const parsedMs = isoString && !Number.isNaN(Date.parse(isoString)) ? Date.parse(isoString) : Date.now();
-      const dt = new Date(parsedMs);
-      const yyyy = dt.getFullYear();
-      const mm = String(dt.getMonth() + 1).padStart(2, '0');
-      const dd = String(dt.getDate()).padStart(2, '0');
-      let hours = dt.getHours();
-      const minutes = String(dt.getMinutes()).padStart(2, '0');
-      const period = hours >= 12 ? 'PM' : 'AM';
-      hours = hours % 12;
-      if (hours === 0) hours = 12;
-      return {
-        dateText: `${yyyy}/${mm}/${dd}`,
-        timeText: `${String(hours).padStart(2, '0')}:${minutes} ${period}`,
-      };
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const styles = {
-        success: 'bg-emeraldLuxury-900 text-white border-goldLuxury-400',
-        error: 'bg-rose-700 text-white border-rose-300',
-        warning: 'bg-amber-600 text-white border-amber-200',
-        info: 'bg-emeraldLuxury-800 text-white border-emeraldLuxury-400',
-      };
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-extrabold text-center animate-fade-up ${styles[type] || styles.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transition = 'opacity 0.3s ease';
-        setTimeout(() => toast.remove(), 320);
-      }, 3400);
-    }
-
-    function isRealPropertyImage(src) {
-      if (!src || typeof src !== 'string') return false;
-      const trimmed = src.trim();
-      return (
-        trimmed.startsWith('data:image/') ||
-        trimmed.startsWith('http://') ||
-        trimmed.startsWith('https://') ||
-        trimmed.startsWith('blob:')
-      );
-    }
-
-    function isPersistentPropertyImage(src) {
-      if (!src || typeof src !== 'string') return false;
-      const trimmed = src.trim();
-      return (
-        trimmed.startsWith('data:image/') ||
-        trimmed.startsWith('http://') ||
-        trimmed.startsWith('https://')
-      );
-    }
-
-    function extractNormalizedImages(raw) {
-      const candidates = [];
-      if (Array.isArray(raw?.images)) candidates.push(...raw.images);
-      if (raw?.primaryImage) candidates.unshift(raw.primaryImage);
-      if (raw?.img) candidates.unshift(raw.img);
-
-      const unique = [];
-      const seen = new Set();
-      for (const item of candidates) {
-        if (!isRealPropertyImage(item)) continue;
-        const cleanSrc = item.trim();
-        if (seen.has(cleanSrc)) continue;
-        seen.add(cleanSrc);
-        unique.push(cleanSrc);
-        if (unique.length >= 10) break;
-      }
-      return unique;
-    }
-
-    function renderArabicDefaultCardOverlay(prop) {
-      const title = escapeHtml(prop?.title || 'عرض عقاري متاح');
-      const location = escapeHtml(prop?.location || 'طرابلس');
-      const code = escapeHtml(prop?.code || 'TAB-0000');
-      const deal = escapeHtml(prop?.dealType || 'بيع');
-      const category = escapeHtml(prop?.category || 'عقار');
-      const priceText = prop?.price ? `${formatNumber(prop.price)} ${escapeHtml(prop.currency || 'د.ل')}` : '';
-
-      return `
-        <div class="w-full h-full luxury-pattern architectural-grid relative flex flex-col justify-between p-4 sm:p-5 text-white select-none">
-          <div class="flex items-start justify-between gap-2 z-10">
-            <span class="px-3 py-1 rounded-xl bg-emeraldLuxury-950/90 text-goldLuxury-300 border border-goldLuxury-400/50 text-xs font-mono font-black shadow">
-              ${code}
-            </span>
-            <div class="flex flex-col items-end gap-1.5">
-              <span class="px-3 py-1 rounded-xl bg-emeraldLuxury-900/95 text-goldLuxury-300 border border-goldLuxury-400/50 text-xs font-black shadow">
-                ${deal}
-              </span>
-              <span class="px-3 py-1 rounded-xl bg-white/95 text-emeraldLuxury-950 border border-sandWarm-200 text-xs font-extrabold shadow">
-                ${category}
-              </span>
-            </div>
-          </div>
-
-          <div class="my-auto text-center px-2 py-2 space-y-2 z-10">
-            <div class="text-[11px] font-extrabold text-goldLuxury-300/90 tracking-wide">
-              مكتب الطبي للعقارات • ${category} (${deal})
-            </div>
-            <div class="text-xl sm:text-2xl font-black text-white leading-snug line-clamp-2 drop-shadow">
-              ${title}
-            </div>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 px-3.5 py-2 rounded-2xl bg-emeraldLuxury-950/85 border border-goldLuxury-400/35 text-xs font-extrabold z-10">
-            <span class="truncate text-emeraldLuxury-50">${location}</span>
-            ${priceText ? `<span class="shrink-0 text-goldLuxury-300 font-black">${priceText}</span>` : ''}
-          </div>
-        </div>
-      `;
-    }
-
-    function generateFallbackPropertyImage(prop) {
-      const code = escapeHtml(prop?.code || 'TAB-0000');
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="480" viewBox="0 0 800 480"><rect width="800" height="480" fill="#06271f"/><rect x="18" y="18" width="764" height="444" rx="24" fill="none" stroke="#ddb04d" stroke-opacity="0.45" stroke-width="3"/><text x="400" y="252" fill="#efd085" font-family="Arial, sans-serif" font-size="44" font-weight="bold" text-anchor="middle">${code}</text></svg>`;
-      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-    }
-
-    function resolveClosedStampForProperty(prop) {
-      const cat = String(prop?.category || '').trim();
-      const deal = String(prop?.dealType || '').trim();
-      if (deal === 'إيجار' || cat === 'إيجار') return 'تم الإيجار';
-      if (deal === 'استبدال' || cat === 'استبدال') return 'تم الاستبدال';
-      return 'تم البيع';
-    }
-
-    function generateNextPropertyCode(list) {
-      let maxNum = 0;
-      const usedCodes = new Set();
-      (list || []).forEach((item) => {
-        const rawCode = String(item?.code || '').trim().toUpperCase();
-        if (rawCode) usedCodes.add(rawCode);
-        const match = rawCode.match(/(\d+)/);
-        if (match) {
-          const num = parseInt(match[1], 10);
-          if (!Number.isNaN(num) && num > maxNum) maxNum = num;
-        }
-      });
-
-      // عداد تسلسلي إضافي يمنع تكرار نفس الرقم عند النشر السريع المتتالي في نفس الثانية
-      window._tabCodeSequenceCounter = (Number(window._tabCodeSequenceCounter) || 0) + 1;
-      let candidateNum = Math.max(maxNum + 1, window._tabCodeSequenceCounter);
-      let candidateCode = `TAB-${String(candidateNum).padStart(4, '0')}`;
-
-      while (usedCodes.has(candidateCode)) {
-        candidateNum += 1;
-        candidateCode = `TAB-${String(candidateNum).padStart(4, '0')}`;
-      }
-
-      return candidateCode;
-    }
-
-    function normalizeProperty(raw, idx = 0) {
-      const code = String(raw?.code || `TAB-${String(idx + 1).padStart(4, '0')}`).trim();
-      const images = extractNormalizedImages(raw);
-      const primaryImage = images[0] || '';
-      const createdAt =
-        raw?.createdAt && !Number.isNaN(Date.parse(raw.createdAt))
-          ? new Date(raw.createdAt).toISOString()
-          : new Date().toISOString();
-      // نولد معرفاً فريداً لكل عقار جديد لضمان عدم استبدال عرض بعرض آخر حتى لو تطابق العنوان أو السعر أو المنطقة
-      const uniqueId =
-        raw?.id && String(raw.id).trim()
-          ? String(raw.id).trim()
-          : `prop-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 8)}`;
-      return {
-        id: uniqueId,
-        code,
-        title: String(raw?.title || 'عرض عقاري').trim(),
-        dealType: ['بيع', 'إيجار', 'استبدال'].includes(raw?.dealType) ? raw.dealType : 'بيع',
-        category: String(raw?.category || 'شقة').trim(),
-        location: String(raw?.location || 'طرابلس').trim(),
-        price: Number(raw?.price) || 0,
-        currency: String(raw?.currency || 'د.ل').trim(),
-        phone: String(raw?.phone || DEFAULT_CONTACT_PHONE).trim(),
-        ownerName: String(raw?.ownerName || '').trim(),
-        ownerPhone: String(raw?.ownerPhone || '').trim(),
-        description: String(raw?.description || '').trim(),
-        closedStamp: ['تم البيع', 'تم الإيجار', 'تم الاستبدال'].includes(raw?.closedStamp)
-          ? String(raw?.closedStamp || '')
-          : '',
-        likes: Number(raw?.likes) || 0,
-        images,
-        primaryImage,
-        img: primaryImage,
-        isVoicePublished: Boolean(raw?.isVoicePublished),
-        pinnedUntilDeleted: Boolean(raw?.pinnedUntilDeleted || raw?.isVoicePublished),
-        createdAt,
-      };
-    }
-
-    function parseDictatedPropertyText(rawText) {
-      const text = String(rawText || '').trim();
-      if (!text) return null;
-
+    // حفظ واسترجاع العقارات الصوتية المثبتة بشكل دائم حتى يتم حذفها يدوياً
+    function loadPinnedVoiceProperties() {
       try {
-        let dealType = 'بيع';
-        if (/إيجار|للإيجار|ايجار|للايجار|شهري|أجار|اجار/.test(text)) dealType = 'إيجار';
-        else if (/استبدال|للاستبدال|بدل|مقايضة/.test(text)) dealType = 'استبدال';
-
-        let category = 'شقة';
-        const leadingMatch = text.match(/^(?:عرض\s+|إعلان\s+|اعلان\s+)?(فيلا|فيللا|فيلات|شقة|شقق|منزل|بيت|حوش|منازل|بيوت|أرض|ارض|قطعة\s*أرض|قطعة|أراضي|اراضي|محل\s*تجاري|محل|محلات|عمارة|عمارات)\b/i);
-        const categorySource = leadingMatch ? leadingMatch[1] : text;
-        if (/فيلا|فيللا|فيلات/i.test(categorySource)) category = 'فيلا';
-        else if (/منزل|بيت|حوش|منازل|بيوت/i.test(categorySource)) category = 'منزل';
-        else if (/شقة|شقق/i.test(categorySource)) category = 'شقة';
-        else if (/أرض|ارض|قطعة|أراضي|اراضي/i.test(categorySource)) category = 'أرض';
-        else if (/محل\s*تجاري|محل|محلات/i.test(categorySource)) category = 'محل تجاري';
-        else if (/عمارة|عمارات/i.test(categorySource)) category = 'عمارة';
-
-        const normalizedDigits = text
-          .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632))
-          .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 1776));
-        const phoneMatch = normalizedDigits.match(/(?:\+?218|0)?(9[1-6]\d{7}|\d{8,10})/);
-        const ownerPhone = phoneMatch ? phoneMatch[0].replace(/\s+/g, '') : '';
-        const ownerPhoneDigits = ownerPhone.replace(/\D/g, '');
-
-        let price = 0;
-        const millionMatch = normalizedDigits.match(/(\d+(?:[\.,]\d+)?)\s*مليون/);
-        const thousandMatch = normalizedDigits.match(/(\d+(?:[\.,]\d+)?)\s*(?:ألف|الف|الفاً|ألفا)/);
-        const priceKeywordMatch = normalizedDigits.match(/(?:السعر|سعر|بمبلغ|مطلوب|بقيمة)\s*[:\-]?\s*(\d[\d,\.]*)/);
-        if (millionMatch) {
-          price = Math.round(parseFloat(millionMatch[1].replace(',', '.')) * 1000000);
-        } else if (thousandMatch) {
-          price = Math.round(parseFloat(thousandMatch[1].replace(',', '.')) * 1000);
-        } else if (priceKeywordMatch) {
-          price = Number(priceKeywordMatch[1].replace(/,/g, '')) || 0;
-        } else {
-          const numberCandidates = (normalizedDigits.match(/\b\d{3,9}\b/g) || [])
-            .map((n) => Number(n))
-            .filter((n) => n >= 100 && (!ownerPhoneDigits || !ownerPhoneDigits.includes(String(n))));
-          if (numberCandidates.length > 0) price = numberCandidates[0];
-        }
-
-        let location = 'طرابلس';
-        const locMatch = text.match(/(?:في|بمنطقة|منطقة|حي|طريق)\s+([^\s،.]+(?:\s+[^\s،.]+)?)/);
-        if (locMatch && locMatch[1]) {
-          location = locMatch[1]
-            .replace(/\b(?:للبيع|للإيجار|للايجار|للاستبدال|السعر|سعر|بمبلغ|مساحة|مساحته|صاحب|المالك|هاتفه|رقمه)\b.*/i, '')
-            .trim() || 'طرابلس';
-        }
-
-        let ownerName = '';
-        const ownerMatch = text.match(/(?:اسم\s*(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك)|صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|مالك)\s*(?:هو|:|-)?\s*([^\s،.0-9٠-٩]+)/i);
-        if (ownerMatch && ownerMatch[1]) {
-          const candidateName = ownerMatch[1].trim();
-          if (!/^(?:رقم|هاتف|جوال|موبايل|السعر|سعر|للبيع|للإيجار|للاستبدال|في|بمنطقة|منطقة|حي|اسمه|الاسم)$/i.test(candidateName)) {
-            ownerName = candidateName;
-          }
-        }
-
-        let cleanDescription = text;
-        if (ownerPhone) {
-          const escapedPhone = ownerPhone.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-          cleanDescription = cleanDescription.replace(new RegExp(escapedPhone, 'g'), ' ');
-          const westernPhone = ownerPhone.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
-          if (westernPhone !== ownerPhone) {
-            cleanDescription = cleanDescription.replace(
-              new RegExp(westernPhone.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
-              ' '
-            );
-          }
-        }
-        if (ownerName) {
-          cleanDescription = cleanDescription.replace(
-            new RegExp(ownerName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'),
-            ' '
-          );
-        }
-
-        cleanDescription = cleanDescription
-          .replace(/(?:رقم\s*)?(?:هاتف|جوال|موبايل)\s*(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|العقار)?\s*(?:هاتفه|رقمه|جواله|موبايله)?\s*(?:هو|:|-)?\s*[\d٠-٩+\s\-]*/gi, ' ')
-          .replace(/(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|مالك)\s*(?:هاتفه|رقمه|جواله|موبايله|اسمه)?\s*(?:هو|:|-)?\s*[\d٠-٩+\s\-]*/gi, ' ')
-          .replace(/(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك|مالك)\b/gi, ' ')
-          .replace(/اسم\s*(?:صاحب(?:\s+(?:العقار|الفيلا|الشقة|المنزل|الأرض|المحل|العمارة))?|المالك)?\s*(?:هو|:|-)?\s*[^\s،.]+/gi, ' ')
-          .replace(/(?:الاسم|اسمه)\s*(?:هو|:|-)?\s*[^\s،.]+/gi, ' ')
-          .replace(/(?:السعر|سعر|بمبلغ|مطلوب|بقيمة)\s*[:\-]?\s*[\d٠-٩,\.]+\s*(?:مليون|ألف|الف|دينار|د\.ل)?/gi, ' ')
-          .replace(/\b(?:\+?218|0)?9[1-6]\d{7}\b/g, ' ')
-          .replace(/\b(?:\+?218|0)?[٠-٩]{8,10}\b/g, ' ')
-          .replace(/\s{2,}/g, ' ')
-          .replace(/[،,\-\s]+([،,\-\s]+)/g, '، ')
-          .replace(/^[،,\-\s]+|[،,\-\s]+$/g, '')
-          .trim();
-
-        const dealLabel = dealType === 'إيجار' ? 'للإيجار' : dealType === 'استبدال' ? 'للاستبدال' : 'للبيع';
-        let smartTitle = `${category} ${dealLabel} في ${location}`;
-        if (cleanDescription) {
-          const startsWithCategory = new RegExp(`^(?:${category}|بيت|حوش|ارض|فيللا)`, 'i').test(cleanDescription);
-          smartTitle = startsWithCategory
-            ? cleanDescription
-            : `${category} ${dealLabel} - ${cleanDescription}`;
-        }
-        const title = smartTitle.length > 82 ? `${smartTitle.slice(0, 79).trim()}...` : smartTitle;
-
-        return {
-          title,
-          dealType,
-          category,
-          location,
-          price: price > 0 ? price : 100000,
-          currency: 'د.ل',
-          phone: DEFAULT_CONTACT_PHONE,
-          ownerName,
-          ownerPhone,
-          description: cleanDescription || smartTitle,
-          closedStamp: '',
-          images: [],
-          createdAt: new Date().toISOString(),
-        };
-      } catch (err) {
-        return {
-          title: `عقار جديد - ${text.slice(0, 45)}`,
-          dealType: 'بيع',
-          category: 'شقة',
-          location: 'طرابلس',
-          price: 100000,
-          currency: 'د.ل',
-          phone: DEFAULT_CONTACT_PHONE,
-          ownerName: '',
-          ownerPhone: '',
-          description: text,
-          closedStamp: '',
-          images: [],
-          createdAt: new Date().toISOString(),
-        };
+        const raw = localStorage.getItem(PINNED_VOICE_PROPS_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(arr)) return [];
+        return arr
+          .map((item, idx) => normalizeProperty({ ...item, isVoicePublished: true, pinnedUntilDeleted: true }, idx))
+          .filter((item) => item && item.id && !isPropertyMarkedDeleted(item));
+      } catch (e) {
+        return [];
       }
     }
 
-    // تعبئة الحقول الخاصة بإضافة العقار من البيانات المحللة للنص الصوتي
-    function populatePropertyFormFieldsFromParsed(parsed) {
-      if (!parsed) return;
-      const titleEl = document.getElementById('prop-title');
-      const dealEl = document.getElementById('prop-deal');
-      const catEl = document.getElementById('prop-category');
-      const locEl = document.getElementById('prop-location');
-      const priceEl = document.getElementById('prop-price');
-      const currEl = document.getElementById('prop-currency');
-      const phoneEl = document.getElementById('prop-phone');
-      const ownerNameEl = document.getElementById('prop-owner-name');
-      const ownerPhoneEl = document.getElementById('prop-owner-phone');
-      const descEl = document.getElementById('prop-description');
-
-      if (titleEl) titleEl.value = parsed.title || '';
-      if (dealEl) dealEl.value = parsed.dealType || 'بيع';
-      if (catEl) catEl.value = parsed.category || 'شقة';
-      if (locEl) locEl.value = parsed.location || 'طرابلس';
-      if (priceEl) priceEl.value = parsed.price > 0 ? String(parsed.price) : '100000';
-      if (currEl) currEl.value = parsed.currency || 'د.ل';
-      if (phoneEl) phoneEl.value = parsed.phone || DEFAULT_CONTACT_PHONE;
-      if (ownerNameEl) ownerNameEl.value = parsed.ownerName || '';
-      if (ownerPhoneEl) ownerPhoneEl.value = parsed.ownerPhone || '';
-      if (descEl) descEl.value = parsed.description || '';
-    }
-
-    function updateVoiceLivePreview() {
-      const inputEl = document.getElementById('voice-dictation-input');
-      const boxEl = document.getElementById('voice-live-preview-box');
-      const catEl = document.getElementById('voice-preview-category');
-      const dealEl = document.getElementById('voice-preview-deal');
-      const locEl = document.getElementById('voice-preview-location');
-      const priceEl = document.getElementById('voice-preview-price');
-      if (!inputEl || !boxEl) return;
-
-      const rawText = String(inputEl.value || '').trim();
-      if (!rawText) {
-        boxEl.classList.add('hidden');
-        return;
-      }
-
-      const parsed = parseDictatedPropertyText(rawText);
-      if (!parsed) {
-        boxEl.classList.add('hidden');
-        return;
-      }
-
-      boxEl.classList.remove('hidden');
-      if (catEl) catEl.textContent = `التصنيف: ${parsed.category}`;
-      if (dealEl) dealEl.textContent = `العرض: ${parsed.dealType}`;
-      if (locEl) locEl.textContent = `الموقع: ${parsed.location}`;
-      if (priceEl) priceEl.textContent = `السعر: ${formatNumber(parsed.price)} ${parsed.currency}`;
-    }
-
-    function formatDictatedTextAutomatically() {
-      const inputEl = document.getElementById('voice-dictation-input');
-      const rawText = String(inputEl?.value || '').trim();
-      updateVoiceLivePreview();
-      if (!rawText) {
-        updateVoiceControlsUI('جاهز للاستماع');
-        return;
-      }
-      const parsed = parseDictatedPropertyText(rawText);
-      if (!parsed) return;
-      populatePropertyFormFieldsFromParsed(parsed);
-      updateVoiceControlsUI(`تم تحليل النص وإدراجه في الحقول (${parsed.category} • ${parsed.dealType}) • اضغط "نشر العقار الآن"`);
-    }
-
-    async function addPropertyFromVoiceText() {
-      const inputEl = document.getElementById('voice-dictation-input');
-      const rawText = String(inputEl?.value || '').trim();
-      if (!rawText) {
-        updateVoiceControlsUI('جاهز للاستماع');
-        showToast('يرجى تسجيل أو كتابة وصف العقار أولاً ثم الضغط على زر النشر.', 'warning');
-        return;
-      }
-
-      if (isVoiceListening && voiceRecognition) {
-        voiceManualStopRequested = true;
-        try {
-          voiceRecognition.stop();
-        } catch (e) {}
-        isVoiceListening = false;
-        updateVoiceControlsUI('جاري تحليل النص وإدراج العقار فوراً...');
-      }
-
-      const parsed = parseDictatedPropertyText(rawText);
-      if (!parsed) return;
-
-      // تحليل النص وإدراجه في الحقول الخاصة بإضافة العقار أولاً
-      populatePropertyFormFieldsFromParsed(parsed);
-
-      // منح كل عقار ترقيماً فريداً خاصاً به ونشره فوراً على الصفحة
-      const code = generateNextPropertyCode(properties);
-      const id = `prop-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const savedProp = normalizeProperty({
-        ...parsed,
-        id,
-        code,
-        createdAt: new Date().toISOString(),
-      });
-
-      deletedPropertyIds.delete(String(savedProp.id));
-      deletedPropertyIds.delete(String(savedProp.id).toLowerCase());
-      deletedPropertyIds.delete(String(savedProp.code));
-      deletedPropertyIds.delete(String(savedProp.code).toLowerCase());
-      saveDeletedPropertyIds(deletedPropertyIds);
-
-      currentFilter = 'all';
-      currentSortMode = 'newest';
-      const searchInput = document.getElementById('search-input');
-      const catSelect = document.getElementById('category-filter');
-      if (searchInput) searchInput.value = '';
-      if (catSelect) catSelect.value = 'all';
-
-      // تحديث مباشر وحازم للقائمة والتخزين وإعادة الرسم فوراً
-      isApplyingRemoteSync = true;
+    function savePinnedVoiceProperty(prop) {
+      if (!prop || !prop.id || isPropertyMarkedDeleted(prop)) return;
       try {
-        properties = [savedProp, ...(Array.isArray(properties) ? properties : [])].map((item, idx) =>
-          normalizeProperty(item, idx)
-        );
-        if (!INITIAL_PROPERTIES.some((p) => String(p.id) === String(savedProp.id))) {
-          INITIAL_PROPERTIES.unshift(savedProp);
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
-        currentSyncRevision = Math.max(Date.now(), (currentSyncRevision || 0) + 1);
-        localStorage.setItem(SYNC_REVISION_KEY, String(currentSyncRevision));
-        recentStampOverrides.set(String(savedProp.id), {
-          closedStamp: '',
-          expiresAt: Date.now() + 60000,
-        });
-        lastAppliedCloudFingerprint = JSON.stringify({
-          p: properties,
-          d: Array.from(deletedPropertyIds).sort(),
-        });
-      } finally {
-        isApplyingRemoteSync = false;
-      }
-
-      recordAutomaticBackupSnapshot('نشر صوتي فوري');
-      setFilter('all');
-      setSortMode('newest');
-      renderProperties();
-      broadcastLocalSyncState('voice_publish_now');
-
-      if (inputEl) inputEl.value = '';
-      voiceCommittedTranscript = '';
-      updateVoiceLivePreview();
-      updateVoiceControlsUI(`تم تحليل ونشر (${savedProp.category} - ${code}) فوراً على الصفحة`);
-
-      const listingsSection = document.getElementById('listings-section');
-      if (listingsSection && typeof listingsSection.scrollIntoView === 'function') {
-        listingsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-
-      showToast(`تم تحليل النص ونشر العقار (${savedProp.category} • ${code}) فوراً على الصفحة.`, 'success');
-
-      try {
-        await syncSinglePropertyToCloud(savedProp);
-        await pushUnifiedMasterState();
-        await pushDirectToGitHubRepo(false);
-      } catch (syncErr) {}
-    }
-
-    function updateVoiceControlsUI(statusMessage) {
-      const statusEl = document.getElementById('voice-dictation-status');
-      const toggleBtn = document.getElementById('voice-toggle-publish-btn');
-      const toggleLabel = document.getElementById('voice-toggle-btn-label');
-      if (statusEl && statusMessage) {
-        statusEl.textContent = statusMessage;
-      }
-      if (toggleBtn) {
-        toggleBtn.classList.toggle('bg-emerald-600', !isVoiceListening);
-        toggleBtn.classList.toggle('hover:bg-emerald-500', !isVoiceListening);
-        toggleBtn.classList.toggle('text-white', !isVoiceListening);
-        toggleBtn.classList.toggle('bg-rose-600', isVoiceListening);
-        toggleBtn.classList.toggle('hover:bg-rose-500', isVoiceListening);
-        toggleBtn.classList.toggle('ring-2', isVoiceListening);
-        toggleBtn.classList.toggle('ring-goldLuxury-300', isVoiceListening);
-      }
-      if (toggleLabel) {
-        toggleLabel.textContent = isVoiceListening
-          ? 'إيقاف التسجيل'
-          : 'بدء التسجيل الصوتي';
-      }
-    }
-
-    function purgePendingAndTempStorageSilently() {
-      const tempKeys = [
-        'althabi_pending_voice_properties_v1',
-        'althabi_voice_drafts_v1',
-        'althabi_pending_properties_v1',
-        'althabi_draft_property_v1',
-        'althabi_voice_queue_v1',
-        'althabi_held_ads_v1',
-        'althabi_suspended_listings_v1',
-        'althabi_voice_cache_v1',
-      ];
-      tempKeys.forEach((k) => {
-        try {
-          localStorage.removeItem(k);
-          sessionStorage.removeItem(k);
-        } catch (e) {}
-      });
-      try {
-        for (let i = localStorage.length - 1; i >= 0; i--) {
-          const key = localStorage.key(i);
-          if (key && /(pending|draft|suspended|held|voice_cache)/i.test(key)) {
-            localStorage.removeItem(key);
-          }
-        }
+        const existing = loadPinnedVoiceProperties();
+        const pinnedItem = normalizeProperty({ ...prop, isVoicePublished: true, pinnedUntilDeleted: true });
+        const filtered = existing.filter((p) => String(p.id) !== String(pinnedItem.id));
+        localStorage.setItem(PINNED_VOICE_PROPS_KEY, JSON.stringify([pinnedItem, ...filtered]));
       } catch (e) {}
+    }
+
+    function removePinnedVoiceProperty(propOrId) {
       try {
-        for (let i = sessionStorage.length - 1; i >= 0; i--) {
-          const key = sessionStorage.key(i);
-          if (key && /(pending|draft|suspended|held|voice_cache)/i.test(key)) {
-            sessionStorage.removeItem(key);
-          }
-        }
+        const token = typeof propOrId === 'object' && propOrId !== null
+          ? String(propOrId.id || propOrId.code || '').trim()
+          : String(propOrId || '').trim();
+        if (!token) return;
+        const existing = loadPinnedVoiceProperties();
+        const remaining = existing.filter(
+          (p) => String(p.id).trim() !== token && String(p.code).trim() !== token
+        );
+        localStorage.setItem(PINNED_VOICE_PROPS_KEY, JSON.stringify(remaining));
       } catch (e) {}
     }
 
@@ -2187,7 +1982,7 @@
       deletedPropertyIds.delete(String(savedProp.code));
       deletedPropertyIds.delete(String(savedProp.code).toLowerCase());
       saveDeletedPropertyIds(deletedPropertyIds);
-
+      savePinnedVoiceProperty(savedProp);
       currentFilter = 'all';
       currentSortMode = 'newest';
       const searchInput = document.getElementById('search-input');
@@ -2220,15 +2015,15 @@
       renderProperties();
       broadcastLocalSyncState('voice_publish_now');
 
-      if (inputEl) inputEl.value = '';
-      voiceCommittedTranscript = '';
-      updateVoiceLivePreview();
-      updateVoiceControlsUI(`تمت الدبلجة وتثبيت (${savedProp.category} - ${code}) على الصفحة`);
-
-      const listingsSection = document.getElementById('listings-section');
-      if (listingsSection && typeof listingsSection.scrollIntoView === 'function') {
-        listingsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      // إعادة تأكيد التثبيت بعد ثوانٍ ضد أي مزامنة متأخرة
+      setTimeout(() => {
+        savePinnedVoiceProperty(savedProp);
+        if (!properties.some((p) => String(p.id) === String(savedProp.id)) && !isPropertyMarkedDeleted(savedProp)) {
+          properties = [savedProp, ...properties];
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
+          renderProperties();
+        }
+      }, 2500);
 
       showToast(`تمت ترجمة ودبلجة التسجيل وتثبيت العقار (${savedProp.category} • ${code}) حتى يتم حذفه.`, 'success');
 
@@ -3857,6 +3652,7 @@
         (p) => String(p.id) === String(propId) || String(p.code) === String(propId)
       );
       markPropertyDeletedEverywhere(targetProp || { id: propId });
+      removePinnedVoiceProperty(targetProp || propId);
       properties = saveLocalProperties(
         properties.filter((p) => !isPropertyMarkedDeleted(p) && String(p.id) !== String(propId))
       );
@@ -3970,7 +3766,8 @@
         mergedMap.set(mapKey, p);
       });
       // تثبيت دائم لأي عقار نُشر عبر التسجيل الصوتي أو أُضيف حديثاً طالما لم يحذفه المشرف
-      (Array.isArray(properties) ? properties : []).forEach((localProp, idx) => {
+      const pinnedVoiceList = loadPinnedVoiceProperties();
+      [...pinnedVoiceList, ...(Array.isArray(properties) ? properties : [])].forEach((localProp, idx) => {
         if (!localProp || !localProp.id || isPropertyMarkedDeleted(localProp)) return;
         const localKey = String(localProp.id);
         const createdMs = Date.parse(localProp.createdAt || 0) || 0;
