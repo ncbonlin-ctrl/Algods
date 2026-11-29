@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T20:24:22.649Z",
-  "revision": 1795983861939,
+  "updatedAt": "2026-11-29T20:26:37.533Z",
+  "revision": 1795983996675,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -38,6 +38,27 @@
     "tab-0002"
   ],
   "properties": [
+    {
+      "id": "prop-voice-1795983996670-56rred",
+      "code": "TAB-0027",
+      "title": "منزل للبيع في زاويه الدهماني",
+      "dealType": "بيع",
+      "category": "منزل",
+      "location": "زاويه الدهماني",
+      "price": 450000,
+      "currency": "د.ل",
+      "phone": "0914664430",
+      "ownerName": "",
+      "ownerPhone": "",
+      "description": "شقه للبيع في زاويه الدهماني الدور السادس العماره تطل على الرئيسي الشقه بها شهاده عقاريه تصلح بان تكون استثمار او سكن الشقه بحاله صيانه حاليا بها ثلاث غرف وصاله وحمام او مطبخ وبلكونه ودار خزينه السعر 450 الف دينار",
+      "closedStamp": "",
+      "_stampClearedAt": "",
+      "likes": 0,
+      "images": [],
+      "isVoicePublished": true,
+      "pinnedUntilDeleted": true,
+      "createdAt": "2026-11-29T20:26:36.670Z"
+    },
     {
       "id": "prop-voice-1795940685098-p67e3k",
       "code": "TAB-0025",
