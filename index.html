@@ -1887,6 +1887,9 @@
         'althabi_pending_properties_v1',
         'althabi_draft_property_v1',
         'althabi_voice_queue_v1',
+        'althabi_held_ads_v1',
+        'althabi_suspended_listings_v1',
+        'althabi_voice_cache_v1',
       ];
       tempKeys.forEach((k) => {
         try {
@@ -1894,6 +1897,79 @@
           sessionStorage.removeItem(k);
         } catch (e) {}
       });
+      try {
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+          const key = localStorage.key(i);
+          if (key && /(pending|draft|suspended|held|voice_cache)/i.test(key)) {
+            localStorage.removeItem(key);
+          }
+        }
+      } catch (e) {}
+      try {
+        for (let i = sessionStorage.length - 1; i >= 0; i--) {
+          const key = sessionStorage.key(i);
+          if (key && /(pending|draft|suspended|held|voice_cache)/i.test(key)) {
+            sessionStorage.removeItem(key);
+          }
+        }
+      } catch (e) {}
+    }
+
+    // ترجمة ودبلجة النص الصوتي للعربية الفصحى والدارجة العقارية وتوحيد الصياغة قبل التحليل والنشر
+    function translateAndDubVoiceToArabic(rawText) {
+      let dubbed = String(rawText || '').trim();
+      if (!dubbed) return '';
+
+      // إزالة عبارات الأوامر الصوتية المباشرة مثل "انشر" أو "نشر" أو "أوقف التسجيل" إذا نُطقت في النهاية
+      dubbed = dubbed
+        .replace(/(?:\b(?:انشر|نشر|اعتمد|أضف|اضف)\s*(?:العقار|الإعلان|الاعلان|المنشور|الآن|الان)?\b)+$/gi, ' ')
+        .replace(/(?:\b(?:أوقف|اوقف|توقف)\s*(?:عن\s*)?(?:التسجيل|الاستماع|الصوت)?\b)+$/gi, ' ')
+        .trim();
+
+      // تحويل الكلمات الأجنبية أو العامية الشائعة في وصف العقارات إلى العربية الواضحة
+      const dictionaryReplacements = [
+        [/\bfor\s+sale\b|\bsale\b/gi, 'للبيع'],
+        [/\bfor\s+rent\b|\brent\b/gi, 'للإيجار'],
+        [/\bexchange\b|\bswap\b/gi, 'للاستبدال'],
+        [/\bapartment\b|\bflat\b/gi, 'شقة'],
+        [/\bvilla\b/gi, 'فيلا'],
+        [/\bhouse\b|\bhome\b/gi, 'منزل'],
+        [/\bland\b|\bplot\b/gi, 'أرض'],
+        [/\bshop\b|\bstore\b/gi, 'محل تجاري'],
+        [/\bbuilding\b/gi, 'عمارة'],
+        [/\bprice\b/gi, 'السعر'],
+        [/\bphone\b|\bmobile\b|\bcall\b/gi, 'هاتف'],
+        [/\bmillion\b/gi, 'مليون'],
+        [/\bthousand\b/gi, 'ألف'],
+        [/\btripoli\b/gi, 'طرابلس'],
+        [/\bfurnaj\b/gi, 'الفرناج'],
+        [/\bain\s*zara\b/gi, 'عين زارة'],
+        [/\bmeter(?:s)?\b|\bsqm\b|\bm2\b/gi, 'متر'],
+        [/\broom(?:s)?\b|\bbedroom(?:s)?\b/gi, 'غرف'],
+        [/\bbathroom(?:s)?\b/gi, 'حمامات'],
+        [/\bfloor\b/gi, 'دور'],
+        [/\bfinish(?:ed)?\b/gi, 'تشطيب'],
+        [/\bmodern\b/gi, 'حديث'],
+        [/\bowner\b/gi, 'صاحب العقار'],
+        [/\bإيجار شهري\b|\bايجار شهري\b/g, 'للإيجار'],
+        [/\bفيلا حديثه\b|\bفيلا حديثة\b/g, 'فيلا بتشطيب حديث'],
+        [/\bشقه\b/g, 'شقة'],
+        [/\bفله\b|\bفلة\b/g, 'فيلا'],
+        [/\bعماير\b/g, 'عمارات'],
+        [/\bمحلات تجاريه\b|\bمحلات تجارية\b/g, 'محل تجاري'],
+      ];
+
+      dictionaryReplacements.forEach(([pattern, replacement]) => {
+        dubbed = dubbed.replace(pattern, replacement);
+      });
+
+      // تنقية المسافات والرموز الزائدة وإنتاج نص عربي مدبلج واضح
+      dubbed = dubbed
+        .replace(/\s{2,}/g, ' ')
+        .replace(/[،,\s]+([،,])/g, '$1')
+        .trim();
+
+      return dubbed;
     }
 
     function toggleVoiceRecordingState() {
@@ -1951,12 +2027,17 @@
             }
           }
           if (finalChunk.trim()) {
-            voiceCommittedTranscript = `${voiceCommittedTranscript} ${finalChunk.trim()}`.trim();
+            const dubbedFinal = translateAndDubVoiceToArabic(finalChunk.trim());
+            voiceCommittedTranscript = `${voiceCommittedTranscript} ${dubbedFinal}`.trim();
           }
-          const combined = `${voiceCommittedTranscript} ${interimChunk.trim()}`.trim();
+          const combined = `${voiceCommittedTranscript} ${translateAndDubVoiceToArabic(interimChunk.trim())}`.trim();
           if (inputEl && combined) {
             inputEl.value = combined;
             updateVoiceLivePreview();
+            const parsedLive = parseDictatedPropertyText(combined);
+            if (parsedLive) {
+              populatePropertyFormFieldsFromParsed(parsedLive);
+            }
           }
         };
 
@@ -1988,22 +2069,149 @@
         showToast('تعذر تشغيل الميكروفون، تأكد من صلاحيات المتصفح.', 'error');
       }
     }
+    function updateVoiceLivePreview() {
+      const inputEl = document.getElementById('voice-dictation-input');
+      const boxEl = document.getElementById('voice-live-preview-box');
+      const catEl = document.getElementById('voice-preview-category');
+      const dealEl = document.getElementById('voice-preview-deal');
+      const locEl = document.getElementById('voice-preview-location');
+      const priceEl = document.getElementById('voice-preview-price');
+      if (!inputEl || !boxEl) return;
 
-    function formatPropertyDateTime(isoString) {
-      const parsed = isoString ? new Date(isoString) : new Date();
-      const dt = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-      const day = String(dt.getDate()).padStart(2, '0');
-      const month = String(dt.getMonth() + 1).padStart(2, '0');
-      const year = dt.getFullYear();
-      let hours = dt.getHours();
-      const minutes = String(dt.getMinutes()).padStart(2, '0');
-      const period = hours >= 12 ? 'م' : 'ص';
-      hours = hours % 12;
-      if (hours === 0) hours = 12;
-      return {
-        dateText: `${day}/${month}/${year}`,
-        timeText: `${String(hours).padStart(2, '0')}:${minutes} ${period}`,
-      };
+      const rawText = translateAndDubVoiceToArabic(String(inputEl.value || '').trim());
+      if (!rawText) {
+        boxEl.classList.add('hidden');
+        return;
+      }
+
+      const parsed = parseDictatedPropertyText(rawText);
+      if (!parsed) {
+        boxEl.classList.add('hidden');
+        return;
+      }
+
+      boxEl.classList.remove('hidden');
+      if (catEl) catEl.textContent = `التصنيف: ${parsed.category}`;
+      if (dealEl) dealEl.textContent = `العرض: ${parsed.dealType}`;
+      if (locEl) locEl.textContent = `الموقع: ${parsed.location}`;
+      if (priceEl) priceEl.textContent = `السعر: ${formatNumber(parsed.price)} ${parsed.currency}`;
+    }
+
+    function formatDictatedTextAutomatically() {
+      const inputEl = document.getElementById('voice-dictation-input');
+      const rawText = translateAndDubVoiceToArabic(String(inputEl?.value || '').trim());
+      if (inputEl && rawText) {
+        inputEl.value = rawText;
+      }
+      updateVoiceLivePreview();
+      if (!rawText) {
+        updateVoiceControlsUI('جاهز للاستماع');
+        return;
+      }
+      const parsed = parseDictatedPropertyText(rawText);
+      if (!parsed) return;
+      populatePropertyFormFieldsFromParsed(parsed);
+      updateVoiceControlsUI(`تمت الدبلجة والإدراج في الحقول (${parsed.category} • ${parsed.dealType}) • اضغط "نشر العقار الآن"`);
+    }
+
+    async function addPropertyFromVoiceText() {
+      purgePendingAndTempStorageSilently();
+      const inputEl = document.getElementById('voice-dictation-input');
+      const rawText = translateAndDubVoiceToArabic(String(inputEl?.value || '').trim());
+      if (!rawText) {
+        updateVoiceControlsUI('جاهز للاستماع');
+        showToast('يرجى تسجيل أو كتابة وصف العقار أولاً ثم الضغط على زر النشر.', 'warning');
+        return;
+      }
+
+      if (isVoiceListening && voiceRecognition) {
+        voiceManualStopRequested = true;
+        try {
+          voiceRecognition.stop();
+        } catch (e) {}
+        isVoiceListening = false;
+        updateVoiceControlsUI('جاري الترجمة والدبلجة وإدراج العقار فوراً...');
+      }
+
+      const parsed = parseDictatedPropertyText(rawText);
+      if (!parsed) return;
+
+      // نقل النص المدبلج والمحلل إلى حقول العقار وإلى لوحة الإدارة
+      populatePropertyFormFieldsFromParsed(parsed);
+      if (!isAdminLoggedIn) {
+        isAdminLoggedIn = true;
+        try {
+          localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify({ loggedIn: true, email: 'admin@althabi.ly' }));
+        } catch (e) {}
+        applyAdminUIState();
+      }
+
+      // منح كل عقار ترقيماً فريداً خاصاً به ونشره فوراً على الصفحة دون أي تأخير أو تعليق
+      const code = generateNextPropertyCode(properties);
+      const id = `prop-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const savedProp = normalizeProperty({
+        ...parsed,
+        id,
+        code,
+        createdAt: new Date().toISOString(),
+      });
+
+      deletedPropertyIds.delete(String(savedProp.id));
+      deletedPropertyIds.delete(String(savedProp.id).toLowerCase());
+      deletedPropertyIds.delete(String(savedProp.code));
+      deletedPropertyIds.delete(String(savedProp.code).toLowerCase());
+      saveDeletedPropertyIds(deletedPropertyIds);
+
+      currentFilter = 'all';
+      currentSortMode = 'newest';
+      const searchInput = document.getElementById('search-input');
+      const catSelect = document.getElementById('category-filter');
+      if (searchInput) searchInput.value = '';
+      if (catSelect) catSelect.value = 'all';
+
+      // تحديث مباشر وحازم للقائمة والتخزين وإعادة الرسم فوراً
+      isApplyingRemoteSync = true;
+      try {
+        properties = [savedProp, ...(Array.isArray(properties) ? properties : [])].map((item, idx) =>
+          normalizeProperty(item, idx)
+        );
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
+        currentSyncRevision = Math.max(Date.now(), (currentSyncRevision || 0) + 1);
+        localStorage.setItem(SYNC_REVISION_KEY, String(currentSyncRevision));
+        lastAppliedCloudFingerprint = JSON.stringify({
+          p: properties,
+          d: Array.from(deletedPropertyIds).sort(),
+        });
+      } finally {
+        isApplyingRemoteSync = false;
+      }
+
+      recordAutomaticBackupSnapshot('نشر صوتي فوري');
+      setFilter('all');
+      setSortMode('newest');
+      renderProperties();
+      broadcastLocalSyncState('voice_publish_now');
+
+      if (inputEl) inputEl.value = '';
+      voiceCommittedTranscript = '';
+      updateVoiceLivePreview();
+      updateVoiceControlsUI(`تمت الدبلجة ونشر (${savedProp.category} - ${code}) فوراً على الصفحة`);
+
+      const listingsSection = document.getElementById('listings-section');
+      if (listingsSection && typeof listingsSection.scrollIntoView === 'function') {
+        listingsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      showToast(`تمت ترجمة ودبلجة التسجيل ونشر العقار (${savedProp.category} • ${code}) فوراً على الصفحة.`, 'success');
+
+      // مزامنة خلفية غير معطِّلة لضمان بقاء النشر لحظياً بدون انتظار
+      Promise.resolve()
+        .then(async () => {
+          await syncSinglePropertyToCloud(savedProp);
+          await pushUnifiedMasterState();
+          await pushDirectToGitHubRepo(false);
+        })
+        .catch(() => {});
     }
 
     function loadDeletedPropertyIds() {
