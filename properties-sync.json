@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-29T08:23:52.542Z",
-  "revision": 1795940631780,
+  "updatedAt": "2026-11-29T08:24:45.863Z",
+  "revision": 1795940685101,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -38,6 +38,27 @@
     "tab-0002"
   ],
   "properties": [
+    {
+      "id": "prop-voice-1795940685098-p67e3k",
+      "code": "TAB-0025",
+      "title": "شقة للبيع في وجع دوجو",
+      "dealType": "بيع",
+      "category": "شقة",
+      "location": "وجع دوجو",
+      "price": 500000,
+      "currency": "د.ل",
+      "phone": "0914664430",
+      "ownerName": "فتحي",
+      "ownerPhone": "",
+      "description": "شقه للبيع في وجع دوجو بحاله ممتازه عين زارا المنطقه عين زارا السعر 500 الف دينار اسم صاحب العقار فتحي رقم صاحب العقار 09356666",
+      "closedStamp": "",
+      "_stampClearedAt": "",
+      "likes": 0,
+      "images": [],
+      "isVoicePublished": true,
+      "pinnedUntilDeleted": true,
+      "createdAt": "2026-11-29T08:24:45.098Z"
+    },
     {
       "id": "prop-voice-1795915730346-5djfkw",
       "code": "TAB-0023",
