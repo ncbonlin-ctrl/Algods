@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-11-30T12:37:03.379Z",
+  "updatedAt": "2026-11-30T12:37:16.779Z",
   "revision": 1796042209218,
   "deletedIds": [],
   "properties": [
@@ -22,7 +22,7 @@
       "images": [],
       "isVoicePublished": false,
       "pinnedUntilDeleted": false,
-      "createdAt": "2026-11-30T12:37:02.636Z"
+      "createdAt": "2026-11-30T12:37:15.989Z"
     },
     {
       "id": "prop-tab-0002",
@@ -43,7 +43,7 @@
       "images": [],
       "isVoicePublished": false,
       "pinnedUntilDeleted": false,
-      "createdAt": "2026-11-30T11:37:02.636Z"
+      "createdAt": "2026-11-30T11:37:15.989Z"
     }
   ]
 }
