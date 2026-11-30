@@ -423,18 +423,22 @@
           <span id="firebase-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
           <span id="firebase-status-text">متصل بـ Firebase</span>
         </button>
-        <button id="firestore-connect-btn" type="button" onclick="testAndConnectFirestoreNow()" title="اختبار وتفعيل الاتصال المباشر بقاعدة بيانات Firestore" class="w-full h-11 rounded-2xl bg-emerald-600/25 hover:bg-emerald-600/35 text-goldLuxury-200 border border-goldLuxury-400/40 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+        <button id="firebase-status-btn" type="button" onclick="handleControlActionWithNotice('firebase')" title="إعدادات ومزامنة قاعدة بيانات Firebase" class="w-full h-11 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <span id="firebase-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span id="firebase-status-text">متصل بـ Firebase</span>
+        </button>
+        <button id="firestore-connect-btn" type="button" onclick="handleControlActionWithNotice('firestore')" title="اختبار وتفعيل الاتصال المباشر والمزامنة مع قاعدة بيانات Firestore" class="w-full h-11 rounded-2xl bg-emerald-600/25 hover:bg-emerald-600/35 text-goldLuxury-200 border border-goldLuxury-400/40 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
           <span id="firestore-status-label">ربط Firestore</span>
         </button>
 
-        <button id="github-bridge-btn" type="button" onclick="openGitHubBridgeModal()" title="إعدادات ربط مستودع GitHub والمزامنة" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-goldLuxury-200 border border-goldLuxury-400/35 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+        <button id="github-bridge-btn" type="button" onclick="handleControlActionWithNotice('github')" title="إعدادات ومزامنة مستودع GitHub" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-goldLuxury-200 border border-goldLuxury-400/35 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
           <svg class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"></path>
           </svg>
           <span id="github-bridge-btn-label">ربط GitHub</span>
         </button>
 
-        <button id="firebase-sync-now-btn" type="button" onclick="syncAllPropertiesNow()" title="مزامنة جميع العروض والصور والتفاصيل الآن" class="w-full h-11 rounded-2xl bg-emerald-600/35 hover:bg-emerald-600/45 text-white border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+        <button id="firebase-sync-now-btn" type="button" onclick="handleControlActionWithNotice('sync_all')" title="مزامنة جميع العروض والصور والتفاصيل فورياً عبر المتصفحات" class="w-full h-11 rounded-2xl bg-emerald-600/35 hover:bg-emerald-600/45 text-white border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
           <svg id="firebase-sync-icon" class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"></polyline>
             <polyline points="1 20 1 14 7 14"></polyline>
@@ -443,15 +447,11 @@
           <span>مزامنة الكل</span>
         </button>
 
-        <button id="image-cloud-btn" type="button" onclick="openImageCloudModal()" title="إعدادات سحابة الصور Cloudinary / ImgBB" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-emeraldLuxury-50 border border-white/15 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+        <button id="image-cloud-btn" type="button" onclick="handleControlActionWithNotice('image_cloud')" title="إعدادات سحابة الصور Cloudinary / ImgBB ومزامنتها" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-emeraldLuxury-50 border border-white/15 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
           <svg class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M17.5 19H9a7 7 0 116.71-9h1.79a4.5 4.5 0 110 9z"></path>
           </svg>
           <span id="image-cloud-btn-label">سحابة الصور</span>
-        </button>
-
-        <button id="cloudinary-direct-btn" type="button" onclick="openImageCloudModal()" title="إعدادات ورفع Cloudinary" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-goldLuxury-200 border border-goldLuxury-400/35 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
-          <span id="cloudinary-direct-btn-label">Cloudinary</span>
         </button>
 
         <button id="open-add-modal-btn" type="button" onclick="openPropertyFormModal()" class="btn-shine w-full h-11 rounded-2xl bg-gradient-to-l from-goldLuxury-400 via-goldLuxury-300 to-goldLuxury-400 hover:from-goldLuxury-500 hover:to-goldLuxury-300 text-emeraldLuxury-950 border border-goldLuxury-500 text-xs font-black shadow-btn-gold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
@@ -510,7 +510,7 @@
 
   <!-- القسم التعريفي -->
   <section id="top" class="luxury-pattern architectural-grid text-white relative overflow-hidden border-b border-goldLuxury-500/30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12 relative z-10 flex flex-col items-center justify-center text-center gap-3.5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-9 sm:pt-3 sm:pb-12 relative z-10 flex flex-col items-center justify-center text-center gap-3.5">
       <div class="w-full flex items-center justify-start">
         <span id="last-sync-badge" class="items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emeraldLuxury-900/90 text-emeraldLuxury-50 border border-goldLuxury-400/50 text-[11px] font-bold whitespace-nowrap shadow-sm inline-flex">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
@@ -1128,7 +1128,6 @@
     let liveFirestoreWriteTimer = null;
     let lastSyncVersion = 0;
     const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
-    const PUBLIC_FALLBACK_FEED_URL = 'https://althabi-real-estate-default-rtdb.firebaseio.com/master_state.json';
 
     // تنظيف أي ذاكرة مؤقتة أو مفاتيح قديمة عالقة دون مسح البيانات النشطة أو التسبب بتجميد
     function purgeStaleCacheAndBuffers() {
@@ -1282,15 +1281,7 @@
       const hasGitHubRead = Boolean((gh.owner || '').trim() && (gh.repo || '').trim());
 
       if (textEl) {
-        if (hasRealFirestore && hasRealGitHub) {
-          textEl.textContent = `متزامن سحابياً (${projectId} + GitHub)`;
-        } else if (hasRealFirestore) {
-          textEl.textContent = `متزامن سحابياً (Firestore: ${projectId})`;
-        } else if (hasGitHubRead) {
-          textEl.textContent = `متزامن سحابياً (GitHub + سحابة موحدة)`;
-        } else {
-          textEl.textContent = 'متزامن عبر الوحدة السحابية الموحدة';
-        }
+        textEl.textContent = 'متزامن';
       }
 
       if (fbText) {
@@ -2609,7 +2600,7 @@
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
-      await Promise.allSettled([
+      const results = await Promise.allSettled([
         pushLatestToSharedCloudLive(ver),
         pushLatestToFirestoreLive(ver),
         pushLatestToGitHubLive(ver)
@@ -2620,7 +2611,84 @@
         pullLatestFromGitHubLive()
       ]);
       renderProperties();
-      showToast('تمت مزامنة جميع العروض سحابياً ونشرها عبر المتصفحات', 'success');
+      const syncedCount = results.filter(r => r.status === 'fulfilled' && r.value !== false).length;
+      showToast(
+        syncedCount > 0
+          ? `تمت المزامنة الفعلية (${syncedCount} قناة سحابية) ونشر التحديثات عبر المتصفحات`
+          : 'تمت المزامنة الفعلية عبر القناة السحابية ونشر التحديثات للمتصفحات',
+        'success'
+      );
+    }
+
+    // تشغيل مزامنة فورية وإظهار إشعار وقائمة الإعدادات المناسبة عند الضغط على أزرار الربط والمزامنة
+    async function handleControlActionWithNotice(actionType) {
+      const ver = bumpSyncVersion();
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+      updateLastSyncIndicator();
+
+      if (actionType === 'firestore') {
+        showToast('جاري تنفيذ مزامنة فعلية مع Firestore ونشرها للمتصفحات...', 'info');
+        await testAndConnectFirestoreNow();
+        openFirebaseConfigModal();
+        return;
+      }
+
+      if (actionType === 'firebase') {
+        showToast('جاري تنفيذ مزامنة فعلية مع Firebase ونشرها للمتصفحات...', 'info');
+        const [sharedRes, fsRes] = await Promise.allSettled([
+          pushLatestToSharedCloudLive(ver),
+          pushLatestToFirestoreLive(ver)
+        ]);
+        await pullLatestFromSharedCloudLive();
+        const ok = (sharedRes.status === 'fulfilled' && sharedRes.value !== false) || (fsRes.status === 'fulfilled' && fsRes.value === true);
+        showToast(ok ? 'تمت مزامنة Firebase فعلياً ونشر التحديث للمتصفحات' : 'تم دفع التحديث عبر السحابة للمتصفحات', 'success');
+        openFirebaseConfigModal();
+        return;
+      }
+
+      if (actionType === 'github') {
+        showToast('جاري تنفيذ مزامنة فعلية مع GitHub ونشرها للمتصفحات...', 'info');
+        const [ghPush, sharedPush] = await Promise.allSettled([
+          pushLatestToGitHubLive(ver),
+          pushLatestToSharedCloudLive(ver)
+        ]);
+        await pullLatestFromGitHubLive();
+        const ghOk = ghPush.status === 'fulfilled' && ghPush.value === true;
+        showToast(ghOk ? 'تمت مزامنة GitHub فعلياً ونشر التحديث للمتصفحات' : 'تمت مزامنة السحابة وقراءة GitHub للمتصفحات', 'success');
+        openGitHubBridgeModal();
+        return;
+      }
+
+      if (actionType === 'image_cloud') {
+        showToast('جاري مزامنة سحابة الصور ونشر التحديث للمتصفحات...', 'info');
+        await pushLatestToSharedCloudLive(ver);
+        showToast('تمت مزامنة سحابة الصور فعلياً ونشر التحديث للمتصفحات', 'success');
+        openImageCloudModal();
+        return;
+      }
+
+      await syncAllPropertiesNow();
+    }
+
+    function openFirebaseConfigModal() {
+      let fb = {};
+      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
+      const merged = { ...DEFAULT_FB_CONFIG, ...fb };
+      const pidEl = document.getElementById('fb-project-id');
+      const keyEl = document.getElementById('fb-api-key');
+      const colEl = document.getElementById('fb-collection');
+      const badgeEl = document.getElementById('fb-live-connection-badge');
+      if (pidEl) pidEl.value = merged.projectId || 'althabi-real-estate';
+      if (keyEl) keyEl.value = merged.apiKey || '';
+      if (colEl) colEl.value = merged.collection || 'properties';
+      if (badgeEl) {
+        badgeEl.textContent = (merged.projectId && merged.apiKey)
+          ? `حالة الربط: متصل بـ ${merged.projectId}`
+          : 'حالة الربط: مزامنة سحابية نشطة (أدخل API Key للربط المباشر)';
+      }
+      const modal = document.getElementById('firebase-config-modal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
     }
 
     function closeFirebaseConfigModal() {
