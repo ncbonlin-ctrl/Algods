@@ -1566,6 +1566,58 @@
         return false;
       }
     }
+
+    // دفع الحالة الموحدة إلى مستند master_state في Firestore عبر REST API
+    async function pushLatestToFirestoreLive(ver = getCurrentSyncVersion()) {
+      try {
+        let fb = {};
+        try {
+          fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+        } catch (e) {}
+        const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
+        const apiKey = (fb.apiKey || '').trim();
+        const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
+        if (!projectId || !apiKey) return false;
+
+        const cleanList = (Array.isArray(properties) ? properties : []).filter(
+          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        );
+        const payloadObj = {
+          syncVersion: ver,
+          updatedAt: new Date().toISOString(),
+          properties: cleanList,
+          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
+        };
+
+        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}`;
+        const body = JSON.stringify({
+          fields: {
+            payload: { stringValue: JSON.stringify(payloadObj) },
+            syncVersion: { integerValue: String(ver) },
+            updatedAt: { stringValue: payloadObj.updatedAt }
+          }
+        });
+
+        const patchRes = await safeFetchWithTimeout(docUrl, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body
+        }, 4500);
+        if (patchRes && patchRes.ok) return true;
+
+        // محاولة إنشاء المجموعة/المستند عبر POST إذا لم يكن موجوداً بعد
+        const createUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}?documentId=master_state&key=${encodeURIComponent(apiKey)}`;
+        const postRes = await safeFetchWithTimeout(createUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body
+        }, 4500);
+        return Boolean(postRes && postRes.ok);
+      } catch (e) {
+        return false;
+      }
+    }
+
     async function pullLatestFromFirestoreLive(showFeedback = false) {
       try {
         const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
@@ -2923,9 +2975,9 @@
         updateLastSyncIndicator();
 
         const syncTasks = [
-          pushLatestToSharedCloudLive(ver),
           pushLatestToFirestoreLive(ver),
-          pushLatestToGitHubLive(ver)
+          pushLatestToGitHubLive(ver),
+          pushLatestToSharedCloudLive(ver)
         ];
 
         // تفعيل الدوران أثناء محاولة الاتصال الفعلية بالخوادم السحابية
@@ -2938,18 +2990,24 @@
         stopSpin();
 
         if (syncedCount === 0) {
+          // سحب أحدث نسخة متاحة إذا تعذر الدفع المباشر وإبلاغ المستخدم بوضوح
+          await pullLatestFromFirestoreLive(false);
+          await pullLatestFromGitHubLive();
+          await pullLatestFromSharedCloudLive();
+          broadcastPropertiesUpdate(ver);
+          renderProperties();
+          updateLastSyncIndicator();
           const reasons = [];
-          if (!hasFbKey) reasons.push('مفتاح Firebase API Key غير مُدخل');
-          if (!hasGhToken) reasons.push('رمز GitHub Token غير مُدخل');
-          reasons.push('تعذر الوصول للخوادم السحابية العامة');
-          showToast(`لا توجد مزامنة سحابية فعلية (${reasons.join(' — ')})`, 'error');
+          if (!hasFbKey) reasons.push('أدخل Web API Key في Firestore');
+          if (!hasGhToken) reasons.push('أدخل GitHub Token للدفع المباشر لـ Algods');
+          showToast(`تعذر الدفع السحابي المباشر (${reasons.join(' أو ')}) — تم تحديث العرض محلياً`, 'info');
           return;
         }
 
         broadcastPropertiesUpdate(ver);
         renderProperties();
         updateLastSyncIndicator();
-        showToast(`تمت المزامنة الفعلية (${syncedCount} قناة) وتعميم النسخة الأصلية`, 'success');
+        showToast(`تمت المزامنة السحابية الفعلية عبر ${syncedCount} قناة بنجاح`, 'success');
       } finally {
         stopSpin();
         activeSyncInFlight = false;
