@@ -1128,6 +1128,7 @@
     let liveFirestoreWriteTimer = null;
     let lastSyncVersion = 0;
     const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
+    const PUBLIC_FALLBACK_FEED_URL = 'https://althabi-real-estate-default-rtdb.firebaseio.com/master_state.json';
 
     // تنظيف أي ذاكرة مؤقتة أو مفاتيح قديمة عالقة دون مسح البيانات النشطة أو التسبب بتجميد
     function purgeStaleCacheAndBuffers() {
