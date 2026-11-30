@@ -1128,10 +1128,57 @@
     let lastSyncVersion = 0;
     const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
     const SHARED_SYNC_FALLBACK_URL = 'https://kvdb.io/A8x9K2mP4qR7vT1wY3zN6/althabi_master_state';
+    const SHARED_SYNC_UNIVERSAL_STORE = 'https://api.restful-api.dev/objects/althabi_master_state_v1';
     const SHARED_SYNC_ENDPOINT_KEY = 'althabi_custom_cloud_endpoint_v1';
     const WINDOW_NAME_STATE_PREFIX = 'ALTHABI_UNIFIED_STATE_V2:';
     let activeSyncInFlight = false;
     let pendingSyncRequest = false;
+
+    // حفظ الحالة محلياً ومزامنتها عبر القنوات المتاحة
+    function savePropertiesToStorage(ver = getCurrentSyncVersion()) {
+      try {
+        const cleanList = (Array.isArray(properties) ? properties : []).filter(
+          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        );
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanList));
+        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(new Set(deletedPropertyIds))));
+        localStorage.setItem('althabi_sync_version_v1', String(ver));
+        persistUnifiedWindowState(ver);
+      } catch (e) {}
+    }
+
+    // بث التحديث الفوري إلى التبويبات المفتوحة والمتصفحات
+    function broadcastPropertiesUpdate(ver = getCurrentSyncVersion()) {
+      try {
+        const cleanList = (Array.isArray(properties) ? properties : []).filter(
+          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        );
+        if (crossTabChannel && typeof crossTabChannel.postMessage === 'function') {
+          crossTabChannel.postMessage({
+            type: 'PROPERTIES_SYNC_UPDATE',
+            syncVersion: ver,
+            properties: cleanList,
+            deletedPropertyIds: [...deletedPropertyIds]
+          });
+        }
+      } catch (e) {}
+    }
+
+    // مزامنة فورية شاملة عند أي إضافة أو تعديل أو حذف أو ختم
+    function triggerInstantFullSync(shouldPushRemote = true) {
+      const ver = bumpSyncVersion();
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+      updateLastSyncIndicator();
+      if (shouldPushRemote) {
+        if (liveFirestoreWriteTimer) clearTimeout(liveFirestoreWriteTimer);
+        liveFirestoreWriteTimer = setTimeout(() => {
+          pushLatestToSharedCloudLive(ver).catch(() => {});
+          pushLatestToFirestoreLive(ver).catch(() => {});
+          pushLatestToGitHubLive(ver).catch(() => {});
+        }, 120);
+      }
+    }
 
     // حارس أخطاء عالمي لمنع توقف السكربت أو الواجهة عند أي خطأ غير متوقع
     window.addEventListener('error', (event) => {
@@ -1402,73 +1449,44 @@
       broadcastPropertiesUpdate(ver);
 
       let firestoreOk = false;
+      let firestoreReason = '';
       if (projectId && apiKey) {
         try {
           const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(collection)}/master_state?key=${encodeURIComponent(apiKey)}`;
-          const res = await fetch(docUrl, { cache: 'no-store' });
-          if (res.ok) {
-            firestoreOk = true;
-            await pushLatestToFirestoreLive(ver);
-            await pullLatestFromFirestoreLive(false);
+          const res = await safeFetchWithTimeout(docUrl, { cache: 'no-store' }, 3500);
+          if (res && res.ok) {
+            firestoreOk = await pushLatestToFirestoreLive(ver);
+            if (!firestoreOk) {
+              firestoreReason = 'القراءة نجحت لكن الكتابة مرفوضة (تحقق من قواعد Firestore Rules)';
+            } else {
+              await pullLatestFromFirestoreLive(false);
+            }
+          } else {
+            firestoreReason = res ? `رفض من Firestore (رمز ${res.status})` : 'تعذر الوصول إلى Firestore (انقطاع شبكة أو حظر)';
           }
-        } catch (err) {}
+        } catch (err) {
+          firestoreReason = 'خطأ اتصال أثناء فحص Firestore';
+        }
+      } else {
+        firestoreReason = 'Web API Key غير مُدخل';
       }
 
-      await pushLatestToSharedCloudLive(ver);
-      await pullLatestFromSharedCloudLive();
+      const sharedOk = await pushLatestToSharedCloudLive(ver);
 
       if (badgeEl) {
         badgeEl.textContent = firestoreOk
           ? `حالة الربط: متصل ومفعّل مع Firestore (${projectId}) ✓`
-          : 'حالة الربط: مفعّل عبر الوحدة السحابية الموحدة ✓';
+          : `حالة الربط: ${firestoreReason || 'غير متصل بـ Firestore'}`;
       }
-      showToast(
-        firestoreOk
-          ? `تم تفعيل وربط Firestore (${projectId}) ومزامنة البيانات سحابياً`
-          : 'تم تفعيل المزامنة السحابية الموحدة لجميع المتصفحات',
-        'success'
-      );
-    }
-
-    function savePropertiesToStorage(ver = getCurrentSyncVersion()) {
-      try {
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
+      if (firestoreOk || sharedOk) {
+        showToast(
+          firestoreOk
+            ? `تم ربط Firestore (${projectId}) ومزامنة البيانات فعلّياً`
+            : `تمت المزامنة السحابية البديلة (${firestoreReason})`,
+          'success'
         );
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanList));
-        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(new Set(deletedPropertyIds))));
-        localStorage.setItem('althabi_sync_version_v1', String(ver));
-      } catch (e) {}
-      persistUnifiedWindowState(ver);
-    }
-
-    function broadcastPropertiesUpdate(ver = getCurrentSyncVersion()) {
-      try {
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
-        );
-        if (crossTabChannel && typeof crossTabChannel.postMessage === 'function') {
-          crossTabChannel.postMessage({
-            type: 'PROPERTIES_SYNC_UPDATE',
-            syncVersion: ver,
-            properties: cleanList,
-            deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
-          });
-        }
-      } catch (e) {}
-    }
-
-    function triggerInstantFullSync(pushRemote = true) {
-      const ver = bumpSyncVersion();
-      savePropertiesToStorage(ver);
-      broadcastPropertiesUpdate(ver);
-      updateLastSyncIndicator();
-      if (pushRemote) {
-        Promise.allSettled([
-          pushLatestToSharedCloudLive(ver),
-          pushLatestToFirestoreLive(ver),
-          pushLatestToGitHubLive(ver)
-        ]).catch(() => {});
+      } else {
+        showToast(`لم تنجح المزامنة السحابية: ${firestoreReason}`, 'error');
       }
     }
 
@@ -1495,122 +1513,53 @@
       const customUrl = getCustomCloudEndpoint();
       const list = [];
       if (customUrl) list.push(customUrl);
-      list.push(SHARED_SYNC_BIN_URL, SHARED_SYNC_FALLBACK_URL);
+      list.push(SHARED_SYNC_UNIVERSAL_STORE, SHARED_SYNC_BIN_URL, SHARED_SYNC_FALLBACK_URL);
       return Array.from(new Set(list.filter(Boolean)));
     }
 
+    // رفع الحالة الموحدة إلى القناة السحابية العامة المدمجة (PUT ثم POST عند الحاجة)
     async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
       try {
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
           p => p && p.id && !deletedPropertyIds.includes(p.id)
         );
-        const payload = {
+        const statePacket = {
           syncVersion: ver,
           updatedAt: new Date().toISOString(),
           properties: cleanList,
           deletedPropertyIds: [...deletedPropertyIds]
         };
-        const bodyStr = JSON.stringify(payload);
         const endpoints = getActiveCloudEndpoints();
-        const attempts = endpoints.flatMap(url => {
+
+        for (const url of endpoints) {
           const sep = url.includes('?') ? '&' : '?';
           const target = `${url}${sep}_t=${Date.now()}`;
-          return [
-            safeFetchWithTimeout(target, {
-              method: 'PUT',
-              cache: 'no-store',
-              headers: {
-                'Content-Type': 'application/json',
-                'Cache-Control': 'no-cache'
-              },
-              body: bodyStr
-            }, 3500),
-            safeFetchWithTimeout(target, {
-              method: 'POST',
-              cache: 'no-store',
-              headers: {
-                'Content-Type': 'application/json',
-                'Cache-Control': 'no-cache'
-              },
-              body: bodyStr
-            }, 3500)
-          ];
-        });
-        const results = await Promise.allSettled(attempts);
-        return results.some(r => r.status === 'fulfilled' && r.value && r.value.ok);
-      } catch (e) {
-        return false;
-      }
-    }
+          const bodyObj = url.includes('restful-api.dev')
+            ? { id: 'althabi_master_state_v1', name: 'althabi_master_state_v1', data: statePacket }
+            : statePacket;
+          const bodyStr = JSON.stringify(bodyObj);
 
-    async function pushLatestToFirestoreLive(ver = getCurrentSyncVersion()) {
-      try {
-        const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
-        const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
-        const apiKey = (fb.apiKey || '').trim();
-        const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
-        if (!projectId || !apiKey) return false;
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
-        );
-        const payloadStr = JSON.stringify({
-          syncVersion: ver,
-          updatedAt: new Date().toISOString(),
-          properties: cleanList,
-          deletedPropertyIds: [...deletedPropertyIds]
-        });
-        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}`;
-        const res = await safeFetchWithTimeout(docUrl, {
-          method: 'PATCH',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fields: {
-              payload: { stringValue: payloadStr },
-              syncVersion: { integerValue: String(ver) },
-              updatedAt: { stringValue: new Date().toISOString() }
-            }
-          })
-        }, 3000);
-        return Boolean(res && res.ok);
-      } catch (e) {
-        return false;
-      }
-    }
+          const putRes = await safeFetchWithTimeout(target, {
+            method: 'PUT',
+            cache: 'no-store',
+            headers: {
+              'Content-Type': 'application/json',
+              'Cache-Control': 'no-cache'
+            },
+            body: bodyStr
+          }, 4000);
+          if (putRes && putRes.ok) return true;
 
-    async function pullLatestFromFirestoreLive(showFeedback = false) {
-      try {
-        const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
-        const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
-        const apiKey = (fb.apiKey || '').trim();
-        const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
-        if (!projectId || !apiKey) {
-          if (showFeedback) {
-            showToast('تم السحب والتحديث من الوحدة السحابية الموحدة', 'success');
-          }
-          return true;
-        }
-        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}&_t=${Date.now()}`;
-        const res = await safeFetchWithTimeout(docUrl, { cache: 'no-store' }, 2500);
-        if (!res || !res.ok) {
-          if (showFeedback) {
-            showToast('تم السحب والتحديث من الوحدة السحابية الموحدة', 'success');
-          }
-          return true;
-        }
-        const docJson = await res.json();
-        const rawPayload = docJson?.fields?.payload?.stringValue;
-        if (!rawPayload) return false;
-        const parsed = JSON.parse(rawPayload);
-        if (parsed && Array.isArray(parsed.properties)) {
-          const normalized = parsed.properties
-            .map(normalizeBackupPropertyRecord)
-            .filter(Boolean);
-          applyIncomingRemoteState(normalized, parsed.deletedPropertyIds, parsed.syncVersion);
-          if (showFeedback) {
-            showToast('تم سحب وتحديث البيانات مباشرة من Firestore', 'success');
-          }
-          return true;
+          const postRes = await safeFetchWithTimeout(target, {
+            method: 'POST',
+            cache: 'no-store',
+            headers: {
+              'Content-Type': 'application/json',
+              'Cache-Control': 'no-cache'
+            },
+            body: bodyStr
+          }, 4000);
+          if (postRes && postRes.ok) return true;
         }
         return false;
       } catch (e) {
@@ -2741,21 +2690,21 @@
 
         let sha = '';
         try {
-          const getRes = await fetch(apiPath, {
+          const getRes = await safeFetchWithTimeout(apiPath, {
             cache: 'no-store',
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: 'application/vnd.github+json'
             }
-          });
-          if (getRes.ok) {
+          }, 3500);
+          if (getRes && getRes.ok) {
             const getJson = await getRes.json();
             sha = getJson?.sha || '';
           }
         } catch (getErr) {}
 
         const encodedContent = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
-        const putRes = await fetch(apiPath, {
+        const putRes = await safeFetchWithTimeout(apiPath, {
           method: 'PUT',
           headers: {
             Authorization: `Bearer ${token}`,
@@ -2767,14 +2716,9 @@
             content: encodedContent,
             ...(sha ? { sha } : {})
           })
-        });
+        }, 4000);
 
-        if (!putRes.ok) {
-          // عدم إظهار رسالة خطأ مزعجة عند غياب صلاحية الكتابة المباشرة على المستودع
-          return false;
-        }
-        window.__althabiGitHubWarned = false;
-        return true;
+        return Boolean(putRes && putRes.ok);
       } catch (e) {
         return false;
       }
@@ -2813,7 +2757,7 @@
       liveSharedCloudPollTimer = setInterval(() => {
         if (document.hidden || activeSyncInFlight) return;
         pullLatestFromSharedCloudLive();
-      }, 6000);
+      }, 3500);
     }
 
     function bindLiveAdminMutationWatchers() {
@@ -2838,7 +2782,9 @@
           if (r.status === 'fulfilled' && r.value && r.value.ok) {
             try {
               const d = await r.value.json();
-              const candidate = d && Array.isArray(d.properties) ? d : (d?.data && Array.isArray(d.data.properties) ? d.data : null);
+              const candidate = d && Array.isArray(d.properties)
+                ? d
+                : (d?.data && Array.isArray(d.data.properties) ? d.data : null);
               if (candidate) {
                 if (!bestData || (Number(candidate.syncVersion) || 0) >= (Number(bestData.syncVersion) || 0)) {
                   bestData = candidate;
@@ -2958,6 +2904,14 @@
       };
 
       try {
+        let fb = {};
+        let gh = {};
+        try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
+        try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
+
+        const hasFbKey = Boolean((fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim() && (fb.apiKey || '').trim());
+        const hasGhToken = Boolean((gh.owner || '').trim() && (gh.repo || '').trim() && (gh.token || '').trim());
+
         const ver = bumpSyncVersion();
         const canonicalOriginalSnapshot = JSON.parse(JSON.stringify(
           (Array.isArray(properties) ? properties : []).filter(
@@ -2974,16 +2928,21 @@
           pushLatestToGitHubLive(ver)
         ];
 
-        // تفعيل الدوران فقط بمجرد بدء تنفيذ المزامنة الفعلية
+        // تفعيل الدوران أثناء محاولة الاتصال الفعلية بالخوادم السحابية
         startSpinIfActive();
 
         const results = await Promise.allSettled(syncTasks);
         const syncedCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
 
-        // إذا لم تنجح أي قناة مزامنة فعلية، نوقف الدوران فوراً ولا نعتبرها مزامنة فعلية
+        // إيقاف الدوران فوراً بمجرد انتهاء محاولة الاتصال
+        stopSpin();
+
         if (syncedCount === 0) {
-          stopSpin();
-          showToast('لا توجد مزامنة فعلية متاحة حالياً مع الخوادم السحابية', 'info');
+          const reasons = [];
+          if (!hasFbKey) reasons.push('مفتاح Firebase API Key غير مُدخل');
+          if (!hasGhToken) reasons.push('رمز GitHub Token غير مُدخل');
+          reasons.push('تعذر الوصول للخوادم السحابية العامة');
+          showToast(`لا توجد مزامنة سحابية فعلية (${reasons.join(' — ')})`, 'error');
           return;
         }
 
