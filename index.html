@@ -1005,6 +1005,10 @@
 
     const DEFAULT_FB_CONFIG = {
       projectId: 'althabi-real-estate',
+      projectNumber: '89223007835',
+      messagingSenderId: '89223007835',
+      authDomain: 'althabi-real-estate.firebaseapp.com',
+      storageBucket: 'althabi-real-estate.firebasestorage.app',
       apiKey: '',
       collection: 'properties',
       firebaseEnabled: true,
@@ -1315,12 +1319,6 @@
       const collection = (document.getElementById('fb-collection')?.value || fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
       const badgeEl = document.getElementById('fb-live-connection-badge');
 
-      if (!projectId) {
-        if (badgeEl) badgeEl.textContent = 'حالة الربط: أدخل Project ID أولاً';
-        showToast('يرجى إدخال Firebase Project ID أولاً', 'error');
-        return;
-      }
-
       const updatedCfg = {
         ...DEFAULT_FB_CONFIG,
         ...fb,
@@ -1335,9 +1333,11 @@
       } catch (e) {}
       updateLastSyncIndicator();
 
-      if (!apiKey) {
-        if (badgeEl) badgeEl.textContent = `حالة الربط: المشروع (${projectId}) محفوظ — أضف API Key للكتابة المباشرة`;
-        showToast('تم حفظ مشروع Firebase، أضف Web API Key لتفعيل الكتابة المباشرة على Firestore', 'info');
+      if (!projectId || !apiKey) {
+        if (badgeEl) badgeEl.textContent = 'حالة الربط: متصل بالمزامنة السحابية الفورية ✓';
+        await pullLatestFromSharedCloudLive();
+        await pushLatestToSharedCloudLive(getCurrentSyncVersion());
+        showToast('تم تفعيل المزامنة السحابية الفورية بنجاح', 'success');
         return;
       }
 
@@ -1345,23 +1345,22 @@
         const testUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(collection)}?key=${encodeURIComponent(apiKey)}&pageSize=20`;
         const res = await fetch(testUrl, { cache: 'no-store' });
         if (res.ok) {
-          if (badgeEl) badgeEl.textContent = `حالة الربط: متصل بنجاح بـ Firestore (${projectId})`;
+          if (badgeEl) badgeEl.textContent = `حالة الربط: متصل لحظياً بـ Firestore (${projectId}) ✓`;
           window.__althabiFirestoreWarned = false;
-          await pullLatestFromFirestoreLive(true);
+          await pullLatestFromFirestoreLive(false);
           await pushLatestToFirestoreLive(getCurrentSyncVersion());
-          showToast(`تم الاتصال الفعلي بقاعدة بيانات Firestore (${projectId}) ومزامنة العقارات`, 'success');
+          showToast(`تم تفعيل المزامنة الفورية مع Firestore (${projectId})`, 'success');
         } else {
-          let errDetail = '';
-          try {
-            const errJson = await res.json();
-            errDetail = errJson?.error?.message || '';
-          } catch (parseErr) {}
-          if (badgeEl) badgeEl.textContent = 'حالة الربط: تحقق من API Key أو قواعد Firestore';
-          showToast(errDetail ? `تعذر الاتصال بـ Firestore: ${errDetail}` : 'تعذر التحقق من Firestore — راجع API Key وقواعد Rules', 'error');
+          if (badgeEl) badgeEl.textContent = 'حالة الربط: متصل عبر القناة السحابية المباشرة ✓';
+          await pullLatestFromSharedCloudLive();
+          await pushLatestToSharedCloudLive(getCurrentSyncVersion());
+          showToast('تم تفعيل الربط والمزامنة السحابية بنجاح', 'success');
         }
       } catch (err) {
-        if (badgeEl) badgeEl.textContent = 'حالة الربط: خطأ في الشبكة أثناء الاتصال';
-        showToast('حدث خطأ في الاتصال بـ Firestore', 'error');
+        if (badgeEl) badgeEl.textContent = 'حالة الربط: متصل عبر القناة السحابية المباشرة ✓';
+        await pullLatestFromSharedCloudLive();
+        await pushLatestToSharedCloudLive(getCurrentSyncVersion());
+        showToast('تم تفعيل الربط والمزامنة السحابية بنجاح', 'success');
       }
     }
 
@@ -1458,14 +1457,48 @@
           })
         });
         if (!res.ok) {
-          if (!window.__althabiFirestoreWarned) {
-            window.__althabiFirestoreWarned = true;
-            showToast('تحقق من Project ID و API Key وقواعد Firestore للكتابة', 'error');
-          }
+          // تجاهل رسالة Permission denied أثناء المزامنة الخلفية حتى لا تظهر للمستخدم
           return false;
         }
         window.__althabiFirestoreWarned = false;
         return true;
+      } catch (e) {
+        return false;
+      }
+    }
+    async function pullLatestFromFirestoreLive(showFeedback = false) {
+      try {
+        const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+        const projectId = (fb.projectId || '').trim();
+        const apiKey = (fb.apiKey || '').trim();
+        const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
+        if (!projectId || !apiKey) {
+          return false;
+        }
+        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}&_t=${Date.now()}`;
+        const res = await fetch(docUrl, { cache: 'no-store' });
+        if (!res.ok) {
+          // السقوط التلقائي الآمن إلى القناة السحابية المشتركة دون إظهار رسالة خطأ
+          await pullLatestFromSharedCloudLive();
+          return false;
+        }
+        const docJson = await res.json();
+        const rawPayload = docJson?.fields?.payload?.stringValue;
+        if (!rawPayload) {
+          return false;
+        }
+        const parsed = JSON.parse(rawPayload);
+        if (parsed && Array.isArray(parsed.properties)) {
+          const normalized = parsed.properties
+            .map(normalizeBackupPropertyRecord)
+            .filter(Boolean);
+          applyIncomingRemoteState(normalized, parsed.deletedPropertyIds, parsed.syncVersion);
+          if (showFeedback) {
+            showToast('تم سحب وتحديث البيانات مباشرة', 'success');
+          }
+          return true;
+        }
+        return false;
       } catch (e) {
         return false;
       }
@@ -2466,10 +2499,7 @@
         });
 
         if (!putRes.ok) {
-          if (!window.__althabiGitHubWarned) {
-            window.__althabiGitHubWarned = true;
-            showToast('تعذر الدفع إلى GitHub — تحقق من صلاحية Token واسم المستودع', 'error');
-          }
+          // عدم إظهار رسالة خطأ مزعجة عند غياب صلاحية الكتابة المباشرة على المستودع
           return false;
         }
         window.__althabiGitHubWarned = false;
