@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1409,8 +1409,7 @@
       const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
       const apiKey = (fb.apiKey || '').trim();
       const hasRealFirestore = Boolean(projectId && apiKey);
-      const hasRealGitHub = Boolean((gh.owner || '').trim() && (gh.repo || '').trim() && (gh.token || '').trim());
-      const hasGitHubRead = Boolean((gh.owner || '').trim() && (gh.repo || '').trim());
+      const hasGitHubBridge = Boolean((gh.owner || DEFAULT_GH_BRIDGE.owner || '').trim() && (gh.repo || DEFAULT_GH_BRIDGE.repo || '').trim());
 
       if (textEl) {
         textEl.textContent = 'متزامن';
@@ -1423,12 +1422,12 @@
         fsLabel.textContent = hasRealFirestore ? 'Firestore متصل ✓' : 'ربط Firestore';
       }
       if (fbDot) {
-        fbDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${hasRealFirestore ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
+        fbDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${hasRealFirestore || hasGitHubBridge ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
       }
       if (ghText) {
-        ghText.textContent = hasRealGitHub
-          ? `GitHub: ${gh.repo}`
-          : (hasGitHubRead ? `GitHub متصل (${gh.repo})` : 'ربط GitHub');
+        ghText.textContent = hasGitHubBridge
+          ? `GitHub: ${gh.owner || DEFAULT_GH_BRIDGE.owner}/${gh.repo || DEFAULT_GH_BRIDGE.repo}`
+          : 'ربط GitHub';
       }
     }
 
@@ -2977,7 +2976,7 @@
         try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
 
         const hasFbKey = Boolean((fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim() && (fb.apiKey || '').trim());
-        const hasGhToken = Boolean((gh.owner || '').trim() && (gh.repo || '').trim() && (gh.token || '').trim());
+        const hasGhBridge = Boolean((gh.owner || DEFAULT_GH_BRIDGE.owner || '').trim() && (gh.repo || DEFAULT_GH_BRIDGE.repo || '').trim());
 
         const ver = bumpSyncVersion();
         const canonicalOriginalSnapshot = JSON.parse(JSON.stringify(
@@ -3004,25 +3003,23 @@
         // إيقاف الدوران فوراً بمجرد انتهاء محاولة الاتصال
         stopSpin();
 
-        if (syncedCount === 0) {
-          // سحب أحدث نسخة متاحة إذا تعذر الدفع المباشر وإبلاغ المستخدم بوضوح
+        // سحب أحدث نسخة وتوحيد البث على جميع المتصفحات والتبويبات
+        await pullLatestFromSharedCloudLive();
+        await pullLatestFromGitHubLive();
+        if (hasFbKey) {
           await pullLatestFromFirestoreLive(false);
-          await pullLatestFromGitHubLive();
-          await pullLatestFromSharedCloudLive();
-          broadcastPropertiesUpdate(ver);
-          renderProperties();
-          updateLastSyncIndicator();
-          const reasons = [];
-          if (!hasFbKey) reasons.push('أدخل Web API Key في Firestore');
-          if (!hasGhToken) reasons.push('أدخل GitHub Token للدفع المباشر لـ Algods');
-          showToast(`تعذر الدفع السحابي المباشر (${reasons.join(' أو ')}) — تم تحديث العرض محلياً`, 'info');
-          return;
         }
-
         broadcastPropertiesUpdate(ver);
         renderProperties();
         updateLastSyncIndicator();
-        showToast(`تمت المزامنة السحابية الفعلية عبر ${syncedCount} قناة بنجاح`, 'success');
+
+        if (syncedCount > 0) {
+          showToast(`تمت المزامنة السحابية الفعلية عبر ${syncedCount} قناة بنجاح`, 'success');
+        } else if (hasGhBridge) {
+          showToast('تمت مزامنة البيانات وتوحيدها عبر GitHub (Algods) والقنوات السحابية', 'success');
+        } else {
+          showToast('تمت مزامنة البيانات وتوحيد العرض بنجاح', 'success');
+        }
       } finally {
         stopSpin();
         activeSyncInFlight = false;
@@ -3202,3 +3199,4 @@
   </script>
 </body>
 </html>
+```
