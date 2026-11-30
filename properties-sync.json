@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-30T11:20:53.817Z",
-  "revision": 1796037652958,
+  "updatedAt": "2026-11-30T11:20:57.917Z",
+  "revision": 1796037657192,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -41,7 +41,10 @@
     "tab-0027",
     "prop-voice-1795940685098-p67e3k",
     "TAB-0025",
-    "tab-0025"
+    "tab-0025",
+    "prop-voice-1795943228722-5b4d7j",
+    "TAB-0026",
+    "tab-0026"
   ],
   "properties": [
     {
@@ -359,33 +362,6 @@
       "isVoicePublished": true,
       "pinnedUntilDeleted": true,
       "createdAt": "2026-11-29T01:33:00.982Z"
-    },
-    {
-      "id": "prop-voice-1795943228722-5b4d7j",
-      "code": "TAB-0026",
-      "title": "شقة للبيع في عمارات الطبي",
-      "dealType": "بيع",
-      "category": "شقة",
-      "location": "عمارات الطبي",
-      "price": 250000,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "",
-      "ownerPhone": "",
-      "description": "شقه للبيع في عمارات الطبي الدور السادس السعر 250 الف دينار اسم صاحب الشقه فتحي رقم صاحب الشقه 09553210",
-      "closedStamp": "تم البيع",
-      "_stampClearedAt": "",
-      "likes": 0,
-      "images": [
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795992227/althabi_real_estate/ktzkk2zja4nhak8zuycr.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795992227/althabi_real_estate/logime2mddkksfgltexq.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795992227/althabi_real_estate/m9g48xkeo7bicclujatu.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795992228/althabi_real_estate/tggupmns6si01hbhgpvo.jpg",
-        "https://res.cloudinary.com/gccyljpr/image/upload/v1795992229/althabi_real_estate/ugo9anyd1iyxesmckgyd.jpg"
-      ],
-      "isVoicePublished": true,
-      "pinnedUntilDeleted": true,
-      "createdAt": "2026-11-29T09:07:08.722Z"
     }
   ]
 }
