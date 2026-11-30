@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-30T12:10:51.401Z",
-  "revision": 1796040650752,
+  "updatedAt": "2026-11-30T12:10:53.028Z",
+  "revision": 1796040652431,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -80,7 +80,13 @@
     "tab-0021",
     "prop-1795893904108-2xbi",
     "TAB-0019",
-    "tab-0019"
+    "tab-0019",
+    "prop-tab-0014",
+    "TAB-0014",
+    "tab-0014",
+    "prop-tab-0013",
+    "TAB-0013",
+    "tab-0013"
   ],
   "properties": [
     {
@@ -103,48 +109,6 @@
       "isVoicePublished": false,
       "pinnedUntilDeleted": false,
       "createdAt": "2026-11-27T18:20:00.000Z"
-    },
-    {
-      "id": "prop-tab-0013",
-      "code": "TAB-0013",
-      "title": "منزل حديث نصف تشطيب قرب مصحة طرابلس - الفرناج",
-      "dealType": "بيع",
-      "category": "منزل",
-      "location": "الفرناج - طرابلس قرب مصحة طرابلس",
-      "price": 850000,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "محمد غيث",
-      "ownerPhone": "0912212920",
-      "description": "منزل للبيع في منطقة الفرناج طرابلس قرب مصحة طرابلس، بناء حديث نصف تشطيب تتجاوز نسبته 80%، واجهة واحدة، مساحة الأرض 133 متر ومساحة المسقوف 350 متر، العقار به شهادة عقارية.",
-      "closedStamp": "",
-      "_stampClearedAt": "",
-      "likes": 11,
-      "images": [],
-      "isVoicePublished": false,
-      "pinnedUntilDeleted": false,
-      "createdAt": "2026-11-27T19:05:00.000Z"
-    },
-    {
-      "id": "prop-tab-0014",
-      "code": "TAB-0014",
-      "title": "شقة للبيع في عمارة الطبي - الفرناج الدور السادس - صيانة تامة",
-      "dealType": "بيع",
-      "category": "شقة",
-      "location": "الفرناج - عمارة الطبي - الدور السادس",
-      "price": 200000,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "صاحب الشقة",
-      "ownerPhone": "0926506489",
-      "description": "شقة للبيع في الفرناج في عمارة الطبي، الحجم المتوسط الدور السادس، صيانة تامة، باب كاسا، مطبخ راكب وصيانة تامة للحمام.",
-      "closedStamp": "",
-      "_stampClearedAt": "",
-      "likes": 8,
-      "images": [],
-      "isVoicePublished": false,
-      "pinnedUntilDeleted": false,
-      "createdAt": "2026-11-27T23:41:00.000Z"
     }
   ]
 }
