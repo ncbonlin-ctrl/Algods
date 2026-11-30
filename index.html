@@ -2894,30 +2894,60 @@
         return;
       }
       activeSyncInFlight = true;
+      const syncIcon = document.getElementById('firebase-sync-icon');
+      const syncBtn = document.getElementById('firebase-sync-now-btn');
+      let spinStarted = false;
+
+      const startSpinIfActive = () => {
+        if (!spinStarted && activeSyncInFlight) {
+          spinStarted = true;
+          if (syncIcon) syncIcon.classList.add('animate-spin');
+          if (syncBtn) syncBtn.classList.add('ring-2', 'ring-goldLuxury-400');
+        }
+      };
+
+      const stopSpin = () => {
+        spinStarted = false;
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+        if (syncBtn) syncBtn.classList.remove('ring-2', 'ring-goldLuxury-400');
+      };
+
       try {
         const ver = bumpSyncVersion();
+        const canonicalOriginalSnapshot = JSON.parse(JSON.stringify(
+          (Array.isArray(properties) ? properties : []).filter(
+            p => p && p.id && !deletedPropertyIds.includes(p.id)
+          )
+        ));
+        properties = canonicalOriginalSnapshot;
         savePropertiesToStorage(ver);
-        broadcastPropertiesUpdate(ver);
         updateLastSyncIndicator();
-        const results = await Promise.allSettled([
+
+        const syncTasks = [
           pushLatestToSharedCloudLive(ver),
           pushLatestToFirestoreLive(ver),
           pushLatestToGitHubLive(ver)
-        ]);
-        await Promise.allSettled([
-          pullLatestFromSharedCloudLive(),
-          pullLatestFromFirestoreLive(false),
-          pullLatestFromGitHubLive()
-        ]);
-        renderProperties();
+        ];
+
+        // تفعيل الدوران فقط بمجرد بدء تنفيذ المزامنة الفعلية
+        startSpinIfActive();
+
+        const results = await Promise.allSettled(syncTasks);
         const syncedCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
-        showToast(
-          syncedCount > 0
-            ? `تمت المزامنة السحابية الفعلية (${syncedCount} قناة) وتوحيد الإعلانات عبر المتصفحات`
-            : 'تمت المزامنة وتحديث كافة المتصفحات واللسانات المفتوحة',
-          'success'
-        );
+
+        // إذا لم تنجح أي قناة مزامنة فعلية، نوقف الدوران فوراً ولا نعتبرها مزامنة فعلية
+        if (syncedCount === 0) {
+          stopSpin();
+          showToast('لا توجد مزامنة فعلية متاحة حالياً مع الخوادم السحابية', 'info');
+          return;
+        }
+
+        broadcastPropertiesUpdate(ver);
+        renderProperties();
+        updateLastSyncIndicator();
+        showToast(`تمت المزامنة الفعلية (${syncedCount} قناة) وتعميم النسخة الأصلية`, 'success');
       } finally {
+        stopSpin();
         activeSyncInFlight = false;
         if (pendingSyncRequest) {
           pendingSyncRequest = false;
