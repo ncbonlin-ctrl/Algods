@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1371,6 +1371,57 @@
       return syncAllPropertiesNow(silent, nextVer);
     }
 
+    // مزامنة تلقائية فورية لأي تعديل أو حركة يقوم بها المشرف دون الحاجة لضغط زر المزامنة
+    let autoAdminSyncTimer = null;
+    function scheduleInstantAdminSync(reason = '') {
+      if (!isAdminLoggedIn) return;
+      const nextVer = bumpSyncVersion();
+      savePropertiesToStorage(nextVer);
+      broadcastPropertiesUpdate(nextVer);
+      if (autoAdminSyncTimer) clearTimeout(autoAdminSyncTimer);
+      autoAdminSyncTimer = setTimeout(() => {
+        syncAllPropertiesNow(true, nextVer);
+      }, 120);
+    }
+
+    // ربط مراقبة فورية لأي كتابة أو تعديل على النصوص والأرقام والصور في وضع المشرف
+    function bindLiveAdminMutationWatchers() {
+      const watchTarget = document.getElementById('admin-dashboard-panel');
+      const formModal = document.getElementById('property-form-modal');
+      const handleInputEvent = e => {
+        if (!isAdminLoggedIn) return;
+        const target = e.target;
+        if (!target) return;
+        if (
+          target.closest('#admin-dashboard-panel') ||
+          target.closest('#property-form-modal') ||
+          target.closest('#listings-section')
+        ) {
+          scheduleInstantAdminSync(target.id || target.name || 'input');
+        }
+      };
+
+      document.addEventListener('input', handleInputEvent, true);
+      document.addEventListener('change', handleInputEvent, true);
+
+      if (watchTarget && 'MutationObserver' in window) {
+        const obs = new MutationObserver(() => {
+          if (isAdminLoggedIn) {
+            scheduleInstantAdminSync('dom-mutation');
+          }
+        });
+        obs.observe(watchTarget, { childList: true, subtree: true, characterData: true });
+      }
+      if (formModal && 'MutationObserver' in window) {
+        const formObs = new MutationObserver(() => {
+          if (isAdminLoggedIn) {
+            scheduleInstantAdminSync('form-mutation');
+          }
+        });
+        formObs.observe(formModal, { childList: true, subtree: true, characterData: true });
+      }
+    }
+
     // حالة معرض الصور و Lightbox
     let activeGalleryImages = [];
     let activeGalleryIndex = 0;
@@ -1505,6 +1556,19 @@
       createManualBackupSnapshot(`تحديث حالة (${prop.code})`, true);
       renderProperties();
       triggerInstantFullSync(true);
+    }
+
+    // إظهار خيار ختم الإغلاق (تم البيع أو تم الإيجار) أو إلغاء الختم
+    function handleClosedStampButton(id) {
+      if (!isAdminLoggedIn) return;
+      const prop = properties.find(p => p.id === id);
+      if (!prop) return;
+      if (prop.closedStatus) {
+        togglePropertyClosedStamp(id, '');
+        return;
+      }
+      const nextStamp = prop.deal === 'إيجار' ? 'تم الإيجار' : 'تم البيع';
+      togglePropertyClosedStamp(id, nextStamp);
     }
 
     // تبديل أو عرض ميزة "لقطة للمستثمرين" بسعر مخفض
@@ -1708,11 +1772,11 @@
 
         const adminActionsBar = isAdminLoggedIn
           ? `
-            <div class="pt-3 mt-3 border-t border-sandWarm-200 flex flex-wrap items-center gap-2">
-              <button type="button" onclick="openPropertyFormModal('${escapeHtml(prop.id)}')" class="flex-1 py-2 px-3 rounded-xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-goldLuxury-300 text-xs font-black cursor-pointer">تعديل</button>
-              <button type="button" onclick="togglePropertyClosedStamp('${escapeHtml(prop.id)}')" class="py-2 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs font-black cursor-pointer">${prop.closedStatus ? 'فتح العرض' : 'ختم إغلاق'}</button>
-              <button type="button" onclick="handleInvestorBadgeClick('${escapeHtml(prop.id)}')" class="py-2 px-3 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-950 text-xs font-black cursor-pointer">${prop.investorDeal ? 'إخفاء خاص' : 'عرض خاص'}</button>
-              <button type="button" onclick="deleteProperty('${escapeHtml(prop.id)}')" class="py-2 px-3 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-black cursor-pointer">حذف</button>
+            <div class="pt-3 mt-3 border-t border-sandWarm-200 grid grid-cols-2 gap-2.5">
+              <button type="button" onclick="openPropertyFormModal('${escapeHtml(prop.id)}')" class="h-11 px-3 rounded-xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-goldLuxury-300 text-xs sm:text-sm font-black inline-flex items-center justify-center cursor-pointer transition">تعديل</button>
+              <button type="button" onclick="handleClosedStampButton('${escapeHtml(prop.id)}')" class="h-11 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-xs sm:text-sm font-black inline-flex items-center justify-center cursor-pointer transition">${prop.closedStatus ? 'فتح العرض' : (prop.deal === 'إيجار' ? 'ختم إيجار' : 'ختم بيع')}</button>
+              <button type="button" onclick="handleInvestorBadgeClick('${escapeHtml(prop.id)}')" class="h-11 px-3 rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-950 text-xs sm:text-sm font-black inline-flex items-center justify-center cursor-pointer transition">${prop.investorDeal ? 'إخفاء خاص' : 'عرض خاص'}</button>
+              <button type="button" onclick="deleteProperty('${escapeHtml(prop.id)}')" class="h-11 px-3 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs sm:text-sm font-black inline-flex items-center justify-center cursor-pointer transition">حذف</button>
             </div>
           `
           : '';
@@ -1738,10 +1802,10 @@
             <div class="px-5 pb-5 pt-2 border-t border-sandWarm-100">
               <div class="flex items-center justify-between gap-2">
                 <div>
-                  <span class="text-[11px] font-bold text-gray-400 block">السعر</span>
+                  <span class="text-xs sm:text-sm font-black text-goldLuxury-600 block">السعر</span>
                   <span class="text-lg sm:text-xl font-black text-emeraldLuxury-900">${formatPriceNumber(prop.price)} <span class="text-xs font-extrabold text-goldLuxury-600">${escapeHtml(prop.currency || 'د.ل')}</span></span>
                 </div>
-                <button type="button" onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')" class="px-4 py-2.5 rounded-xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-white text-xs font-black transition cursor-pointer">
+                <button type="button" onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')" class="mr-1 px-6 py-3 rounded-xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-white text-xs sm:text-sm font-black transition cursor-pointer">
                   التفاصيل
                 </button>
               </div>
@@ -1803,12 +1867,12 @@
       const waText = encodeURIComponent(`مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code || ''}): ${prop.title || ''}`);
 
       content.innerHTML = `
-        <div class="luxury-pattern p-5 sm:p-6 text-white flex items-center justify-between gap-3">
-          <div>
+        <div class="luxury-pattern p-5 sm:p-6 text-white relative flex items-center justify-center">
+          <div class="text-center px-12">
             <span class="text-xs font-bold text-goldLuxury-300">${escapeHtml(prop.code || '')} • ${escapeHtml(prop.category || '')}</span>
             <h3 class="text-lg sm:text-xl font-black mt-0.5">${escapeHtml(prop.title || '')}</h3>
           </div>
-          <button type="button" onclick="closePropertyDetailModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white font-black flex items-center justify-center cursor-pointer shrink-0">✕</button>
+          <button type="button" onclick="closePropertyDetailModal()" aria-label="إغلاق التفاصيل" class="w-11 h-11 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-base font-black flex items-center justify-center cursor-pointer shadow-lg transition shrink-0">✕</button>
         </div>
         <div class="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
           ${closedNotice}
@@ -2071,6 +2135,7 @@
     function removeDraftImage(index) {
       draftImages.splice(index, 1);
       renderDraftImagesPreview();
+      scheduleInstantAdminSync('remove-draft-image');
     }
 
     function compressImageFile(file, maxWidth = 900, quality = 0.72) {
@@ -2109,6 +2174,7 @@
         if (compressed) draftImages.push(compressed);
       }
       renderDraftImagesPreview();
+      scheduleInstantAdminSync('upload-draft-images');
       event.target.value = '';
     }
 
@@ -2699,6 +2765,7 @@
       checkSavedAdminSession();
       updateFirebaseStatusBadge();
       initCrossBrowserSync();
+      bindLiveAdminMutationWatchers();
       bindLightboxGestures();
       renderProperties();
       updateLastSyncIndicator();
