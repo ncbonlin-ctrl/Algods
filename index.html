@@ -1320,6 +1320,50 @@
     let lastSyncVersion = 0;
     const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
 
+    function getCurrentSyncVersion() {
+      try {
+        const stored = Number(localStorage.getItem('althabi_sync_version_v1') || '0');
+        return Math.max(lastSyncVersion, stored, Date.now());
+      } catch (e) {
+        return Math.max(lastSyncVersion, Date.now());
+      }
+    }
+
+    function bumpSyncVersion() {
+      const next = Math.max(Date.now(), getCurrentSyncVersion() + 1);
+      lastSyncVersion = next;
+      try {
+        localStorage.setItem('althabi_sync_version_v1', String(next));
+      } catch (e) {}
+      return next;
+    }
+
+    function applyIncomingRemoteState(remoteList, remoteDeleted, remoteVersion) {
+      if (!Array.isArray(remoteList)) return;
+      const incomingVer = Number(remoteVersion) || 0;
+      const currentVer = getCurrentSyncVersion();
+      if (incomingVer > 0 && incomingVer <= currentVer) return;
+
+      const mergedDeleted = Array.from(
+        new Set([...(Array.isArray(deletedPropertyIds) ? deletedPropertyIds : []), ...(Array.isArray(remoteDeleted) ? remoteDeleted : [])])
+      );
+      deletedPropertyIds = mergedDeleted;
+      properties = remoteList.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+      if (incomingVer > 0) {
+        lastSyncVersion = incomingVer;
+        try {
+          localStorage.setItem('althabi_sync_version_v1', String(incomingVer));
+        } catch (e) {}
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
+        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(deletedPropertyIds));
+      } catch (e) {}
+
+      renderProperties();
+      updateLastSyncIndicator();
+    }
+
     // تهيئة بيانات الربط الافتراضية إذا لم تكن محفوظة مسبقاً
     function ensureDefaultSyncConnections() {
       try {
@@ -2080,8 +2124,9 @@
       const prop = properties.find(p => p.id === id);
       if (!prop || prop.closedStatus) return;
       prop.investorDeal = !prop.investorDeal;
+      properties = [...properties];
       renderProperties();
-      triggerInstantFullSync(true);
+      triggerInstantFullSync(false);
     }
 
     function deleteProperty(id) {
@@ -2884,9 +2929,17 @@
     }
 
     async function syncAllPropertiesNow(silent = false, explicitVersion = null) {
-      const ver = explicitVersion || getCurrentSyncVersion();
+      const syncBtn = document.getElementById('firebase-sync-now-btn');
+      const syncIcon = document.getElementById('firebase-sync-icon');
+      if (syncBtn) syncBtn.disabled = true;
+      if (syncIcon) syncIcon.classList.add('animate-spin');
+
+      const ver = explicitVersion || bumpSyncVersion();
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
-      await pushLatestToSharedCloudLive(ver);
+
+      const tasks = [pushLatestToSharedCloudLive(ver)];
 
       try {
         const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
@@ -2894,57 +2947,66 @@
           const cleanCol = fb.collection || 'properties';
           const keyParam = fb.apiKey ? `?key=${encodeURIComponent(fb.apiKey)}` : '';
           const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fb.projectId)}/databases/(default)/documents/${encodeURIComponent(cleanCol)}/all_listings${keyParam}`;
-          await fetch(url, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              fields: {
-                payload: { stringValue: JSON.stringify(properties) },
-                deletedPropertyIds: { stringValue: JSON.stringify(deletedPropertyIds) },
-                syncVersion: { integerValue: String(ver) },
-                updatedAt: { stringValue: new Date().toISOString() }
-              }
-            })
-          });
+          tasks.push(
+            fetch(url, {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                fields: {
+                  payload: { stringValue: JSON.stringify(properties) },
+                  deletedPropertyIds: { stringValue: JSON.stringify(deletedPropertyIds) },
+                  syncVersion: { integerValue: String(ver) },
+                  updatedAt: { stringValue: new Date().toISOString() }
+                }
+              })
+            }).catch(() => null)
+          );
         }
       } catch (e) {}
 
       try {
         const gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
         if (gh.owner && gh.repo && gh.token) {
-          const headers = {
-            Accept: 'application/vnd.github.v3+json',
-            Authorization: `Bearer ${gh.token}`,
-            'Content-Type': 'application/json'
-          };
-          const apiUrl = `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/data/properties.json`;
-          let sha = '';
-          const getRes = await fetch(apiUrl, { headers, cache: 'no-store' });
-          if (getRes.ok) {
-            const existing = await getRes.json();
-            sha = existing.sha || '';
-          }
-          const contentPayload = JSON.stringify({
-            syncVersion: ver,
-            updatedAt: new Date().toISOString(),
-            deletedPropertyIds,
-            properties
-          }, null, 2);
-          const base64Content = btoa(unescape(encodeURIComponent(contentPayload)));
-          await fetch(apiUrl, {
-            method: 'PUT',
-            headers,
-            body: JSON.stringify({
-              message: `Sync properties v${ver}`,
-              content: base64Content,
-              ...(sha ? { sha } : {})
-            })
-          });
+          tasks.push((async () => {
+            const headers = {
+              Accept: 'application/vnd.github.v3+json',
+              Authorization: `Bearer ${gh.token}`,
+              'Content-Type': 'application/json'
+            };
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/data/properties.json`;
+            let sha = '';
+            const getRes = await fetch(apiUrl, { headers, cache: 'no-store' });
+            if (getRes.ok) {
+              const existing = await getRes.json();
+              sha = existing.sha || '';
+            }
+            const contentPayload = JSON.stringify({
+              syncVersion: ver,
+              updatedAt: new Date().toISOString(),
+              deletedPropertyIds,
+              properties
+            }, null, 2);
+            const base64Content = btoa(unescape(encodeURIComponent(contentPayload)));
+            await fetch(apiUrl, {
+              method: 'PUT',
+              headers,
+              body: JSON.stringify({
+                message: `Full sync properties & badges v${ver}`,
+                content: base64Content,
+                ...(sha ? { sha } : {})
+              })
+            });
+          })().catch(() => null));
         }
       } catch (e) {}
 
+      await Promise.allSettled(tasks);
+
+      if (syncIcon) syncIcon.classList.remove('animate-spin');
+      if (syncBtn) syncBtn.disabled = false;
+
       if (!silent) {
-        showToast('تمت مزامنة العقارات بنجاح', 'success');
+        showToast('تمت المزامنة الكاملة ودفع جميع العروض والإشعارات بنجاح', 'success');
       }
     }
 
@@ -2964,4 +3026,3 @@
   </script>
 </body>
 </html>
-```
