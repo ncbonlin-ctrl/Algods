@@ -1419,12 +1419,31 @@
 
     function updateLastSyncIndicator() {
       const textEl = document.getElementById('last-sync-text');
-      if (textEl) {
-        textEl.textContent = 'متزامن';
-      }
       const fbText = document.getElementById('firebase-status-text');
+      let gh = {};
+      let fb = {};
+      try {
+        gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
+        fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+      } catch (e) {}
+
+      const hasRealFirestore = Boolean((fb.projectId || '').trim() && (fb.apiKey || '').trim());
+      const hasRealGitHub = Boolean((gh.owner || '').trim() && (gh.repo || '').trim() && (gh.token || '').trim());
+
+      if (textEl) {
+        if (hasRealFirestore && hasRealGitHub) {
+          textEl.textContent = 'متزامن (Firestore + GitHub)';
+        } else if (hasRealFirestore) {
+          textEl.textContent = 'متزامن (Firestore + سحابي)';
+        } else if (hasRealGitHub) {
+          textEl.textContent = 'متزامن (GitHub + سحابي)';
+        } else {
+          textEl.textContent = 'متزامن سحابياً (أضف مفاتيح Firebase/GitHub للربط المباشر)';
+        }
+      }
+
       if (fbText) {
-        fbText.textContent = 'متصل بـ Firebase';
+        fbText.textContent = hasRealFirestore ? 'متصل بـ Firestore' : 'إعداد Firebase / Firestore';
       }
     }
 
@@ -1462,8 +1481,9 @@
       updateLastSyncIndicator();
       pushLatestToSharedCloudLive(ver);
       pushLatestToFirestoreLive(ver);
+      pushLatestToGitHubLive(ver);
       if (!silent) {
-        showToast('تم حفظ ومزامنة التحديثات على جميع المتصفحات', 'success');
+        showToast('تم دفع ومزامنة التحديثات على القنوات المربوطة والمتصفحات', 'success');
       }
     }
 
@@ -1505,7 +1525,7 @@
           deletedPropertyIds: [...deletedPropertyIds]
         };
         const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fb.projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(fb.apiKey)}`;
-        await fetch(docUrl, {
+        const res = await fetch(docUrl, {
           method: 'PATCH',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
@@ -1516,346 +1536,70 @@
               updatedAt: { stringValue: payloadObj.updatedAt }
             }
           })
-        }).catch(() => {});
-      } catch (e) {}
-    }
-
-    async function syncAllPropertiesNow() {
-      const icon = document.getElementById('firebase-sync-icon');
-      if (icon) icon.classList.add('animate-spin');
-      try {
-        triggerInstantFullSync(false);
-        await pullLatestFromSharedCloudLive();
-        await pullLatestFromFirestoreLive();
-        await pullLatestFromGitHubLive();
-      } finally {
-        if (icon) icon.classList.remove('animate-spin');
-      }
-    }
-
-    function openFirebaseConfigModal() {
-      const modal = document.getElementById('firebase-config-modal');
-      if (!modal) return;
-      try {
-        const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
-        document.getElementById('fb-project-id').value = fb.projectId || '';
-        document.getElementById('fb-api-key').value = fb.apiKey || '';
-        document.getElementById('fb-collection').value = fb.collection || 'properties';
-      } catch (e) {}
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeFirebaseConfigModal() {
-      const modal = document.getElementById('firebase-config-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    function saveFirebaseConfig(e) {
-      e.preventDefault();
-      const fb = {
-        projectId: (document.getElementById('fb-project-id')?.value || '').trim(),
-        apiKey: (document.getElementById('fb-api-key')?.value || '').trim(),
-        collection: (document.getElementById('fb-collection')?.value || 'properties').trim() || 'properties'
-      };
-      try {
-        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fb));
-      } catch (err) {}
-      closeFirebaseConfigModal();
-      triggerInstantFullSync(false);
-    }
-
-    function closeGitHubBridgeModal() {
-      const modal = document.getElementById('github-bridge-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    function saveGitHubBridgeConfig(e) {
-      e.preventDefault();
-      const gh = {
-        owner: (document.getElementById('gh-owner')?.value || '').trim(),
-        repo: (document.getElementById('gh-repo')?.value || '').trim(),
-        token: (document.getElementById('gh-token')?.value || '').trim()
-      };
-      try {
-        localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(gh));
-      } catch (err) {}
-      closeGitHubBridgeModal();
-      triggerInstantFullSync(false);
-    }
-
-    function openImageCloudModal() {
-      const modal = document.getElementById('image-cloud-modal');
-      if (!modal) return;
-      try {
-        const cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}');
-        document.getElementById('cld-cloud-name').value = cld.cloudName || '';
-        document.getElementById('cld-upload-preset').value = cld.uploadPreset || '';
-        document.getElementById('imgbb-api-key').value = cld.imgbbKey || '';
-      } catch (e) {}
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeImageCloudModal() {
-      const modal = document.getElementById('image-cloud-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    function saveImageCloudConfig(e) {
-      e.preventDefault();
-      const cld = {
-        cloudName: (document.getElementById('cld-cloud-name')?.value || '').trim(),
-        uploadPreset: (document.getElementById('cld-upload-preset')?.value || '').trim(),
-        imgbbKey: (document.getElementById('imgbb-api-key')?.value || '').trim()
-      };
-      try {
-        localStorage.setItem(CLD_CLOUD_KEY, JSON.stringify(cld));
-      } catch (err) {}
-      closeImageCloudModal();
-      showToast('تم حفظ إعدادات سحابة الصور', 'success');
-    }
-
-    function renderBackupRecoveryUi() {
-      const badge = document.getElementById('latest-backup-badge');
-      const summary = document.getElementById('latest-backup-summary');
-      const countEl = document.getElementById('backup-history-count');
-      const listEl = document.getElementById('backup-history-list');
-      let snapshots = [];
-      try {
-        snapshots = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || '[]');
-      } catch (e) {
-        snapshots = [];
-      }
-      if (!Array.isArray(snapshots)) snapshots = [];
-
-      if (countEl) countEl.textContent = `${snapshots.length} نسخة`;
-      if (snapshots.length > 0) {
-        const latest = snapshots[0];
-        if (badge) badge.textContent = `أحدث نسخة: ${latest.savedAt || 'متوفرة'}`;
-        if (summary) summary.textContent = `تحتوي أحدث نسخة على ${latest.count ?? 0} عقار محفوظ ويمكن استعادتها فوراً.`;
-      } else {
-        if (badge) badge.textContent = 'أحدث نسخة: لا يوجد بعد';
-        if (summary) summary.textContent = 'احفظ نسخة احتياطية الآن لحماية بيانات العقارات واستعادتها عند الحاجة.';
-      }
-
-      if (listEl) {
-        if (!snapshots.length) {
-          listEl.innerHTML = '<p class="text-xs text-gray-400 font-bold text-center py-2">لا توجد نسخ محفوظة بعد.</p>';
-        } else {
-          listEl.innerHTML = snapshots.map(snap => `
-            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs">
-              <div class="min-w-0">
-                <p class="font-black text-emeraldLuxury-950 truncate">${escapeHtml(snap.label || 'نسخة')}</p>
-                <p class="text-[11px] text-gray-500 font-bold" dir="ltr">${escapeHtml(snap.savedAt || '')} • ${snap.count ?? 0} عقار</p>
-              </div>
-              <button type="button" onclick="restoreBackupById('${escapeHtml(snap.id)}')" class="px-3 py-1.5 rounded-lg bg-emeraldLuxury-900 text-goldLuxury-300 font-black text-[11px] shrink-0 cursor-pointer">
-                استعادة
-              </button>
-            </div>
-          `).join('');
+        });
+        if (!res.ok && !window.__althabiFirestoreWarned) {
+          window.__althabiFirestoreWarned = true;
+          showToast('تحقق من Project ID و API Key وقواعد Firestore للكتابة', 'error');
         }
+      } catch (e) {}
+    }
+
+    function encodeBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
       }
+      return btoa(bin);
     }
 
-    function openBackupRecoveryModal() {
-      const modal = document.getElementById('backup-recovery-modal');
-      if (!modal) return;
-      renderBackupRecoveryUi();
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeBackupRecoveryModal() {
-      const modal = document.getElementById('backup-recovery-modal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    function downloadFullHtmlPlatform() {
+    async function pushLatestToGitHubLive(ver = getCurrentSyncVersion()) {
       try {
-        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'maktab-altabi-platform.html';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast('تم تحميل نسخة المنصة الكاملة', 'success');
-      } catch (e) {
-        showToast('تعذر تحميل نسخة المنصة', 'error');
-      }
-    }
-
-    function copyFullPlatformSourceCode() {
-      try {
-        const code = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-        const ta = document.createElement('textarea');
-        ta.value = code;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        showToast('تم نسخ كود المنصة بالكامل', 'success');
-      } catch (e) {
-        showToast('تعذر نسخ الكود', 'error');
-      }
-    }
-
-    function exportBackupJson() {
-      try {
-        const data = {
-          exportedAt: new Date().toISOString(),
-          syncVersion: getCurrentSyncVersion(),
-          deletedPropertyIds,
-          properties
+        const gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
+        if (!gh.owner || !gh.repo || !gh.token) return;
+        const cleanList = (Array.isArray(properties) ? properties : []).filter(
+          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        );
+        const payloadObj = {
+          syncVersion: ver,
+          updatedAt: new Date().toISOString(),
+          properties: cleanList,
+          deletedPropertyIds: [...deletedPropertyIds]
         };
-        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `althabi-backup-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast('تم تصدير النسخة الاحتياطية JSON', 'success');
-      } catch (e) {
-        showToast('تعذر تصدير النسخة الاحتياطية', 'error');
-      }
-    }
-
-    function importBackupJson(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const parsed = JSON.parse(String(e.target.result || '{}'));
-          if (Array.isArray(parsed.deletedPropertyIds)) {
-            deletedPropertyIds = Array.from(new Set([...deletedPropertyIds, ...parsed.deletedPropertyIds]));
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/properties-sync.json`;
+        let existingSha = '';
+        const getRes = await fetch(`${apiUrl}?ref=main&_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: {
+            Authorization: `Bearer ${gh.token}`,
+            Accept: 'application/vnd.github+json'
           }
-          if (Array.isArray(parsed.properties)) {
-            properties = parsed.properties.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-            triggerInstantFullSync(true);
-            renderProperties();
-            renderBackupRecoveryUi();
-            showToast('تم استيراد النسخة الاحتياطية ومزامنتها', 'success');
-          } else {
-            showToast('ملف النسخة الاحتياطية غير صالح', 'error');
-          }
-        } catch (err) {
-          showToast('تعذر قراءة ملف JSON', 'error');
+        });
+        if (getRes.ok) {
+          const getJson = await getRes.json();
+          existingSha = getJson?.sha || '';
         }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
 
-    function createManualBackupSnapshot(label = 'نسخة تلقائية', silent = true) {
-      try {
-        const snapshots = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || '[]');
-        const now = new Date();
-        const snap = {
-          id: `snap-${Date.now()}`,
-          label,
-          savedAt: now.toLocaleString('ar-LY'),
-          count: properties.length,
-          deletedPropertyIds: [...deletedPropertyIds],
-          data: JSON.parse(JSON.stringify(properties))
+        const putBody = {
+          message: `Sync properties v${ver} from Al-Thabi Dashboard`,
+          content: encodeBase64Utf8(JSON.stringify(payloadObj, null, 2)),
+          branch: 'main'
         };
-        const updated = [snap, ...(Array.isArray(snapshots) ? snapshots : [])].slice(0, 12);
-        localStorage.setItem(BACKUP_HISTORY_KEY, JSON.stringify(updated));
-        renderBackupRecoveryUi();
-        if (!silent) {
-          showToast('تم حفظ النسخة الاحتياطية بنجاح', 'success');
-        }
-      } catch (e) {
-        if (!silent) {
-          showToast('تعذر حفظ النسخة الاحتياطية', 'error');
-        }
-      }
-    }
+        if (existingSha) putBody.sha = existingSha;
 
-    function restoreLatestBackupSnapshot() {
-      try {
-        const snapshots = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || '[]');
-        if (!Array.isArray(snapshots) || snapshots.length === 0) {
-          showToast('لا توجد نسخة احتياطية متوفرة للاستعادة', 'error');
-          return;
-        }
-        const latest = snapshots[0];
-        deletedPropertyIds = Array.isArray(latest.deletedPropertyIds) ? latest.deletedPropertyIds : [];
-        properties = Array.isArray(latest.data)
-          ? latest.data.filter(p => p && p.id && !deletedPropertyIds.includes(p.id))
-          : [];
-        triggerInstantFullSync(true);
-        renderProperties();
-        renderBackupRecoveryUi();
-        showToast('تمت استعادة أحدث نسخة احتياطية ومزامنتها', 'success');
-      } catch (e) {
-        showToast('تعذر استعادة النسخة الاحتياطية', 'error');
-      }
-    }
-
-    function restoreBackupById(snapId) {
-      try {
-        const snapshots = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || '[]');
-        const target = snapshots.find(s => s.id === snapId);
-        if (!target) return;
-        deletedPropertyIds = Array.isArray(target.deletedPropertyIds) ? target.deletedPropertyIds : [];
-        properties = Array.isArray(target.data)
-          ? target.data.filter(p => p && p.id && !deletedPropertyIds.includes(p.id))
-          : [];
-        triggerInstantFullSync(true);
-        renderProperties();
-        renderBackupRecoveryUi();
-        showToast('تمت استعادة النسخة المحددة', 'success');
-      } catch (e) {}
-    }
-
-    function loadPropertiesFromStorage() {
-      try {
-        const savedDeleted = JSON.parse(localStorage.getItem(DELETED_IDS_KEY) || '[]');
-        deletedPropertyIds = Array.isArray(savedDeleted) ? savedDeleted : [];
-      } catch (e) {
-        deletedPropertyIds = [];
-      }
-
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            properties = parsed.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-            return;
-          }
-        }
-      } catch (e) {}
-
-      properties = INITIAL_PROPERTIES.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-      savePropertiesToStorage(getCurrentSyncVersion() || 1);
-    }
-
-    function checkSavedAdminSession() {
-      try {
-        const saved = localStorage.getItem(ADMIN_AUTH_KEY);
-        if (saved === 'authenticated') {
-          setAdminLoggedInState(true, 'ncbonlin@gmail.com');
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          cache: 'no-store',
+          headers: {
+            Authorization: `Bearer ${gh.token}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(putBody)
+        });
+        if (!putRes.ok && !window.__althabiGitHubWarned) {
+          window.__althabiGitHubWarned = true;
+          showToast('تعذر الدفع إلى GitHub — تحقق من صلاحية Token واسم المستودع', 'error');
         }
       } catch (e) {}
     }
@@ -2825,18 +2569,297 @@
       } catch (e) {}
     }
 
-    async function pullLatestFromGitHubLive() {
+    // تحميل العقارات والمحذوفات من التخزين المحلي أو تهيئة القيم الافتراضية
+    function loadPropertiesFromStorage() {
       try {
-        const gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
-        if (!gh.owner || !gh.repo) return;
-        const url = `https://raw.githubusercontent.com/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/main/properties-sync.json?_t=${Date.now()}`;
-        const res = await fetch(url, { cache: 'no-store' });
-        if (!res.ok) return;
-        const parsed = await res.json();
-        if (parsed && Array.isArray(parsed.properties)) {
-          applyIncomingRemoteState(parsed.properties, parsed.deletedPropertyIds, parsed.syncVersion);
+        const rawDeleted = localStorage.getItem(DELETED_IDS_KEY);
+        deletedPropertyIds = rawDeleted ? JSON.parse(rawDeleted) : [];
+        if (!Array.isArray(deletedPropertyIds)) deletedPropertyIds = [];
+      } catch (e) {
+        deletedPropertyIds = [];
+      }
+
+      try {
+        const rawProps = localStorage.getItem(STORAGE_KEY);
+        if (rawProps) {
+          const parsed = JSON.parse(rawProps);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            properties = parsed.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+            return;
+          }
         }
       } catch (e) {}
+
+      properties = INITIAL_PROPERTIES.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+      savePropertiesToStorage(getCurrentSyncVersion());
+    }
+
+    // التحقق من جلسة المشرف المحفوظة عند تحميل الصفحة
+    function checkSavedAdminSession() {
+      try {
+        const saved = localStorage.getItem(ADMIN_AUTH_KEY);
+        if (saved === 'authenticated') {
+          setAdminLoggedInState(true, 'ncbonlin@gmail.com');
+          return;
+        }
+      } catch (e) {}
+      setAdminLoggedInState(false);
+    }
+
+    // مزامنة يدوية فورية لجميع العقارات
+    function syncAllPropertiesNow() {
+      triggerInstantFullSync(false);
+      pullLatestFromSharedCloudLive();
+      pullLatestFromFirestoreLive();
+      pullLatestFromGitHubLive();
+      renderProperties();
+    }
+
+    // دوال نوافذ الإعدادات والنسخ الاحتياطي لضمان عمل جميع أزرار لوحة الإدارة
+    function openFirebaseConfigModal() {
+      let fb = {};
+      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
+      const pidEl = document.getElementById('fb-project-id');
+      const keyEl = document.getElementById('fb-api-key');
+      const colEl = document.getElementById('fb-collection');
+      if (pidEl) pidEl.value = fb.projectId || '';
+      if (keyEl) keyEl.value = fb.apiKey || '';
+      if (colEl) colEl.value = fb.collection || 'properties';
+      const modal = document.getElementById('firebase-config-modal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeFirebaseConfigModal() {
+      const modal = document.getElementById('firebase-config-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function saveFirebaseConfig(e) {
+      e.preventDefault();
+      const cfg = {
+        projectId: (document.getElementById('fb-project-id')?.value || '').trim(),
+        apiKey: (document.getElementById('fb-api-key')?.value || '').trim(),
+        collection: (document.getElementById('fb-collection')?.value || 'properties').trim() || 'properties'
+      };
+      try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg)); } catch (err) {}
+      window.__althabiFirestoreWarned = false;
+      closeFirebaseConfigModal();
+      updateLastSyncIndicator();
+      triggerInstantFullSync(false);
+    }
+
+    function openGitHubBridgeModal() {
+      let gh = {};
+      try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
+      const oEl = document.getElementById('gh-owner');
+      const rEl = document.getElementById('gh-repo');
+      const tEl = document.getElementById('gh-token');
+      if (oEl) oEl.value = gh.owner || '';
+      if (rEl) rEl.value = gh.repo || '';
+      if (tEl) tEl.value = gh.token || '';
+      const modal = document.getElementById('github-bridge-modal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeGitHubBridgeModal() {
+      const modal = document.getElementById('github-bridge-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function saveGitHubBridgeConfig(e) {
+      e.preventDefault();
+      const cfg = {
+        owner: (document.getElementById('gh-owner')?.value || '').trim(),
+        repo: (document.getElementById('gh-repo')?.value || '').trim(),
+        token: (document.getElementById('gh-token')?.value || '').trim()
+      };
+      try { localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(cfg)); } catch (err) {}
+      window.__althabiGitHubWarned = false;
+      closeGitHubBridgeModal();
+      updateLastSyncIndicator();
+      triggerInstantFullSync(false);
+    }
+
+    function openImageCloudModal() {
+      let cld = {};
+      try { cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}'); } catch (e) {}
+      const cnEl = document.getElementById('cld-cloud-name');
+      const upEl = document.getElementById('cld-upload-preset');
+      const ibEl = document.getElementById('imgbb-api-key');
+      if (cnEl) cnEl.value = cld.cloudName || '';
+      if (upEl) upEl.value = cld.uploadPreset || '';
+      if (ibEl) ibEl.value = cld.imgbbKey || '';
+      const modal = document.getElementById('image-cloud-modal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeImageCloudModal() {
+      const modal = document.getElementById('image-cloud-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function saveImageCloudConfig(e) {
+      e.preventDefault();
+      const cfg = {
+        cloudName: (document.getElementById('cld-cloud-name')?.value || '').trim(),
+        uploadPreset: (document.getElementById('cld-upload-preset')?.value || '').trim(),
+        imgbbKey: (document.getElementById('imgbb-api-key')?.value || '').trim()
+      };
+      try { localStorage.setItem(CLD_CLOUD_KEY, JSON.stringify(cfg)); } catch (err) {}
+      closeImageCloudModal();
+      showToast('تم حفظ إعدادات سحابة الصور', 'success');
+    }
+
+    function renderBackupSnapshotsUi() {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || '[]'); } catch (e) {}
+      if (!Array.isArray(list)) list = [];
+      const countEl = document.getElementById('backup-history-count');
+      const badgeEl = document.getElementById('latest-backup-badge');
+      const listEl = document.getElementById('backup-history-list');
+      if (countEl) countEl.textContent = `${list.length} نسخة`;
+      if (badgeEl) {
+        badgeEl.textContent = list.length > 0 ? `أحدث نسخة: ${list[0].label}` : 'أحدث نسخة: —';
+      }
+      if (listEl) {
+        listEl.innerHTML = list.length
+          ? list.map((snap, i) => `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs">
+                <div class="min-w-0">
+                  <p class="font-black text-emeraldLuxury-950 truncate">${escapeHtml(snap.label || 'نسخة')}</p>
+                  <p class="text-[11px] text-gray-500 font-bold">${escapeHtml(String(snap.count || 0))} عقار</p>
+                </div>
+                <button type="button" onclick="restoreBackupByIndex(${i})" class="px-3 py-1.5 rounded-lg bg-emeraldLuxury-900 text-goldLuxury-300 font-black text-[11px] cursor-pointer shrink-0">استعادة</button>
+              </div>
+            `).join('')
+          : '<p class="text-xs text-gray-400 font-bold text-center py-2">لا توجد نسخ محفوظة بعد</p>';
+      }
+    }
+
+    function openBackupRecoveryModal() {
+      renderBackupSnapshotsUi();
+      const modal = document.getElementById('backup-recovery-modal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeBackupRecoveryModal() {
+      const modal = document.getElementById('backup-recovery-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function createManualBackupSnapshot(label = 'حفظ يدوي', silent = false) {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || '[]'); } catch (e) {}
+      if (!Array.isArray(list)) list = [];
+      const nowLabel = `${label} (${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })})`;
+      list.unshift({
+        label: nowLabel,
+        createdAt: new Date().toISOString(),
+        count: properties.length,
+        properties: JSON.parse(JSON.stringify(properties)),
+        deletedPropertyIds: [...deletedPropertyIds]
+      });
+      list = list.slice(0, 10);
+      try { localStorage.setItem(BACKUP_HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
+      renderBackupSnapshotsUi();
+      if (!silent) showToast('تم حفظ النسخة الاحتياطية بنجاح', 'success');
+    }
+
+    function restoreBackupByIndex(idx) {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || '[]'); } catch (e) {}
+      const snap = Array.isArray(list) ? list[idx] : null;
+      if (!snap || !Array.isArray(snap.properties)) return;
+      deletedPropertyIds = Array.isArray(snap.deletedPropertyIds) ? [...snap.deletedPropertyIds] : [];
+      properties = snap.properties.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+      triggerInstantFullSync(true);
+      renderProperties();
+      renderBackupSnapshotsUi();
+      showToast('تمت استعادة النسخة الاحتياطية بنجاح', 'success');
+    }
+
+    function restoreLatestBackupSnapshot() {
+      restoreBackupByIndex(0);
+    }
+
+    function downloadFullHtmlPlatform() {
+      try {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'althabi-real-estate-platform.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('تم تحميل نسخة المنصة الكاملة', 'success');
+      } catch (e) {
+        showToast('تعذر تحميل الملف', 'error');
+      }
+    }
+
+    function copyFullPlatformSourceCode() {
+      try {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const ta = document.createElement('textarea');
+        ta.value = htmlContent;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        showToast('تم نسخ كود المنصة بالكامل', 'success');
+      } catch (e) {
+        showToast('تعذر نسخ الكود', 'error');
+      }
+    }
+
+    function exportBackupJson() {
+      try {
+        const payload = JSON.stringify({
+          exportedAt: new Date().toISOString(),
+          properties,
+          deletedPropertyIds
+        }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `althabi-backup-${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('تم تصدير النسخة الاحتياطية JSON', 'success');
+      } catch (e) {
+        showToast('تعذر التصدير', 'error');
+      }
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(String(e.target.result || '{}'));
+          if (!Array.isArray(parsed.properties)) {
+            showToast('ملف النسخة الاحتياطية غير صالح', 'error');
+            return;
+          }
+          deletedPropertyIds = Array.isArray(parsed.deletedPropertyIds) ? parsed.deletedPropertyIds : [];
+          properties = parsed.properties.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+          triggerInstantFullSync(true);
+          renderProperties();
+          renderBackupSnapshotsUi();
+          showToast('تم استيراد النسخة الاحتياطية ومزامنتها', 'success');
+        } catch (err) {
+          showToast('تعذر قراءة ملف JSON', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
     }
 
     function initPlatform() {
@@ -2861,4 +2884,3 @@
   </script>
 </body>
 </html>
-```
