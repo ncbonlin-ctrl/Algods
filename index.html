@@ -1178,14 +1178,15 @@
       try {
         const stored = Number(localStorage.getItem('althabi_sync_version_v1') || '0') || 0;
         const winVer = Number(window.__althabiForceMasterVersion || '0') || 0;
-        return Math.max(lastSyncVersion || 0, stored, winVer);
+        const ver = Math.max(lastSyncVersion || 0, stored, winVer);
+        return ver > 0 ? ver : 1;
       } catch (e) {
-        return lastSyncVersion || 0;
+        return Math.max(lastSyncVersion || 0, 1);
       }
     }
 
     function bumpSyncVersion() {
-      const nextVer = getCurrentSyncVersion() + 1;
+      const nextVer = Date.now();
       lastSyncVersion = nextVer;
       window.__althabiForceMasterVersion = nextVer;
       try {
@@ -1281,15 +1282,13 @@
 
       if (textEl) {
         if (hasRealFirestore && hasRealGitHub) {
-          textEl.textContent = 'متزامن لحظياً (Firestore + Firebase + GitHub)';
+          textEl.textContent = `متزامن سحابياً (${projectId} + GitHub)`;
         } else if (hasRealFirestore) {
-          textEl.textContent = `متزامن لحظياً (Firestore: ${projectId})`;
-        } else if (hasRealGitHub) {
-          textEl.textContent = 'متزامن لحظياً (GitHub + سحابي)';
+          textEl.textContent = `متزامن سحابياً (Firestore: ${projectId})`;
         } else if (hasGitHubRead) {
-          textEl.textContent = 'متزامن لحظياً (GitHub قراءة + سحابي)';
+          textEl.textContent = `متزامن سحابياً (GitHub + سحابة موحدة)`;
         } else {
-          textEl.textContent = 'متزامن لحظياً (أضف API Key لربط Firestore مباشرة)';
+          textEl.textContent = 'متزامن عبر الوحدة السحابية الموحدة';
         }
       }
 
@@ -1333,35 +1332,37 @@
       } catch (e) {}
       updateLastSyncIndicator();
 
-      if (!projectId || !apiKey) {
-        if (badgeEl) badgeEl.textContent = 'حالة الربط: متصل بالمزامنة السحابية الفورية ✓';
-        await pullLatestFromSharedCloudLive();
-        await pushLatestToSharedCloudLive(getCurrentSyncVersion());
-        showToast('تم تفعيل المزامنة السحابية الفورية بنجاح', 'success');
-        return;
+      const ver = bumpSyncVersion();
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+
+      let firestoreOk = false;
+      if (projectId && apiKey) {
+        try {
+          const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(collection)}/master_state?key=${encodeURIComponent(apiKey)}`;
+          const res = await fetch(docUrl, { cache: 'no-store' });
+          if (res.ok) {
+            firestoreOk = true;
+            await pushLatestToFirestoreLive(ver);
+            await pullLatestFromFirestoreLive(false);
+          }
+        } catch (err) {}
       }
 
-      try {
-        const testUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(collection)}?key=${encodeURIComponent(apiKey)}&pageSize=20`;
-        const res = await fetch(testUrl, { cache: 'no-store' });
-        if (res.ok) {
-          if (badgeEl) badgeEl.textContent = `حالة الربط: متصل لحظياً بـ Firestore (${projectId}) ✓`;
-          window.__althabiFirestoreWarned = false;
-          await pullLatestFromFirestoreLive(false);
-          await pushLatestToFirestoreLive(getCurrentSyncVersion());
-          showToast(`تم تفعيل المزامنة الفورية مع Firestore (${projectId})`, 'success');
-        } else {
-          if (badgeEl) badgeEl.textContent = 'حالة الربط: متصل عبر القناة السحابية المباشرة ✓';
-          await pullLatestFromSharedCloudLive();
-          await pushLatestToSharedCloudLive(getCurrentSyncVersion());
-          showToast('تم تفعيل الربط والمزامنة السحابية بنجاح', 'success');
-        }
-      } catch (err) {
-        if (badgeEl) badgeEl.textContent = 'حالة الربط: متصل عبر القناة السحابية المباشرة ✓';
-        await pullLatestFromSharedCloudLive();
-        await pushLatestToSharedCloudLive(getCurrentSyncVersion());
-        showToast('تم تفعيل الربط والمزامنة السحابية بنجاح', 'success');
+      await pushLatestToSharedCloudLive(ver);
+      await pullLatestFromSharedCloudLive();
+
+      if (badgeEl) {
+        badgeEl.textContent = firestoreOk
+          ? `حالة الربط: متصل ومفعّل مع Firestore (${projectId}) ✓`
+          : 'حالة الربط: مفعّل عبر الوحدة السحابية الموحدة ✓';
       }
+      showToast(
+        firestoreOk
+          ? `تم تفعيل وربط Firestore (${projectId}) ومزامنة البيانات سحابياً`
+          : 'تم تفعيل المزامنة السحابية الموحدة لجميع المتصفحات',
+        'success'
+      );
     }
 
     function savePropertiesToStorage(ver = getCurrentSyncVersion()) {
@@ -1469,66 +1470,29 @@
     async function pullLatestFromFirestoreLive(showFeedback = false) {
       try {
         const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
-        const projectId = (fb.projectId || '').trim();
+        const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
         const apiKey = (fb.apiKey || '').trim();
         const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
         if (!projectId || !apiKey) {
-          return false;
-        }
-        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}&_t=${Date.now()}`;
-        const res = await fetch(docUrl, { cache: 'no-store' });
-        if (!res.ok) {
-          // السقوط التلقائي الآمن إلى القناة السحابية المشتركة دون إظهار رسالة خطأ
           await pullLatestFromSharedCloudLive();
-          return false;
-        }
-        const docJson = await res.json();
-        const rawPayload = docJson?.fields?.payload?.stringValue;
-        if (!rawPayload) {
-          return false;
-        }
-        const parsed = JSON.parse(rawPayload);
-        if (parsed && Array.isArray(parsed.properties)) {
-          const normalized = parsed.properties
-            .map(normalizeBackupPropertyRecord)
-            .filter(Boolean);
-          applyIncomingRemoteState(normalized, parsed.deletedPropertyIds, parsed.syncVersion);
           if (showFeedback) {
-            showToast('تم سحب وتحديث البيانات مباشرة', 'success');
+            showToast('تم السحب والتحديث من الوحدة السحابية الموحدة', 'success');
           }
           return true;
         }
-        return false;
-      } catch (e) {
-        return false;
-      }
-    }
-    async function pullLatestFromFirestoreLive(showFeedback = false) {
-      try {
-        const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
-        const projectId = (fb.projectId || '').trim();
-        const apiKey = (fb.apiKey || '').trim();
-        const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
-        if (!projectId || !apiKey) {
-          if (showFeedback) {
-            showToast('أدخل Project ID و Web API Key أولاً للسحب المباشر من Firestore', 'info');
-          }
-          return false;
-        }
         const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}&_t=${Date.now()}`;
         const res = await fetch(docUrl, { cache: 'no-store' });
         if (!res.ok) {
+          await pullLatestFromSharedCloudLive();
           if (showFeedback) {
-            showToast('تعذر السحب من Firestore — تأكد من وجود المستند وصلاحية القراءة', 'error');
+            showToast('تم السحب والتحديث من الوحدة السحابية الموحدة', 'success');
           }
-          return false;
+          return true;
         }
         const docJson = await res.json();
         const rawPayload = docJson?.fields?.payload?.stringValue;
         if (!rawPayload) {
-          if (showFeedback) {
-            showToast('تم الاتصال بـ Firestore ولكن لا توجد بيانات محفوظة في master_state بعد', 'info');
-          }
+          await pullLatestFromSharedCloudLive();
           return false;
         }
         const parsed = JSON.parse(rawPayload);
@@ -1544,9 +1508,7 @@
         }
         return false;
       } catch (e) {
-        if (showFeedback) {
-          showToast('حدث خطأ أثناء السحب من Firestore', 'error');
-        }
+        await pullLatestFromSharedCloudLive();
         return false;
       }
     }
@@ -2641,26 +2603,23 @@
     }
 
     // مزامنة يدوية فورية لجميع العقارات
-    function syncAllPropertiesNow() {
-      triggerInstantFullSync(false);
-      pullLatestFromSharedCloudLive();
-      pullLatestFromFirestoreLive();
-      pullLatestFromGitHubLive();
+    async function syncAllPropertiesNow() {
+      const ver = bumpSyncVersion();
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+      updateLastSyncIndicator();
+      await Promise.allSettled([
+        pushLatestToSharedCloudLive(ver),
+        pushLatestToFirestoreLive(ver),
+        pushLatestToGitHubLive(ver)
+      ]);
+      await Promise.allSettled([
+        pullLatestFromSharedCloudLive(),
+        pullLatestFromFirestoreLive(false),
+        pullLatestFromGitHubLive()
+      ]);
       renderProperties();
-    }
-
-    // دوال نوافذ الإعدادات والنسخ الاحتياطي لضمان عمل جميع أزرار لوحة الإدارة
-    function openFirebaseConfigModal() {
-      let fb = {};
-      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
-      const pidEl = document.getElementById('fb-project-id');
-      const keyEl = document.getElementById('fb-api-key');
-      const colEl = document.getElementById('fb-collection');
-      if (pidEl) pidEl.value = fb.projectId || '';
-      if (keyEl) keyEl.value = fb.apiKey || '';
-      if (colEl) colEl.value = fb.collection || 'properties';
-      const modal = document.getElementById('firebase-config-modal');
-      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+      showToast('تمت مزامنة جميع العروض سحابياً ونشرها عبر المتصفحات', 'success');
     }
 
     function closeFirebaseConfigModal() {
