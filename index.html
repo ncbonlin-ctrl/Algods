@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -155,6 +155,80 @@
 
     .btn-shine:hover::after {
       left: 140%;
+    }
+
+    @keyframes goldSweepGlow {
+      0% {
+        transform: translateX(120%);
+        opacity: 0.35;
+      }
+      50% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateX(-120%);
+        opacity: 0.35;
+      }
+    }
+
+    .gold-sweep-bar {
+      animation: goldSweepGlow 2.4s ease-in-out infinite;
+    }
+
+    @keyframes amberOrangeBoxGlow {
+      0%, 100% {
+        box-shadow: 0 0 10px rgba(245, 158, 11, 0.55), 0 0 20px rgba(249, 115, 22, 0.32), inset 0 0 8px rgba(250, 204, 21, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 18px rgba(250, 204, 21, 0.88), 0 0 32px rgba(249, 115, 22, 0.62), inset 0 0 14px rgba(249, 115, 22, 0.5);
+      }
+    }
+
+    @keyframes frameWaveShift {
+      0% {
+        background-position: 0% 50%;
+        border-radius: 16px 20px 15px 19px;
+      }
+      50% {
+        background-position: 100% 50%;
+        border-radius: 20px 15px 19px 16px;
+      }
+      100% {
+        background-position: 0% 50%;
+        border-radius: 16px 20px 15px 19px;
+      }
+    }
+
+    .amber-orange-glow-frame {
+      padding: 2px;
+      background: linear-gradient(120deg, #facc15, #f97316, #fde047, #ea580c, #facc15);
+      background-size: 260% 260%;
+      animation: amberOrangeBoxGlow 2.4s ease-in-out infinite, frameWaveShift 3.2s ease-in-out infinite;
+    }
+
+    .amber-orange-inner-box {
+      background: linear-gradient(90deg, rgba(254, 249, 195, 0.98) 0%, rgba(255, 237, 213, 0.98) 50%, rgba(254, 249, 195, 0.98) 100%);
+      border-radius: inherit;
+    }
+
+    .investor-edge-banner-frame {
+      padding: 2px;
+      background: linear-gradient(120deg, #facc15, #f97316, #fde047, #ea580c, #facc15);
+      background-size: 260% 260%;
+      animation: amberOrangeBoxGlow 2.2s ease-in-out infinite, frameWaveShift 3s ease-in-out infinite;
+    }
+
+    .investor-edge-banner-inner {
+      background: linear-gradient(90deg, rgba(254, 240, 138, 0.99) 0%, rgba(253, 186, 116, 0.99) 50%, rgba(254, 240, 138, 0.99) 100%);
+    }
+
+    .amber-orange-glow-box {
+      background: linear-gradient(90deg, rgba(254, 240, 138, 0.96) 0%, rgba(253, 186, 116, 0.96) 50%, rgba(254, 240, 138, 0.96) 100%);
+      animation: amberOrangeBoxGlow 2.4s ease-in-out infinite;
+    }
+
+    .gold-glow-line {
+      box-shadow: 0 0 10px rgba(239, 208, 133, 0.9), 0 0 20px rgba(221, 176, 77, 0.55);
     }
 
     ::-webkit-scrollbar {
@@ -425,7 +499,7 @@
         </div>
 
         <div class="flex items-center justify-center gap-2.5">
-          <button id="sort-newest-btn" type="button" onclick="setSortMode('newest')" class="sort-btn w-36 h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer text-emeraldLuxury-950 hover:bg-goldLuxury-100 border shadow-sm whitespace-nowrap ring-2 ring-goldLuxury-500 bg-goldLuxury-500 border-goldLuxury-600">
+          <button id="sort-newest-btn" type="button" onclick="setSortMode('newest')" class="sort-btn w-36 h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer text-emeraldLuxury-950 hover:bg-goldLuxury-400 border shadow-sm whitespace-nowrap ring-2 ring-goldLuxury-500 bg-goldLuxury-500 border-goldLuxury-600">
             <span>الأحدث ظهوراً</span>
           </button>
           <button id="sort-price-asc-btn" type="button" onclick="setSortMode('price-asc')" class="sort-btn w-36 h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer bg-sandWarm-100 text-emeraldLuxury-950 hover:bg-goldLuxury-100 border border-goldLuxury-400/60 shadow-sm whitespace-nowrap">
@@ -819,6 +893,7 @@
         description: 'شقة للبيع في وجع دوجو بحالة ممتازة، منطقة عين زارا، السعر 500 ألف دينار، اسم صاحب العقار فتحي ورقم هاتفه 09356666.',
         images: [],
         closedStatus: '',
+        investorDeal: true,
         isVoicePublished: true,
         pinnedUntilDeleted: true,
         createdAt: '2026-11-29T10:15:00',
@@ -840,6 +915,7 @@
         description: 'شقة في الفرناج للبيع بحالة ممتازة جداً، السعر 264,550 د.ل، اسم صاحب الشقة خالد ورقم هاتفه 0918765219.',
         images: [],
         closedStatus: '',
+        investorDeal: true,
         isVoicePublished: true,
         pinnedUntilDeleted: true,
         createdAt: '2026-11-29T03:33:00',
@@ -1103,6 +1179,7 @@
         description: 'شقة للإيجار بطريق المشتل بمساحة 205 متر مربع بتصميم عصري حديث وتهوية ممتازة.',
         images: [],
         closedStatus: 'تم الإيجار',
+        investorDeal: false,
         isVoicePublished: false,
         pinnedUntilDeleted: false,
         createdAt: '2026-11-20T16:45:00',
@@ -1215,7 +1292,8 @@
       if (searchEl) searchEl.value = '';
       if (catEl) catEl.value = 'all';
       document.querySelectorAll('.filter-btn').forEach(btn => {
-        btn.classList.remove('ring-2', 'ring-goldLuxury-500', 'bg-goldLuxury-400');
+        btn.classList.remove('ring-2', 'ring-goldLuxury-500', 'bg-goldLuxury-500', 'border-goldLuxury-600', 'hover:bg-goldLuxury-400');
+        btn.classList.add('bg-sandWarm-100', 'border-goldLuxury-400/60', 'hover:bg-goldLuxury-100');
       });
       setSortMode('newest');
     }
@@ -1333,7 +1411,12 @@
         const isActive = btn.dataset.filter === activeDealFilter;
         btn.classList.toggle('ring-2', isActive);
         btn.classList.toggle('ring-goldLuxury-500', isActive);
-        btn.classList.toggle('bg-goldLuxury-400', isActive);
+        btn.classList.toggle('bg-goldLuxury-500', isActive);
+        btn.classList.toggle('border-goldLuxury-600', isActive);
+        btn.classList.toggle('hover:bg-goldLuxury-400', isActive);
+        btn.classList.toggle('bg-sandWarm-100', !isActive);
+        btn.classList.toggle('border-goldLuxury-400/60', !isActive);
+        btn.classList.toggle('hover:bg-goldLuxury-100', !isActive);
       });
       renderProperties();
     }
@@ -1341,13 +1424,13 @@
     function setSortMode(mode) {
       sortMode = mode;
       document.querySelectorAll('.sort-btn').forEach(btn => {
-        btn.classList.remove('ring-2', 'ring-goldLuxury-500', 'bg-goldLuxury-500', 'border-goldLuxury-600');
-        btn.classList.add('bg-sandWarm-100', 'border-goldLuxury-400/60');
+        btn.classList.remove('ring-2', 'ring-goldLuxury-500', 'bg-goldLuxury-500', 'border-goldLuxury-600', 'hover:bg-goldLuxury-400');
+        btn.classList.add('bg-sandWarm-100', 'border-goldLuxury-400/60', 'hover:bg-goldLuxury-100');
       });
       const activeBtn = document.getElementById(mode === 'price-asc' ? 'sort-price-asc-btn' : 'sort-newest-btn');
       if (activeBtn) {
-        activeBtn.classList.remove('bg-sandWarm-100', 'border-goldLuxury-400/60');
-        activeBtn.classList.add('ring-2', 'ring-goldLuxury-500', 'bg-goldLuxury-500', 'border-goldLuxury-600');
+        activeBtn.classList.remove('bg-sandWarm-100', 'border-goldLuxury-400/60', 'hover:bg-goldLuxury-100');
+        activeBtn.classList.add('ring-2', 'ring-goldLuxury-500', 'bg-goldLuxury-500', 'border-goldLuxury-600', 'hover:bg-goldLuxury-400');
       }
       renderProperties();
     }
@@ -1404,6 +1487,24 @@
       renderProperties();
     }
 
+    // تبديل أو عرض ميزة "لقطة للمستثمرين" بسعر مخفض
+    function handleInvestorBadgeClick(id) {
+      if (!isAdminLoggedIn) return;
+      const prop = properties.find(p => p.id === id);
+      if (!prop) return;
+
+      prop.investorDeal = !prop.investorDeal;
+      savePropertiesToStorage();
+      createManualBackupSnapshot(`تحديث إشعار تجار العقارات (${prop.code})`, true);
+      renderProperties();
+      showToast(
+        prop.investorDeal
+          ? `تم إظهار إشعار العرض المخفض لتجار العقارات على (${prop.code})`
+          : `تم إخفاء إشعار العرض المخفض عن (${prop.code})`,
+        prop.investorDeal ? 'success' : 'info'
+      );
+    }
+
     // حذف عقار مع تثبيت حذفه في قائمة المعرفات المحذوفة
     function deleteProperty(id) {
       if (!isAdminLoggedIn) return;
@@ -1457,34 +1558,44 @@
       if (sortMode === 'price-asc') {
         list.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
       } else {
-        list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+        list.sort((a, b) => {
+          const aPinned = a.pinnedUntilDeleted ? 1 : 0;
+          const bPinned = b.pinnedUntilDeleted ? 1 : 0;
+          if (aPinned !== bPinned) return bPinned - aPinned;
+          return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+        });
       }
 
-      if (countEl) countEl.textContent = `عرض ${list.length} من أصل ${properties.length} عقار`;
+      if (countEl) {
+        countEl.textContent = `عرض ${list.length} من أصل ${properties.length} عقار`;
+      }
 
       if (list.length === 0) {
         grid.innerHTML = '';
         if (emptyState) emptyState.classList.remove('hidden');
         return;
       }
+
       if (emptyState) emptyState.classList.add('hidden');
 
-      grid.innerHTML = list.map(prop => {
+      grid.innerHTML = list.map((prop, cardIndex) => {
         const hasClosedStamp = !!prop.closedStatus;
-        const hideSensitiveForVisitor = !isAdminLoggedIn && hasClosedStamp;
-        const hasPhoto = !hideSensitiveForVisitor && Array.isArray(prop.images) && prop.images.length > 0;
+        const hideFullDetailsForVisitor = !isAdminLoggedIn && hasClosedStamp;
+        const hasPhoto = !hideFullDetailsForVisitor && Array.isArray(prop.images) && prop.images.length > 0;
         const closedBtnLabel = prop.closedStatus ? `✕ ${prop.closedStatus}` : (prop.deal === 'إيجار' ? 'تم الإيجار' : 'تم البيع');
 
-        const cardTitle = hideSensitiveForVisitor
+        const cardTitle = hideFullDetailsForVisitor
           ? `${prop.category} (${prop.code}) — ${prop.closedStatus}`
           : prop.title;
 
-        const cardDesc = hideSensitiveForVisitor
-          ? `العرض مغلق (${prop.closedStatus}) وتفاصيله السعرية والموقعية مقتصرة على المشرف.`
+        const cardDesc = hideFullDetailsForVisitor
+          ? `تم إغلاق كافة تفاصيل هذا العرض (${prop.closedStatus}) وتقتصر التفاصيل الكاملة على المشرف فقط.`
           : prop.description;
 
-        const cardLocation = hideSensitiveForVisitor ? 'مقتصر على المشرف' : prop.location;
+        const cardLocation = hideFullDetailsForVisitor ? 'مقتصر على المشرف فقط' : prop.location;
         const waMsg = encodeURIComponent(`مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code}): ${cardTitle}`);
+        const isInvestorOffer = !!prop.investorDeal;
+        const showFirstCardInvestorBanner = cardIndex === 0 && !hideFullDetailsForVisitor && isInvestorOffer;
 
         return `
           <article class="bg-white rounded-3xl border border-sandWarm-200 shadow-luxury hover:shadow-luxury-hover transition-all overflow-hidden flex flex-col justify-between group animate-fade-up">
@@ -1495,8 +1606,13 @@
                   <div class="absolute inset-0 ${hasPhoto ? 'bg-gradient-to-t from-emeraldLuxury-950/90 via-emeraldLuxury-950/35 to-emeraldLuxury-950/45' : 'bg-gradient-to-t from-emeraldLuxury-950/65 via-transparent to-emeraldLuxury-950/30'}"></div>
 
                   <div class="absolute top-3 right-3 flex flex-col items-start gap-1.5 z-10">
-                    <span class="px-3 py-1 rounded-xl bg-emeraldLuxury-900/90 text-goldLuxury-300 border border-goldLuxury-400/50 text-xs font-black shadow">${escapeHtml(prop.deal)}</span>
-                    <span class="px-3 py-1 rounded-xl bg-white/95 text-emeraldLuxury-950 border border-sandWarm-200 text-xs font-extrabold shadow">${escapeHtml(prop.category)}</span>
+                    ${hideFullDetailsForVisitor ? `
+                      <span class="px-3 py-1 rounded-xl bg-rose-600/95 text-white border border-rose-300/70 text-xs font-black shadow">${escapeHtml(prop.closedStatus)}</span>
+                      <span class="px-3 py-1 rounded-xl bg-white/95 text-emeraldLuxury-950 border border-sandWarm-200 text-xs font-extrabold shadow">${escapeHtml(prop.category)}</span>
+                    ` : `
+                      <span class="px-3 py-1 rounded-xl bg-emeraldLuxury-900/90 text-goldLuxury-300 border border-goldLuxury-400/50 text-xs font-black shadow">${escapeHtml(prop.deal)}</span>
+                      <span class="px-3 py-1 rounded-xl bg-white/95 text-emeraldLuxury-950 border border-sandWarm-200 text-xs font-extrabold shadow">${escapeHtml(prop.category)}</span>
+                    `}
                   </div>
 
                   <div class="absolute top-3 left-3 z-10 flex items-center gap-1.5">
@@ -1505,7 +1621,7 @@
                   </div>
 
                   ${hasClosedStamp ? `
-                    <div class="absolute inset-0 z-20 flex items-center justify-center bg-emeraldLuxury-950/55 backdrop-blur-[1px]">
+                    <div class="absolute inset-0 z-20 flex items-center justify-center bg-emeraldLuxury-950/65 backdrop-blur-[1px]">
                       <span class="px-5 py-2 rounded-2xl bg-rose-600 text-white text-base sm:text-lg font-black shadow-xl border border-rose-300/70">
                         ✕ ${escapeHtml(prop.closedStatus)}
                       </span>
@@ -1514,11 +1630,22 @@
 
                   <div class="relative z-10 flex flex-col items-center justify-center px-3">
                     <h4 class="text-lg sm:text-xl font-black text-goldLuxury-300 leading-snug drop-shadow">
-                      ${escapeHtml(hideSensitiveForVisitor ? `${prop.category} • ${prop.closedStatus}` : `${prop.category} لـ${prop.deal} في ${prop.location}`)}
+                      ${escapeHtml(hideFullDetailsForVisitor ? `${prop.category} • ${prop.closedStatus}` : `${prop.category} لـ${prop.deal} في ${prop.location}`)}
                     </h4>
                   </div>
                 </div>
               </div>
+
+              ${showFirstCardInvestorBanner ? `
+                <div class="w-full investor-edge-banner-frame relative overflow-hidden">
+                  <span class="gold-sweep-bar pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-amber-200/85 to-transparent z-20"></span>
+                  <div class="investor-edge-banner-inner relative z-10 w-full px-4 py-2 flex items-center justify-center">
+                    <p class="text-sm sm:text-base font-bold text-emeraldLuxury-950 leading-snug text-center">
+                      عرض مخفض وسعر خاص للمستثمرين
+                    </p>
+                  </div>
+                </div>
+              ` : ''}
 
               <div class="p-5 space-y-3">
                 <div class="flex items-center justify-between gap-2 text-[11px] text-gray-500 font-bold">
@@ -1529,13 +1656,21 @@
                   </div>
                 </div>
 
-                <h3 onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')" class="text-base sm:text-lg font-black text-emeraldLuxury-950 hover:text-emeraldLuxury-700 transition cursor-pointer line-clamp-2">
-                  ${escapeHtml(cardTitle)}
-                </h3>
+                ${hideFullDetailsForVisitor ? `
+                  <div class="p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200 text-center space-y-1">
+                    <p class="text-sm font-black text-rose-800">✕ ${escapeHtml(prop.closedStatus)}</p>
+                    <p class="text-xs font-bold text-gray-600">التفاصيل الكاملة مغلقة وتقتصر على المشرف فقط.</p>
+                  </div>
+                ` : `
+                  <h3 onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')" class="text-lg sm:text-xl font-black text-emeraldLuxury-950 hover:text-emeraldLuxury-700 transition cursor-pointer line-clamp-2 flex items-center gap-2">
+                    <span class="w-1.5 h-5 rounded-full bg-goldLuxury-500 shrink-0"></span>
+                    <span>${escapeHtml(cardTitle)}</span>
+                  </h3>
 
-                <p class="text-xs text-gray-600 leading-relaxed line-clamp-2">
-                  ${escapeHtml(cardDesc)}
-                </p>
+                  <p class="text-sm text-gray-600 leading-relaxed line-clamp-2 pr-3.5 border-r-2 border-sandWarm-200">
+                    ${escapeHtml(cardDesc)}
+                  </p>
+                `}
 
                 ${isAdminLoggedIn ? `
                   <div class="p-3 rounded-2xl bg-amber-50/90 border border-amber-200 text-xs font-extrabold text-amber-950 flex flex-col gap-1">
@@ -1544,34 +1679,39 @@
                   </div>
                 ` : ''}
 
-                <div class="pt-2 flex items-baseline justify-between border-t border-sandWarm-100">
-                  <span class="text-xs font-bold text-gray-500">السعر المطلوب</span>
-                  ${hideSensitiveForVisitor ? `
-                    <span class="text-xs font-black text-rose-700 bg-rose-50 px-2.5 py-1 rounded-lg border border-rose-200">مقتصر على المشرف</span>
-                  ` : `
-                    <span class="text-lg sm:text-xl font-black text-emeraldLuxury-800">
-                      ${formatPrice(prop.price)} <span class="text-xs font-extrabold text-goldLuxury-600">${escapeHtml(prop.currency || 'د.ل')}</span>
+                ${!hideFullDetailsForVisitor ? `
+                  <div class="pt-3 flex items-baseline justify-between border-t border-sandWarm-200 bg-sandWarm-50/80 -mx-5 px-5 py-3">
+                    <span class="text-sm sm:text-base font-black text-emeraldLuxury-900">السعر المطلوب</span>
+                    <span class="text-xl sm:text-2xl font-black text-emeraldLuxury-800 tracking-tight">
+                      ${formatPrice(prop.price)} <span class="text-xs sm:text-sm font-black text-goldLuxury-600">${escapeHtml(prop.currency || 'د.ل')}</span>
                     </span>
-                  `}
-                </div>
+                  </div>
+                ` : ''}
               </div>
             </div>
 
             <div class="px-5 pb-5 pt-2 flex flex-col gap-2">
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')" class="w-full h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-emeraldLuxury-800 hover:bg-emeraldLuxury-900 text-white border border-emeraldLuxury-900">
-                  عرض التفاصيل
-                </button>
-                <a href="https://wa.me/218914664430?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="w-full h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-700">
-                  واتساب
-                </a>
-              </div>
+              ${!hideFullDetailsForVisitor ? `
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')" class="w-full h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-emeraldLuxury-800 hover:bg-emeraldLuxury-900 text-white border border-emeraldLuxury-900">
+                    عرض التفاصيل
+                  </button>
+                  <a href="https://wa.me/218914664430?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="w-full h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-700">
+                    واتساب
+                  </a>
+                </div>
+              ` : ''}
 
               ${isAdminLoggedIn ? `
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid grid-cols-2 gap-2">
                   <button type="button" onclick="togglePropertyClosedStamp('${escapeHtml(prop.id)}')" class="w-full h-11 inline-flex items-center justify-center gap-1.5 px-2 rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap shadow-sm ${hasClosedStamp ? 'bg-rose-600 text-white border border-rose-700' : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200'}">
                     <span>${escapeHtml(closedBtnLabel)}</span>
                   </button>
+                  <button type="button" onclick="handleInvestorBadgeClick('${escapeHtml(prop.id)}')" class="w-full h-11 inline-flex items-center justify-center gap-1.5 px-2 rounded-xl text-xs font-black transition cursor-pointer whitespace-nowrap shadow-sm ${isInvestorOffer ? 'bg-gradient-to-l from-goldLuxury-400 to-goldLuxury-300 text-emeraldLuxury-950 border border-goldLuxury-500' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300'}">
+                    <span>${isInvestorOffer ? 'إخفاء عرض التجار' : 'عرض لتجار العقارات'}</span>
+                  </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
                   <button type="button" onclick="openPropertyFormModal('${escapeHtml(prop.id)}')" class="w-full h-11 inline-flex items-center justify-center gap-1 px-2 rounded-xl text-xs font-extrabold transition cursor-pointer whitespace-nowrap shadow-sm bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">
                     تعديل
                   </button>
@@ -1590,74 +1730,86 @@
     function openPropertyDetailModal(id) {
       const prop = properties.find(p => p.id === id);
       if (!prop) return;
-      const hideSensitiveForVisitor = !isAdminLoggedIn && !!prop.closedStatus;
+      const hideFullDetailsForVisitor = !isAdminLoggedIn && !!prop.closedStatus;
       const content = document.getElementById('property-detail-content');
       const modal = document.getElementById('property-detail-modal');
       if (!content || !modal) return;
 
-      const imgs = (!hideSensitiveForVisitor && Array.isArray(prop.images)) ? prop.images : [];
+      const imgs = (!hideFullDetailsForVisitor && Array.isArray(prop.images)) ? prop.images : [];
       const waMsg = encodeURIComponent(`مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code}): ${prop.title}`);
 
       content.innerHTML = `
         <div class="luxury-pattern p-5 text-white flex items-center justify-between">
           <div>
-            <span class="text-xs font-black text-goldLuxury-300" dir="ltr">${escapeHtml(prop.code)} • ${escapeHtml(prop.deal)}</span>
-            <h3 class="text-lg sm:text-xl font-black mt-0.5">${escapeHtml(hideSensitiveForVisitor ? `عرض مغلق (${prop.closedStatus})` : prop.title)}</h3>
+            <span class="text-xs font-black text-goldLuxury-300" dir="ltr">${escapeHtml(prop.code)} • ${escapeHtml(prop.displayDate || '')} ${escapeHtml(prop.displayTime || '')}</span>
+            <h3 class="text-lg sm:text-xl font-black mt-0.5">${escapeHtml(hideFullDetailsForVisitor ? `${prop.category} — ${prop.closedStatus}` : prop.title)}</h3>
           </div>
           <button type="button" onclick="closePropertyDetailModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
         </div>
 
         <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
-          ${imgs.length > 0 ? `
-            <div class="space-y-2.5">
-              <div class="relative h-64 rounded-2xl overflow-hidden bg-emeraldLuxury-950 border border-sandWarm-200">
-                <img id="detail-main-gallery-img" src="${escapeHtml(imgs[0])}" onclick="openLightboxAt(${JSON.stringify(imgs).replace(/"/g, '&quot;')}, 0)" class="w-full h-full object-cover cursor-zoom-in">
-                <button type="button" onclick="openLightboxAt(${JSON.stringify(imgs).replace(/"/g, '&quot;')}, 0)" class="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-black/70 text-white text-xs font-black cursor-pointer">
-                  تكبير المعرض (${imgs.length})
-                </button>
-              </div>
-              ${imgs.length > 1 ? `
-                <div class="flex items-center gap-2 overflow-x-auto pb-1">
-                  ${imgs.map((src, idx) => `
-                    <img src="${escapeHtml(src)}" onclick="document.getElementById('detail-main-gallery-img').src='${escapeHtml(src)}'" class="w-16 h-16 rounded-xl object-cover border border-sandWarm-200 hover:border-goldLuxury-500 cursor-pointer shrink-0">
-                  `).join('')}
-                </div>
-              ` : ''}
+          ${hideFullDetailsForVisitor ? `
+            <div class="p-5 rounded-2xl bg-rose-50 border border-rose-200 text-center space-y-2">
+              <p class="text-base font-black text-rose-700">✕ ${escapeHtml(prop.closedStatus)}</p>
+              <p class="text-xs font-bold text-gray-600 leading-relaxed">
+                تم إغلاق التفاصيل الكاملة لهذا العرض ولا يظهر سوى التاريخ (${escapeHtml(prop.displayDate || '')})، وتقتصر التفاصيل الكاملة على المشرف فقط.
+              </p>
             </div>
-          ` : ''}
-
-          <div class="grid grid-cols-2 gap-3 text-xs font-bold bg-sandWarm-50 p-4 rounded-2xl border border-sandWarm-200">
-            <div><span class="text-gray-500">التصنيف:</span> <span class="font-black text-emeraldLuxury-950">${escapeHtml(prop.category)}</span></div>
-            <div><span class="text-gray-500">الموقع:</span> <span class="font-black text-emeraldLuxury-950">${escapeHtml(hideSensitiveForVisitor ? 'مقتصر على المشرف' : prop.location)}</span></div>
-            <div><span class="text-gray-500">السعر:</span> <span class="font-black text-emeraldLuxury-900">${hideSensitiveForVisitor ? 'مقتصر على المشرف' : `${formatPrice(prop.price)} ${escapeHtml(prop.currency || 'د.ل')}`}</span></div>
-            <div><span class="text-gray-500">هاتف المكتب:</span> <a href="tel:0914664430" dir="ltr" class="font-black text-emeraldLuxury-900">0914664430</a></div>
-          </div>
-
-          <div class="space-y-1">
-            <h4 class="text-xs font-black text-emeraldLuxury-950">تفاصيل ومواصفات العقار</h4>
-            <p class="text-sm text-gray-700 font-bold leading-relaxed bg-white p-3.5 rounded-2xl border border-sandWarm-200">
-              ${escapeHtml(hideSensitiveForVisitor ? 'تم إخفاء التفاصيل الحساسة للزوار لأن هذا العرض يحمل ختم إغلاق.' : prop.description)}
-            </p>
-          </div>
-
-          ${isAdminLoggedIn ? `
-            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-950 flex items-center justify-between gap-2">
-              <span>صاحب العقار: ${escapeHtml(prop.ownerName || 'غير محدد')}</span>
-              <span dir="ltr">هاتف المالك: ${escapeHtml(prop.ownerPhone || 'غير محدد')}</span>
-            </div>
-          ` : ''}
-
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-            <a href="tel:${escapeHtml(prop.phone || '0914664430')}" class="py-3 rounded-2xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-white text-xs sm:text-sm font-black text-center transition">
-              اتصال مباشر
-            </a>
-            <a href="https://wa.me/218914664430?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black text-center transition">
-              واتساب
-            </a>
-            <button type="button" onclick="closePropertyDetailModal()" class="py-3 rounded-2xl bg-sandWarm-100 hover:bg-sandWarm-200 text-emeraldLuxury-950 text-xs sm:text-sm font-black transition cursor-pointer">
+            <button type="button" onclick="closePropertyDetailModal()" class="w-full py-3 rounded-2xl bg-sandWarm-100 hover:bg-sandWarm-200 text-emeraldLuxury-950 text-xs sm:text-sm font-black transition cursor-pointer">
               إغلاق
             </button>
-          </div>
+          ` : `
+            ${imgs.length > 0 ? `
+              <div class="space-y-2.5">
+                <div class="relative h-64 rounded-2xl overflow-hidden bg-emeraldLuxury-950 border border-sandWarm-200">
+                  <img id="detail-main-gallery-img" src="${escapeHtml(imgs[0])}" onclick="openLightboxAt(${JSON.stringify(imgs).replace(/"/g, '&quot;')}, 0)" class="w-full h-full object-cover cursor-zoom-in">
+                  <button type="button" onclick="openLightboxAt(${JSON.stringify(imgs).replace(/"/g, '&quot;')}, 0)" class="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-black/70 text-white text-xs font-black cursor-pointer">
+                    تكبير المعرض (${imgs.length})
+                  </button>
+                </div>
+                ${imgs.length > 1 ? `
+                  <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                    ${imgs.map((src, idx) => `
+                      <img src="${escapeHtml(src)}" onclick="document.getElementById('detail-main-gallery-img').src='${escapeHtml(src)}'" class="w-16 h-16 rounded-xl object-cover border border-sandWarm-200 hover:border-goldLuxury-500 cursor-pointer shrink-0">
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+
+            <div class="grid grid-cols-2 gap-3 text-xs font-bold bg-sandWarm-50 p-4 rounded-2xl border border-sandWarm-200">
+              <div><span class="text-gray-500">التصنيف:</span> <span class="font-black text-emeraldLuxury-950">${escapeHtml(prop.category)}</span></div>
+              <div><span class="text-gray-500">الموقع:</span> <span class="font-black text-emeraldLuxury-950">${escapeHtml(prop.location)}</span></div>
+              <div><span class="text-gray-500">السعر:</span> <span class="font-black text-emeraldLuxury-900">${formatPrice(prop.price)} ${escapeHtml(prop.currency || 'د.ل')}</span></div>
+              <div><span class="text-gray-500">هاتف المكتب:</span> <a href="tel:0914664430" dir="ltr" class="font-black text-emeraldLuxury-900">0914664430</a></div>
+            </div>
+
+            <div class="space-y-1">
+              <h4 class="text-xs font-black text-emeraldLuxury-950">تفاصيل ومواصفات العقار</h4>
+              <p class="text-sm text-gray-700 font-bold leading-relaxed bg-white p-3.5 rounded-2xl border border-sandWarm-200">
+                ${escapeHtml(prop.description)}
+              </p>
+            </div>
+
+            ${isAdminLoggedIn ? `
+              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs font-black text-amber-950 flex items-center justify-between gap-2">
+                <span>صاحب العقار: ${escapeHtml(prop.ownerName || 'غير محدد')}</span>
+                <span dir="ltr">هاتف المالك: ${escapeHtml(prop.ownerPhone || 'غير محدد')}</span>
+              </div>
+            ` : ''}
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              <a href="tel:${escapeHtml(prop.phone || '0914664430')}" class="py-3 rounded-2xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-white text-xs sm:text-sm font-black text-center transition">
+                اتصال مباشر
+              </a>
+              <a href="https://wa.me/218914664430?text=${waMsg}" target="_blank" rel="noopener noreferrer" class="py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black text-center transition">
+                واتساب
+              </a>
+              <button type="button" onclick="closePropertyDetailModal()" class="py-3 rounded-2xl bg-sandWarm-100 hover:bg-sandWarm-200 text-emeraldLuxury-950 text-xs sm:text-sm font-black transition cursor-pointer">
+                إغلاق
+              </button>
+            </div>
+          `}
         </div>
       `;
       modal.classList.remove('hidden');
@@ -2487,14 +2639,18 @@
         const modal = document.getElementById('image-lightbox-modal');
         if (!modal || modal.classList.contains('hidden')) return;
         if (e.key === 'Escape') closeLightboxModal();
-        else if (e.key === 'ArrowLeft') stepLightbox(1);
-        else if (e.key === 'ArrowRight') stepLightbox(-1);
+        if (e.key === 'ArrowRight') stepLightbox(-1);
+        if (e.key === 'ArrowLeft') stepLightbox(1);
       });
     }
 
-    // تثبيت حالة بقاء المعاينة مفتوحة في واجهة الدردشة عند العودة إليها
+    // تثبيت حالة بقاء المعاينة مفتوحة في واجهة الدردشة عند العودة إليها والبقاء في أعلى الصفحة
     function pinPreviewSessionState() {
       try {
+        if ('scrollRestoration' in history) {
+          history.scrollRestoration = 'manual';
+        }
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
         localStorage.setItem('althabi_preview_pinned_v1', 'true');
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({ type: 'PIN_PREVIEW_OPEN', title: 'مكتب الطبي للعقارات | سكن يليق بروحك' }, '*');
@@ -2517,6 +2673,7 @@
       } catch (e) {
         renderProperties();
       }
+      requestAnimationFrame(() => window.scrollTo(0, 0));
     });
   </script>
 </body>
