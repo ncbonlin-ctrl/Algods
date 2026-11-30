@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1320,6 +1320,18 @@
     let lastSyncVersion = 0;
     const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
 
+    // تنظيف أي ذاكرة مؤقتة أو مفاتيح قديمة عالقة دون مسح البيانات النشطة أو التسبب بتجميد
+    function purgeStaleCacheAndBuffers() {
+      try {
+        const stalePrefixes = ['althabi_cache_', 'althabi_draft_cache_', 'tmp_prop_'];
+        Object.keys(localStorage).forEach(key => {
+          if (stalePrefixes.some(p => key.startsWith(p))) {
+            localStorage.removeItem(key);
+          }
+        });
+      } catch (e) {}
+    }
+
     function getCurrentSyncVersion() {
       try {
         const stored = Number(localStorage.getItem('althabi_sync_version_v1') || '0');
@@ -1339,16 +1351,19 @@
     }
 
     function applyIncomingRemoteState(remoteList, remoteDeleted, remoteVersion) {
-      if (!Array.isArray(remoteList)) return;
+      if (!Array.isArray(remoteList) || remoteList.length === 0) return;
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
-      if (incomingVer > 0 && incomingVer <= currentVer) return;
+      if (incomingVer > 0 && incomingVer < currentVer) return;
 
       const mergedDeleted = Array.from(
         new Set([...(Array.isArray(deletedPropertyIds) ? deletedPropertyIds : []), ...(Array.isArray(remoteDeleted) ? remoteDeleted : [])])
       );
+      const filtered = remoteList.filter(p => p && p.id && !mergedDeleted.includes(p.id));
+      if (filtered.length === 0) return;
+
       deletedPropertyIds = mergedDeleted;
-      properties = remoteList.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+      properties = filtered;
       if (incomingVer > 0) {
         lastSyncVersion = incomingVer;
         try {
@@ -1383,7 +1398,10 @@
 
     async function pullLatestFromSharedCloudLive() {
       try {
-        const res = await fetch(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}&_nocache=${Math.random().toString(36).slice(2)}`, {
+          cache: 'no-store',
+          headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' }
+        });
         if (!res.ok) return;
         const data = await res.json();
         const remoteList = Array.isArray(data?.properties) ? data.properties : null;
@@ -1397,11 +1415,13 @@
 
     async function pushLatestToSharedCloudLive(ver) {
       try {
-        await fetch(SHARED_SYNC_BIN_URL, {
+        await fetch(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
           body: JSON.stringify({
             syncVersion: ver,
+            sourceBrowser: navigator.userAgent || 'Chrome',
             updatedAt: new Date().toISOString(),
             deletedPropertyIds,
             properties
@@ -1530,6 +1550,7 @@
 
     // تشغيل مزامنة الكل الفورية واللحظية عند أي إضافة أو تعديل أو حذف أو تحديث من المشرف
     function triggerInstantFullSync(silent = false) {
+      purgeStaleCacheAndBuffers();
       const nextVer = bumpSyncVersion();
       savePropertiesToStorage(nextVer);
       broadcastPropertiesUpdate(nextVer);
@@ -1540,13 +1561,14 @@
     let autoAdminSyncTimer = null;
     function scheduleInstantAdminSync(reason = '') {
       if (!isAdminLoggedIn) return;
+      purgeStaleCacheAndBuffers();
       const nextVer = bumpSyncVersion();
       savePropertiesToStorage(nextVer);
       broadcastPropertiesUpdate(nextVer);
       if (autoAdminSyncTimer) clearTimeout(autoAdminSyncTimer);
       autoAdminSyncTimer = setTimeout(() => {
         syncAllPropertiesNow(true, nextVer);
-      }, 60);
+      }, 150);
     }
 
     // تسجيل أي حركة أو نقر أو تعديل للمشرف في وضع الإدارة ومزامنته لحظياً مع Firebase وFirestore وGitHub
@@ -1571,8 +1593,6 @@
 
     // ربط مراقبة فورية لأي كتابة أو تعديل أو نقر على النصوص والأرقام والصور في وضع المشرف
     function bindLiveAdminMutationWatchers() {
-      const watchTarget = document.getElementById('admin-dashboard-panel');
-      const formModal = document.getElementById('property-form-modal');
       const handleInputEvent = e => {
         if (!isAdminLoggedIn) return;
         const target = e.target;
@@ -1586,41 +1606,8 @@
         }
       };
 
-      const handleAdminClickEvent = e => {
-        if (!isAdminLoggedIn) return;
-        const btn = e.target?.closest('button');
-        if (!btn) return;
-        if (
-          btn.closest('#admin-dashboard-panel') ||
-          btn.closest('#property-form-modal') ||
-          btn.closest('#listings-section') ||
-          btn.closest('#property-detail-modal') ||
-          btn.closest('#image-lightbox-modal')
-        ) {
-          recordAdminActionAndSync(`click:${(btn.textContent || btn.id || 'button').trim()}`);
-        }
-      };
-
       document.addEventListener('input', handleInputEvent, true);
       document.addEventListener('change', handleInputEvent, true);
-      document.addEventListener('click', handleAdminClickEvent, true);
-
-      if (watchTarget && 'MutationObserver' in window) {
-        const obs = new MutationObserver(() => {
-          if (isAdminLoggedIn) {
-            scheduleInstantAdminSync('dom-mutation');
-          }
-        });
-        obs.observe(watchTarget, { childList: true, subtree: true, characterData: true });
-      }
-      if (formModal && 'MutationObserver' in window) {
-        const formObs = new MutationObserver(() => {
-          if (isAdminLoggedIn) {
-            scheduleInstantAdminSync('form-mutation');
-          }
-        });
-        formObs.observe(formModal, { childList: true, subtree: true, characterData: true });
-      }
     }
 
     // حالة معرض الصور و Lightbox
@@ -1791,8 +1778,11 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            properties = parsed.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-            return;
+            const validList = parsed.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+            if (validList.length > 0) {
+              properties = validList;
+              return;
+            }
           }
         }
       } catch (e) {}
@@ -1800,6 +1790,10 @@
       properties = INITIAL_PROPERTIES
         .filter(p => !deletedPropertyIds.includes(p.id))
         .map(p => ({ ...p }));
+      if (properties.length === 0) {
+        deletedPropertyIds = [];
+        properties = INITIAL_PROPERTIES.map(p => ({ ...p }));
+      }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
       } catch (e) {}
@@ -2929,6 +2923,7 @@
     }
 
     async function syncAllPropertiesNow(silent = false, explicitVersion = null) {
+      purgeStaleCacheAndBuffers();
       const syncBtn = document.getElementById('firebase-sync-now-btn');
       const syncIcon = document.getElementById('firebase-sync-icon');
       if (syncBtn) syncBtn.disabled = true;
@@ -2945,12 +2940,13 @@
         const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
         if (fb.projectId) {
           const cleanCol = fb.collection || 'properties';
-          const keyParam = fb.apiKey ? `?key=${encodeURIComponent(fb.apiKey)}` : '';
+          const keyParam = fb.apiKey ? `?key=${encodeURIComponent(fb.apiKey)}&_t=${Date.now()}` : `?_t=${Date.now()}`;
           const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fb.projectId)}/databases/(default)/documents/${encodeURIComponent(cleanCol)}/all_listings${keyParam}`;
           tasks.push(
             fetch(url, {
               method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
+              cache: 'no-store',
+              headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
               body: JSON.stringify({
                 fields: {
                   payload: { stringValue: JSON.stringify(properties) },
@@ -2975,7 +2971,7 @@
             };
             const apiUrl = `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/data/properties.json`;
             let sha = '';
-            const getRes = await fetch(apiUrl, { headers, cache: 'no-store' });
+            const getRes = await fetch(`${apiUrl}?t=${Date.now()}`, { headers, cache: 'no-store' });
             if (getRes.ok) {
               const existing = await getRes.json();
               sha = existing.sha || '';
@@ -3006,23 +3002,44 @@
       if (syncBtn) syncBtn.disabled = false;
 
       if (!silent) {
-        showToast('تمت المزامنة الكاملة ودفع جميع العروض والإشعارات بنجاح', 'success');
+        showToast('تم تنظيف الكاش ودفع أحدث التحديثات لجميع المتصفحات بنجاح', 'success');
       }
     }
 
     // تشغيل التطبيق عند تحميل الصفحة
-    window.addEventListener('DOMContentLoaded', () => {
-      ensureDefaultSyncConnections();
-      initCrossBrowserSync();
-      checkSavedAdminSession();
-      loadPropertiesFromStorage();
-      renderProperties();
-      updateLastSyncIndicator();
-      bindLiveAdminMutationWatchers();
-      pullLatestFromSharedCloudLive();
-      pullLatestFromFirestoreLive();
-      pullLatestFromGitHubLive();
-    });
+    function bootAlthabiPlatform() {
+      try {
+        purgeStaleCacheAndBuffers();
+        ensureDefaultSyncConnections();
+        checkSavedAdminSession();
+        loadPropertiesFromStorage();
+        if (!Array.isArray(properties) || properties.length === 0) {
+          properties = INITIAL_PROPERTIES.map(p => ({ ...p }));
+        }
+        renderProperties();
+        updateLastSyncIndicator();
+        initCrossBrowserSync();
+        bindLiveAdminMutationWatchers();
+        setTimeout(() => {
+          pullLatestFromSharedCloudLive();
+          pullLatestFromFirestoreLive();
+          pullLatestFromGitHubLive();
+        }, 600);
+      } catch (err) {
+        properties = INITIAL_PROPERTIES.map(p => ({ ...p }));
+        try {
+          renderProperties();
+          updateStatsCounters();
+        } catch (e) {}
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootAlthabiPlatform);
+    } else {
+      bootAlthabiPlatform();
+    }
   </script>
 </body>
 </html>
+```
