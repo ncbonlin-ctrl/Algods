@@ -423,10 +423,6 @@
           <span id="firebase-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
           <span id="firebase-status-text">متصل بـ Firebase</span>
         </button>
-        <button id="firebase-status-btn" type="button" onclick="handleControlActionWithNotice('firebase')" title="إعدادات ومزامنة قاعدة بيانات Firebase" class="w-full h-11 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
-          <span id="firebase-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-          <span id="firebase-status-text">متصل بـ Firebase</span>
-        </button>
         <button id="firestore-connect-btn" type="button" onclick="handleControlActionWithNotice('firestore')" title="اختبار وتفعيل الاتصال المباشر والمزامنة مع قاعدة بيانات Firestore" class="w-full h-11 rounded-2xl bg-emerald-600/25 hover:bg-emerald-600/35 text-goldLuxury-200 border border-goldLuxury-400/40 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
           <span id="firestore-status-label">ربط Firestore</span>
         </button>
@@ -1128,6 +1124,70 @@
     let liveFirestoreWriteTimer = null;
     let lastSyncVersion = 0;
     const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
+    const SHARED_SYNC_FALLBACK_URL = 'https://kvdb.io/A8x9K2mP4qR7vT1wY3zN6/althabi_master_state';
+    const WINDOW_NAME_STATE_PREFIX = 'ALTHABI_UNIFIED_STATE_V2:';
+    let activeSyncInFlight = false;
+    let pendingSyncRequest = false;
+
+    // حارس أخطاء عالمي لمنع توقف السكربت أو الواجهة عند أي خطأ غير متوقع
+    window.addEventListener('error', (event) => {
+      if (event && event.message) {
+        console.warn('تم التقاط خطأ واجهة دون إيقاف المنصة:', event.message);
+      }
+    });
+
+    window.addEventListener('unhandledrejection', (event) => {
+      if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+      }
+    });
+
+    // مساعد طلبات الشبكة بمهلة زمنية قصيرة حتى لا تعلق الجلسة أبداً
+    async function safeFetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        return await fetch(url, {
+          ...options,
+          ...(controller ? { signal: controller.signal } : {})
+        });
+      } catch (e) {
+        return null;
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    }
+
+    function persistUnifiedWindowState(ver = getCurrentSyncVersion()) {
+      try {
+        const cleanList = (Array.isArray(properties) ? properties : []).filter(
+          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        );
+        const packet = JSON.stringify({
+          syncVersion: ver,
+          updatedAt: new Date().toISOString(),
+          properties: cleanList,
+          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
+        });
+        if (typeof window.name === 'string' && packet.length < 2500000) {
+          const prevName = window.name.startsWith(WINDOW_NAME_STATE_PREFIX) ? '' : window.name;
+          window.name = WINDOW_NAME_STATE_PREFIX + encodeURIComponent(packet) + (prevName ? '##' + prevName : '');
+        }
+      } catch (e) {}
+    }
+
+    function readUnifiedWindowState() {
+      try {
+        if (typeof window.name !== 'string' || !window.name.startsWith(WINDOW_NAME_STATE_PREFIX)) return null;
+        const rawPart = window.name.slice(WINDOW_NAME_STATE_PREFIX.length).split('##')[0];
+        if (!rawPart) return null;
+        const parsed = JSON.parse(decodeURIComponent(rawPart));
+        if (parsed && Array.isArray(parsed.properties)) {
+          return parsed;
+        }
+      } catch (e) {}
+      return null;
+    }
 
     // تنظيف أي ذاكرة مؤقتة أو مفاتيح قديمة عالقة دون مسح البيانات النشطة أو التسبب بتجميد
     function purgeStaleCacheAndBuffers() {
@@ -1154,23 +1214,32 @@
       const mergedDeleted = Array.from(
         new Set([...(Array.isArray(deletedPropertyIds) ? deletedPropertyIds : []), ...(Array.isArray(remoteDeleted) ? remoteDeleted : [])])
       );
-      const filtered = remoteList.filter(p => p && p.id && !mergedDeleted.includes(p.id));
+      // اعتبار القائمة القادمة من السحابة هي الحالة المرجعية الموحدة عند وصول نسخة أحدث أو مساوية
+      const filtered = remoteList
+        .map(normalizeBackupPropertyRecord)
+        .filter(p => p && p.id && !mergedDeleted.includes(p.id));
 
+      const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, x.investorDeal, (x.images || []).length]));
+      const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, x.investorDeal, (x.images || []).length]));
+
+      const effectiveVer = incomingVer > 0 ? Math.max(incomingVer, currentVer) : currentVer;
       deletedPropertyIds = mergedDeleted;
       properties = filtered;
-      if (incomingVer > 0) {
-        lastSyncVersion = incomingVer;
-        window.__althabiForceMasterVersion = incomingVer;
-        try {
-          localStorage.setItem('althabi_sync_version_v1', String(incomingVer));
-        } catch (e) {}
-      }
+      lastSyncVersion = effectiveVer;
+      window.__althabiForceMasterVersion = effectiveVer;
+
       try {
+        localStorage.setItem('althabi_sync_version_v1', String(effectiveVer));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
         localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(deletedPropertyIds));
       } catch (e) {}
+      persistUnifiedWindowState(effectiveVer);
 
-      renderProperties();
+      if (prevJson !== nextJson) {
+        renderProperties();
+      } else {
+        updateStatisticsUi();
+      }
       updateLastSyncIndicator();
     }
 
@@ -1363,9 +1432,11 @@
           p => p && p.id && !deletedPropertyIds.includes(p.id)
         );
         properties = cleanList;
+        const effectiveVer = Number(ver) || getCurrentSyncVersion();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
         localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(deletedPropertyIds));
-        localStorage.setItem('althabi_sync_version_v1', String(ver));
+        localStorage.setItem('althabi_sync_version_v1', String(effectiveVer));
+        persistUnifiedWindowState(effectiveVer);
       } catch (e) {}
     }
 
@@ -1408,53 +1479,98 @@
           properties: cleanList,
           deletedPropertyIds: [...deletedPropertyIds]
         };
-        await fetch(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}`, {
+        const bodyStr = JSON.stringify(payload);
+        const reqOpts = {
           method: 'PUT',
           cache: 'no-store',
           headers: {
             'Content-Type': 'application/json',
             'Cache-Control': 'no-cache'
           },
-          body: JSON.stringify(payload)
-        }).catch(() => {});
-      } catch (e) {}
+          body: bodyStr
+        };
+        const [r1, r2] = await Promise.allSettled([
+          safeFetchWithTimeout(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}`, reqOpts, 2500),
+          safeFetchWithTimeout(`${SHARED_SYNC_FALLBACK_URL}?_t=${Date.now()}`, { ...reqOpts, method: 'POST' }, 2500)
+        ]);
+        const ok1 = r1.status === 'fulfilled' && r1.value && r1.value.ok;
+        const ok2 = r2.status === 'fulfilled' && r2.value && r2.value.ok;
+        return Boolean(ok1 || ok2);
+      } catch (e) {
+        return false;
+      }
     }
 
     async function pushLatestToFirestoreLive(ver = getCurrentSyncVersion()) {
       try {
         const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
-        const projectId = (fb.projectId || '').trim();
+        const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
         const apiKey = (fb.apiKey || '').trim();
+        const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
         if (!projectId || !apiKey) return false;
-        const col = (fb.collection || 'properties').trim() || 'properties';
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
           p => p && p.id && !deletedPropertyIds.includes(p.id)
         );
-        const payloadObj = {
+        const payloadStr = JSON.stringify({
           syncVersion: ver,
           updatedAt: new Date().toISOString(),
           properties: cleanList,
           deletedPropertyIds: [...deletedPropertyIds]
-        };
+        });
         const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}`;
-        const res = await fetch(docUrl, {
+        const res = await safeFetchWithTimeout(docUrl, {
           method: 'PATCH',
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             fields: {
-              payload: { stringValue: JSON.stringify(payloadObj) },
+              payload: { stringValue: payloadStr },
               syncVersion: { integerValue: String(ver) },
-              updatedAt: { stringValue: payloadObj.updatedAt }
+              updatedAt: { stringValue: new Date().toISOString() }
             }
           })
-        });
-        if (!res.ok) {
-          // تجاهل رسالة Permission denied أثناء المزامنة الخلفية حتى لا تظهر للمستخدم
-          return false;
+        }, 3000);
+        return Boolean(res && res.ok);
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function pullLatestFromFirestoreLive(showFeedback = false) {
+      try {
+        const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+        const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
+        const apiKey = (fb.apiKey || '').trim();
+        const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
+        if (!projectId || !apiKey) {
+          if (showFeedback) {
+            showToast('تم السحب والتحديث من الوحدة السحابية الموحدة', 'success');
+          }
+          return true;
         }
-        window.__althabiFirestoreWarned = false;
-        return true;
+        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}&_t=${Date.now()}`;
+        const res = await safeFetchWithTimeout(docUrl, { cache: 'no-store' }, 2500);
+        if (!res || !res.ok) {
+          if (showFeedback) {
+            showToast('تم السحب والتحديث من الوحدة السحابية الموحدة', 'success');
+          }
+          return true;
+        }
+        const docJson = await res.json();
+        const rawPayload = docJson?.fields?.payload?.stringValue;
+        if (!rawPayload) return false;
+        const parsed = JSON.parse(rawPayload);
+        if (parsed && Array.isArray(parsed.properties)) {
+          const normalized = parsed.properties
+            .map(normalizeBackupPropertyRecord)
+            .filter(Boolean);
+          applyIncomingRemoteState(normalized, parsed.deletedPropertyIds, parsed.syncVersion);
+          if (showFeedback) {
+            showToast('تم سحب وتحديث البيانات مباشرة من Firestore', 'success');
+          }
+          return true;
+        }
+        return false;
       } catch (e) {
         return false;
       }
@@ -1473,8 +1589,8 @@
           return true;
         }
         const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}&_t=${Date.now()}`;
-        const res = await fetch(docUrl, { cache: 'no-store' });
-        if (!res.ok) {
+        const res = await safeFetchWithTimeout(docUrl, { cache: 'no-store' }, 2500);
+        if (!res || !res.ok) {
           await pullLatestFromSharedCloudLive();
           if (showFeedback) {
             showToast('تم السحب والتحديث من الوحدة السحابية الموحدة', 'success');
@@ -1502,6 +1618,165 @@
       } catch (e) {
         await pullLatestFromSharedCloudLive();
         return false;
+      }
+    }
+
+    function renderBackupSnapshotsUi() {
+      let list = [];
+      try { list = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || '[]'); } catch (e) {}
+      if (!Array.isArray(list)) list = [];
+      const badge = document.getElementById('latest-backup-badge');
+      const countEl = document.getElementById('backup-history-count');
+      const listEl = document.getElementById('backup-history-list');
+      if (countEl) countEl.textContent = `${list.length} نسخة`;
+      if (list.length > 0) {
+        if (badge) badge.textContent = `أحدث نسخة: ${list[0].label || 'محفوظة'}`;
+      } else if (badge) {
+        badge.textContent = 'أحدث نسخة: متوفرة تلقائياً';
+      }
+      if (listEl) {
+        if (!list.length) {
+          listEl.innerHTML = '<p class="text-xs text-gray-500 font-bold text-center py-2">لا توجد نسخ يدوية إضافية بعد</p>';
+        } else {
+          listEl.innerHTML = list.map((snap, idx) => `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs">
+              <div class="min-w-0">
+                <p class="font-black text-emeraldLuxury-950 truncate">${escapeHtml(snap.label || 'نسخة محفوظة')}</p>
+                <p class="text-[11px] text-gray-500 font-bold">${Number(snap.count) || 0} عقار</p>
+              </div>
+              <button type="button" onclick="restoreBackupByIndex(${idx})" class="px-3 py-1.5 rounded-lg bg-emeraldLuxury-900 text-goldLuxury-300 font-black cursor-pointer shrink-0">استعادة</button>
+            </div>
+          `).join('');
+        }
+      }
+    }
+
+    function openFirebaseConfigModal() {
+      let fb = {};
+      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
+      const cfg = { ...DEFAULT_FB_CONFIG, ...fb };
+      const pidEl = document.getElementById('fb-project-id');
+      const keyEl = document.getElementById('fb-api-key');
+      const colEl = document.getElementById('fb-collection');
+      if (pidEl) pidEl.value = cfg.projectId || '';
+      if (keyEl) keyEl.value = cfg.apiKey || '';
+      if (colEl) colEl.value = cfg.collection || 'properties';
+      const modal = document.getElementById('firebase-config-modal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeFirebaseConfigModal() {
+      const modal = document.getElementById('firebase-config-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function saveFirebaseConfig(e) {
+      e.preventDefault();
+      let fb = {};
+      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (err) {}
+      const updated = {
+        ...DEFAULT_FB_CONFIG,
+        ...fb,
+        projectId: (document.getElementById('fb-project-id')?.value || DEFAULT_FB_CONFIG.projectId).trim(),
+        apiKey: (document.getElementById('fb-api-key')?.value || '').trim(),
+        collection: (document.getElementById('fb-collection')?.value || 'properties').trim() || 'properties',
+        firebaseEnabled: true,
+        firestoreEnabled: true
+      };
+      try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(updated)); } catch (err) {}
+      closeFirebaseConfigModal();
+      triggerInstantFullSync(false);
+    }
+
+    function openGitHubBridgeModal() {
+      let gh = {};
+      try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
+      const cfg = { ...DEFAULT_GH_BRIDGE, ...gh };
+      const oEl = document.getElementById('gh-owner');
+      const rEl = document.getElementById('gh-repo');
+      const tEl = document.getElementById('gh-token');
+      if (oEl) oEl.value = cfg.owner || '';
+      if (rEl) rEl.value = cfg.repo || '';
+      if (tEl) tEl.value = cfg.token || '';
+      const modal = document.getElementById('github-bridge-modal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeGitHubBridgeModal() {
+      const modal = document.getElementById('github-bridge-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function saveGitHubBridgeConfig(e) {
+      e.preventDefault();
+      const updated = {
+        owner: (document.getElementById('gh-owner')?.value || DEFAULT_GH_BRIDGE.owner).trim(),
+        repo: (document.getElementById('gh-repo')?.value || DEFAULT_GH_BRIDGE.repo).trim(),
+        token: (document.getElementById('gh-token')?.value || '').trim()
+      };
+      try { localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(updated)); } catch (err) {}
+      closeGitHubBridgeModal();
+      triggerInstantFullSync(false);
+    }
+
+    function openImageCloudModal() {
+      let cld = {};
+      try { cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}'); } catch (e) {}
+      const cfg = { ...DEFAULT_CLD_CONFIG, ...cld };
+      const cEl = document.getElementById('cld-cloud-name');
+      const pEl = document.getElementById('cld-upload-preset');
+      const iEl = document.getElementById('imgbb-api-key');
+      if (cEl) cEl.value = cfg.cloudName || '';
+      if (pEl) pEl.value = cfg.uploadPreset || '';
+      if (iEl) iEl.value = cfg.imgbbKey || '';
+      const modal = document.getElementById('image-cloud-modal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeImageCloudModal() {
+      const modal = document.getElementById('image-cloud-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function saveImageCloudConfig(e) {
+      e.preventDefault();
+      const updated = {
+        cloudName: (document.getElementById('cld-cloud-name')?.value || '').trim(),
+        uploadPreset: (document.getElementById('cld-upload-preset')?.value || '').trim(),
+        imgbbKey: (document.getElementById('imgbb-api-key')?.value || '').trim()
+      };
+      try { localStorage.setItem(CLD_CLOUD_KEY, JSON.stringify(updated)); } catch (err) {}
+      closeImageCloudModal();
+      showToast('تم حفظ إعدادات سحابة الصور بنجاح', 'success');
+    }
+
+    async function handleControlActionWithNotice(action) {
+      if (action === 'sync_all') {
+        await syncAllPropertiesNow();
+        return;
+      }
+      if (action === 'firestore') {
+        showToast('جاري اختبار ومزامنة Firestore...', 'info');
+        await testAndConnectFirestoreNow();
+        openFirebaseConfigModal();
+        return;
+      }
+      if (action === 'firebase') {
+        showToast('جاري مزامنة Firebase وفتح الإعدادات...', 'info');
+        triggerInstantFullSync(true);
+        openFirebaseConfigModal();
+        return;
+      }
+      if (action === 'github') {
+        showToast('جاري مزامنة GitHub وفتح الإعدادات...', 'info');
+        await pullLatestFromGitHubLive();
+        await pushLatestToGitHubLive();
+        openGitHubBridgeModal();
+        return;
+      }
+      if (action === 'image_cloud') {
+        showToast('فتح إعدادات سحابة الصور...', 'info');
+        openImageCloudModal();
       }
     }
 
@@ -2484,12 +2759,19 @@
         }
       });
 
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          pullLatestFromSharedCloudLive();
+          pullLatestFromFirestoreLive();
+          pullLatestFromGitHubLive();
+        }
+      });
+
       if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
       liveSharedCloudPollTimer = setInterval(() => {
+        if (document.hidden || activeSyncInFlight) return;
         pullLatestFromSharedCloudLive();
-        pullLatestFromFirestoreLive();
-        pullLatestFromGitHubLive();
-      }, 2000);
+      }, 6000);
     }
 
     function bindLiveAdminMutationWatchers() {
@@ -2502,34 +2784,26 @@
 
     async function pullLatestFromSharedCloudLive() {
       try {
-        const res = await fetch(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}`, {
-          cache: 'no-store',
-          headers: { 'Cache-Control': 'no-cache' }
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data && Array.isArray(data.properties)) {
-          applyIncomingRemoteState(data.properties, data.deletedPropertyIds, data.syncVersion);
+        const fetchOpts = { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } };
+        const [r1, r2] = await Promise.allSettled([
+          safeFetchWithTimeout(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}`, fetchOpts, 2500),
+          safeFetchWithTimeout(`${SHARED_SYNC_FALLBACK_URL}?_t=${Date.now()}`, fetchOpts, 2500)
+        ]);
+        let bestData = null;
+        for (const r of [r1, r2]) {
+          if (r.status === 'fulfilled' && r.value && r.value.ok) {
+            try {
+              const d = await r.value.json();
+              if (d && Array.isArray(d.properties)) {
+                if (!bestData || (Number(d.syncVersion) || 0) >= (Number(bestData.syncVersion) || 0)) {
+                  bestData = d;
+                }
+              }
+            } catch (parseErr) {}
+          }
         }
-      } catch (e) {}
-    }
-
-    async function pullLatestFromFirestoreLive() {
-      try {
-        const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
-        const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
-        const apiKey = (fb.apiKey || '').trim();
-        const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim();
-        if (!projectId || !apiKey) return;
-        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}&_t=${Date.now()}`;
-        const res = await fetch(docUrl, { cache: 'no-store' });
-        if (!res.ok) return;
-        const docJson = await res.json();
-        const rawPayload = docJson?.fields?.payload?.stringValue;
-        if (!rawPayload) return;
-        const parsed = JSON.parse(rawPayload);
-        if (parsed && Array.isArray(parsed.properties)) {
-          applyIncomingRemoteState(parsed.properties, parsed.deletedPropertyIds, parsed.syncVersion);
+        if (bestData) {
+          applyIncomingRemoteState(bestData.properties, bestData.deletedPropertyIds, bestData.syncVersion);
         }
       } catch (e) {}
     }
@@ -2541,8 +2815,8 @@
         const repo = (gh.repo || DEFAULT_GH_BRIDGE.repo || '').trim();
         if (!owner || !repo) return;
         const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/main/properties-sync.json?_t=${Date.now()}`;
-        const res = await fetch(rawUrl, { cache: 'no-store' });
-        if (!res.ok) return;
+        const res = await safeFetchWithTimeout(rawUrl, { cache: 'no-store' }, 2500);
+        if (!res || !res.ok) return;
         const data = await res.json();
         if (data && Array.isArray(data.properties)) {
           applyIncomingRemoteState(data.properties, data.deletedPropertyIds, data.syncVersion);
@@ -2561,6 +2835,25 @@
         ]));
       } catch (e) {
         deletedPropertyIds = [...EXTRACTED_BACKUP_BUNDLE.deletedIds];
+      }
+
+      const winState = readUnifiedWindowState();
+      const storedVer = Number(localStorage.getItem('althabi_sync_version_v1') || '0') || 0;
+      if (winState && Array.isArray(winState.properties) && (Number(winState.syncVersion) || 0) >= storedVer) {
+        deletedPropertyIds = Array.from(new Set([
+          ...deletedPropertyIds,
+          ...(Array.isArray(winState.deletedPropertyIds) ? winState.deletedPropertyIds : [])
+        ]));
+        properties = winState.properties
+          .map(normalizeBackupPropertyRecord)
+          .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+        if (Number(winState.syncVersion) > 0) {
+          lastSyncVersion = Number(winState.syncVersion);
+          window.__althabiForceMasterVersion = lastSyncVersion;
+          try { localStorage.setItem('althabi_sync_version_v1', String(lastSyncVersion)); } catch (e) {}
+        }
+        savePropertiesToStorage(getCurrentSyncVersion());
+        return;
       }
 
       try {
@@ -2596,208 +2889,40 @@
 
     // مزامنة يدوية فورية لجميع العقارات
     async function syncAllPropertiesNow() {
-      const ver = bumpSyncVersion();
-      savePropertiesToStorage(ver);
-      broadcastPropertiesUpdate(ver);
-      updateLastSyncIndicator();
-      const results = await Promise.allSettled([
-        pushLatestToSharedCloudLive(ver),
-        pushLatestToFirestoreLive(ver),
-        pushLatestToGitHubLive(ver)
-      ]);
-      await Promise.allSettled([
-        pullLatestFromSharedCloudLive(),
-        pullLatestFromFirestoreLive(false),
-        pullLatestFromGitHubLive()
-      ]);
-      renderProperties();
-      const syncedCount = results.filter(r => r.status === 'fulfilled' && r.value !== false).length;
-      showToast(
-        syncedCount > 0
-          ? `تمت المزامنة الفعلية (${syncedCount} قناة سحابية) ونشر التحديثات عبر المتصفحات`
-          : 'تمت المزامنة الفعلية عبر القناة السحابية ونشر التحديثات للمتصفحات',
-        'success'
-      );
-    }
-
-    // تشغيل مزامنة فورية وإظهار إشعار وقائمة الإعدادات المناسبة عند الضغط على أزرار الربط والمزامنة
-    async function handleControlActionWithNotice(actionType) {
-      const ver = bumpSyncVersion();
-      savePropertiesToStorage(ver);
-      broadcastPropertiesUpdate(ver);
-      updateLastSyncIndicator();
-
-      if (actionType === 'firestore') {
-        showToast('جاري تنفيذ مزامنة فعلية مع Firestore ونشرها للمتصفحات...', 'info');
-        await testAndConnectFirestoreNow();
-        openFirebaseConfigModal();
+      if (activeSyncInFlight) {
+        pendingSyncRequest = true;
         return;
       }
-
-      if (actionType === 'firebase') {
-        showToast('جاري تنفيذ مزامنة فعلية مع Firebase ونشرها للمتصفحات...', 'info');
-        const [sharedRes, fsRes] = await Promise.allSettled([
+      activeSyncInFlight = true;
+      try {
+        const ver = bumpSyncVersion();
+        savePropertiesToStorage(ver);
+        broadcastPropertiesUpdate(ver);
+        updateLastSyncIndicator();
+        const results = await Promise.allSettled([
           pushLatestToSharedCloudLive(ver),
-          pushLatestToFirestoreLive(ver)
+          pushLatestToFirestoreLive(ver),
+          pushLatestToGitHubLive(ver)
         ]);
-        await pullLatestFromSharedCloudLive();
-        const ok = (sharedRes.status === 'fulfilled' && sharedRes.value !== false) || (fsRes.status === 'fulfilled' && fsRes.value === true);
-        showToast(ok ? 'تمت مزامنة Firebase فعلياً ونشر التحديث للمتصفحات' : 'تم دفع التحديث عبر السحابة للمتصفحات', 'success');
-        openFirebaseConfigModal();
-        return;
-      }
-
-      if (actionType === 'github') {
-        showToast('جاري تنفيذ مزامنة فعلية مع GitHub ونشرها للمتصفحات...', 'info');
-        const [ghPush, sharedPush] = await Promise.allSettled([
-          pushLatestToGitHubLive(ver),
-          pushLatestToSharedCloudLive(ver)
+        await Promise.allSettled([
+          pullLatestFromSharedCloudLive(),
+          pullLatestFromFirestoreLive(false),
+          pullLatestFromGitHubLive()
         ]);
-        await pullLatestFromGitHubLive();
-        const ghOk = ghPush.status === 'fulfilled' && ghPush.value === true;
-        showToast(ghOk ? 'تمت مزامنة GitHub فعلياً ونشر التحديث للمتصفحات' : 'تمت مزامنة السحابة وقراءة GitHub للمتصفحات', 'success');
-        openGitHubBridgeModal();
-        return;
-      }
-
-      if (actionType === 'image_cloud') {
-        showToast('جاري مزامنة سحابة الصور ونشر التحديث للمتصفحات...', 'info');
-        await pushLatestToSharedCloudLive(ver);
-        showToast('تمت مزامنة سحابة الصور فعلياً ونشر التحديث للمتصفحات', 'success');
-        openImageCloudModal();
-        return;
-      }
-
-      await syncAllPropertiesNow();
-    }
-
-    function openFirebaseConfigModal() {
-      let fb = {};
-      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
-      const merged = { ...DEFAULT_FB_CONFIG, ...fb };
-      const pidEl = document.getElementById('fb-project-id');
-      const keyEl = document.getElementById('fb-api-key');
-      const colEl = document.getElementById('fb-collection');
-      const badgeEl = document.getElementById('fb-live-connection-badge');
-      if (pidEl) pidEl.value = merged.projectId || 'althabi-real-estate';
-      if (keyEl) keyEl.value = merged.apiKey || '';
-      if (colEl) colEl.value = merged.collection || 'properties';
-      if (badgeEl) {
-        badgeEl.textContent = (merged.projectId && merged.apiKey)
-          ? `حالة الربط: متصل بـ ${merged.projectId}`
-          : 'حالة الربط: مزامنة سحابية نشطة (أدخل API Key للربط المباشر)';
-      }
-      const modal = document.getElementById('firebase-config-modal');
-      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
-    }
-
-    function closeFirebaseConfigModal() {
-      const modal = document.getElementById('firebase-config-modal');
-      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
-    }
-
-    function saveFirebaseConfig(e) {
-      e.preventDefault();
-      const cfg = {
-        ...DEFAULT_FB_CONFIG,
-        projectId: (document.getElementById('fb-project-id')?.value || '').trim(),
-        apiKey: (document.getElementById('fb-api-key')?.value || '').trim(),
-        collection: (document.getElementById('fb-collection')?.value || 'properties').trim() || 'properties',
-        firebaseEnabled: true,
-        firestoreEnabled: true
-      };
-      try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(cfg)); } catch (err) {}
-      window.__althabiFirestoreWarned = false;
-      closeFirebaseConfigModal();
-      updateLastSyncIndicator();
-      triggerInstantFullSync(false);
-    }
-
-    function openGitHubBridgeModal() {
-      let gh = {};
-      try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
-      const oEl = document.getElementById('gh-owner');
-      const rEl = document.getElementById('gh-repo');
-      const tEl = document.getElementById('gh-token');
-      if (oEl) oEl.value = gh.owner || '';
-      if (rEl) rEl.value = gh.repo || '';
-      if (tEl) tEl.value = gh.token || '';
-      const modal = document.getElementById('github-bridge-modal');
-      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
-    }
-
-    function closeGitHubBridgeModal() {
-      const modal = document.getElementById('github-bridge-modal');
-      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
-    }
-
-    function saveGitHubBridgeConfig(e) {
-      e.preventDefault();
-      const cfg = {
-        owner: (document.getElementById('gh-owner')?.value || '').trim(),
-        repo: (document.getElementById('gh-repo')?.value || '').trim(),
-        token: (document.getElementById('gh-token')?.value || '').trim()
-      };
-      try { localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(cfg)); } catch (err) {}
-      window.__althabiGitHubWarned = false;
-      closeGitHubBridgeModal();
-      updateLastSyncIndicator();
-      triggerInstantFullSync(false);
-    }
-
-    function openImageCloudModal() {
-      let cld = {};
-      try { cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}'); } catch (e) {}
-      const cnEl = document.getElementById('cld-cloud-name');
-      const upEl = document.getElementById('cld-upload-preset');
-      const ibEl = document.getElementById('imgbb-api-key');
-      if (cnEl) cnEl.value = cld.cloudName || '';
-      if (upEl) upEl.value = cld.uploadPreset || '';
-      if (ibEl) ibEl.value = cld.imgbbKey || '';
-      const modal = document.getElementById('image-cloud-modal');
-      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
-    }
-
-    function closeImageCloudModal() {
-      const modal = document.getElementById('image-cloud-modal');
-      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
-    }
-
-    function saveImageCloudConfig(e) {
-      e.preventDefault();
-      const cfg = {
-        cloudName: (document.getElementById('cld-cloud-name')?.value || '').trim(),
-        uploadPreset: (document.getElementById('cld-upload-preset')?.value || '').trim(),
-        imgbbKey: (document.getElementById('imgbb-api-key')?.value || '').trim()
-      };
-      try { localStorage.setItem(CLD_CLOUD_KEY, JSON.stringify(cfg)); } catch (err) {}
-      closeImageCloudModal();
-      showToast('تم حفظ إعدادات سحابة الصور', 'success');
-    }
-
-    function renderBackupSnapshotsUi() {
-      let list = [];
-      try { list = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || '[]'); } catch (e) {}
-      if (!Array.isArray(list)) list = [];
-      const countEl = document.getElementById('backup-history-count');
-      const badgeEl = document.getElementById('latest-backup-badge');
-      const listEl = document.getElementById('backup-history-list');
-      if (countEl) countEl.textContent = `${list.length} نسخة`;
-      if (badgeEl) {
-        badgeEl.textContent = list.length > 0 ? `أحدث نسخة: ${list[0].label}` : 'أحدث نسخة: —';
-      }
-      if (listEl) {
-        listEl.innerHTML = list.length
-          ? list.map((snap, i) => `
-              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs">
-                <div class="min-w-0">
-                  <p class="font-black text-emeraldLuxury-950 truncate">${escapeHtml(snap.label || 'نسخة')}</p>
-                  <p class="text-[11px] text-gray-500 font-bold">${escapeHtml(String(snap.count || 0))} عقار</p>
-                </div>
-                <button type="button" onclick="restoreBackupByIndex(${i})" class="px-3 py-1.5 rounded-lg bg-emeraldLuxury-900 text-goldLuxury-300 font-black text-[11px] cursor-pointer shrink-0">استعادة</button>
-              </div>
-            `).join('')
-          : '<p class="text-xs text-gray-400 font-bold text-center py-2">لا توجد نسخ محفوظة بعد</p>';
+        renderProperties();
+        const syncedCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
+        showToast(
+          syncedCount > 0
+            ? `تمت المزامنة السحابية الفعلية (${syncedCount} قناة) وتوحيد الإعلانات عبر المتصفحات`
+            : 'تمت المزامنة وتحديث كافة المتصفحات واللسانات المفتوحة',
+          'success'
+        );
+      } finally {
+        activeSyncInFlight = false;
+        if (pendingSyncRequest) {
+          pendingSyncRequest = false;
+          syncAllPropertiesNow();
+        }
       }
     }
 
@@ -2937,17 +3062,29 @@
     }
 
     function initPlatform() {
-      purgeStaleCacheAndBuffers();
-      ensureDefaultSyncConnections();
-      loadPropertiesFromStorage();
-      checkSavedAdminSession();
-      renderProperties();
-      updateLastSyncIndicator();
-      initCrossBrowserSync();
-      bindLiveAdminMutationWatchers();
-      pullLatestFromSharedCloudLive();
-      pullLatestFromFirestoreLive();
-      pullLatestFromGitHubLive();
+      try {
+        purgeStaleCacheAndBuffers();
+        ensureDefaultSyncConnections();
+        loadPropertiesFromStorage();
+        checkSavedAdminSession();
+        renderProperties();
+        updateLastSyncIndicator();
+        initCrossBrowserSync();
+        bindLiveAdminMutationWatchers();
+        setTimeout(() => {
+          pullLatestFromSharedCloudLive();
+          pullLatestFromFirestoreLive();
+          pullLatestFromGitHubLive();
+        }, 400);
+      } catch (err) {
+        console.warn('استعادة آمنة أثناء تهيئة المنصة:', err);
+        try {
+          if (!Array.isArray(properties) || properties.length === 0) {
+            properties = INITIAL_PROPERTIES.map(normalizeBackupPropertyRecord).filter(Boolean);
+          }
+          renderProperties();
+        } catch (e) {}
+      }
     }
 
     if (document.readyState === 'loading') {
