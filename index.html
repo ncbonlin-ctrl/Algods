@@ -934,29 +934,32 @@
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">اسم المستودع (Repository)</label>
-          <input id="gh-repo" type="text" placeholder="althabi-properties" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="gh-repo" type="text" placeholder="Algods" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">رمز الوصول (Personal Access Token - اختياري)</label>
-          <input id="gh-token" type="password" placeholder="اختياري — اتركه فارغاً إذا لم يتوفر" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="gh-token" type="password" placeholder="github_pat_... أو ghp_..." class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
-        <p class="text-[11px] font-bold text-gray-500 leading-relaxed">
-          بدون Token يتم السحب المباشر من GitHub Raw والمزامنة الفورية عبر Firestore والقناة السحابية، وعند توفر Token يتم الدفع إلى المستودع أيضاً.
-        </p>
+        <div class="p-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-[11px] font-bold text-emeraldLuxury-950 space-y-1.5 leading-relaxed">
+          <p class="font-black text-goldLuxury-600">من أين تتحصل على رمز Token من GitHub؟</p>
+          <p>1. ادخل إلى حسابك في GitHub ثم افتح: <b>Settings</b> → <b>Developer settings</b> (في أسفل القائمة اليسرى).</p>
+          <p>2. اختر <b>Personal access tokens</b> → <b>Fine-grained tokens</b> (أو Tokens classic).</p>
+          <p>3. اضغط <b>Generate new token</b>، حدد المستودع <b>Algods</b>، وأعطِه صلاحية <b>Contents: Read and write</b> ثم انسخ الرمز وضعه هنا واضغط <b>حفظ ومزامنة</b>.</p>
+        </div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" onclick="closeGitHubBridgeModal()" class="px-4 py-2 rounded-xl bg-sandWarm-100 text-xs font-black cursor-pointer">إغلاق</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-emeraldLuxury-900 text-goldLuxury-300 text-xs font-black cursor-pointer">حفظ ومزامنة</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emeraldLuxury-900 text-goldLuxury-300 text-xs font-black cursor-pointer">حفظ الإعدادات</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- نافذة سحابة الصور المستقلة (Cloudinary / ImgBB) -->
+  <!-- نافذة إعدادات سحابة الصور -->
   <div id="image-cloud-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeImageCloudModal()">
     <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden border border-sandWarm-200 shadow-2xl animate-fade-up" onclick="event.stopPropagation()">
       <div class="luxury-pattern p-5 text-white flex items-center justify-between">
         <div>
-          <span class="text-[11px] font-bold text-goldLuxury-300">استضافة الصور السحابية</span>
+          <span class="text-[11px] font-bold text-goldLuxury-300">رفع وتخزين الصور</span>
           <h3 class="text-lg font-black mt-0.5">إعدادات سحابة الصور</h3>
         </div>
         <button type="button" onclick="closeImageCloudModal()" class="w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center cursor-pointer">✕</button>
@@ -967,12 +970,12 @@
           <input id="cld-cloud-name" type="text" placeholder="your-cloud-name" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
-          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">Cloudinary Upload Preset (Unsigned)</label>
+          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">Cloudinary Upload Preset</label>
           <input id="cld-upload-preset" type="text" placeholder="unsigned_preset" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
-          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">ImgBB API Key (اختياري كسحابة بديلة)</label>
-          <input id="imgbb-api-key" type="text" placeholder="imgbb_api_key" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">ImgBB API Key (اختياري)</label>
+          <input id="imgbb-api-key" type="text" placeholder="ImgBB API Key" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" onclick="closeImageCloudModal()" class="px-4 py-2 rounded-xl bg-sandWarm-100 text-xs font-black cursor-pointer">إغلاق</button>
@@ -995,7 +998,7 @@
     // إعدادات الربط والمزامنة الافتراضية لضمان عمل التزامن الكامل مباشرة
     const DEFAULT_GH_BRIDGE = {
       owner: 'ncbonlin-ctrl',
-      repo: 'althabi-properties',
+      repo: 'Algods',
       token: ''
     };
 
@@ -1125,6 +1128,7 @@
     let lastSyncVersion = 0;
     const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
     const SHARED_SYNC_FALLBACK_URL = 'https://kvdb.io/A8x9K2mP4qR7vT1wY3zN6/althabi_master_state';
+    const SHARED_SYNC_ENDPOINT_KEY = 'althabi_custom_cloud_endpoint_v1';
     const WINDOW_NAME_STATE_PREFIX = 'ALTHABI_UNIFIED_STATE_V2:';
     let activeSyncInFlight = false;
     let pendingSyncRequest = false;
@@ -1431,41 +1435,68 @@
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
           p => p && p.id && !deletedPropertyIds.includes(p.id)
         );
-        properties = cleanList;
-        const effectiveVer = Number(ver) || getCurrentSyncVersion();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
-        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(deletedPropertyIds));
-        localStorage.setItem('althabi_sync_version_v1', String(effectiveVer));
-        persistUnifiedWindowState(effectiveVer);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanList));
+        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(new Set(deletedPropertyIds))));
+        localStorage.setItem('althabi_sync_version_v1', String(ver));
       } catch (e) {}
+      persistUnifiedWindowState(ver);
     }
 
     function broadcastPropertiesUpdate(ver = getCurrentSyncVersion()) {
       try {
-        if (crossTabChannel) {
+        const cleanList = (Array.isArray(properties) ? properties : []).filter(
+          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        );
+        if (crossTabChannel && typeof crossTabChannel.postMessage === 'function') {
           crossTabChannel.postMessage({
             type: 'PROPERTIES_SYNC_UPDATE',
             syncVersion: ver,
-            properties,
-            deletedPropertyIds,
-            sentAt: Date.now()
+            properties: cleanList,
+            deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
           });
         }
       } catch (e) {}
     }
 
-    function triggerInstantFullSync(silent = false) {
-      purgeStaleCacheAndBuffers();
+    function triggerInstantFullSync(pushRemote = true) {
       const ver = bumpSyncVersion();
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
-      pushLatestToSharedCloudLive(ver);
-      pushLatestToFirestoreLive(ver);
-      pushLatestToGitHubLive(ver);
-      if (!silent) {
-        showToast('تم دفع ومزامنة التحديثات على القنوات المربوطة والمتصفحات', 'success');
+      if (pushRemote) {
+        Promise.allSettled([
+          pushLatestToSharedCloudLive(ver),
+          pushLatestToFirestoreLive(ver),
+          pushLatestToGitHubLive(ver)
+        ]).catch(() => {});
       }
+    }
+
+    function getCustomCloudEndpoint() {
+      try {
+        return (localStorage.getItem(SHARED_SYNC_ENDPOINT_KEY) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function setCustomCloudEndpoint(url) {
+      try {
+        const clean = String(url || '').trim();
+        if (clean) {
+          localStorage.setItem(SHARED_SYNC_ENDPOINT_KEY, clean);
+        } else {
+          localStorage.removeItem(SHARED_SYNC_ENDPOINT_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function getActiveCloudEndpoints() {
+      const customUrl = getCustomCloudEndpoint();
+      const list = [];
+      if (customUrl) list.push(customUrl);
+      list.push(SHARED_SYNC_BIN_URL, SHARED_SYNC_FALLBACK_URL);
+      return Array.from(new Set(list.filter(Boolean)));
     }
 
     async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
@@ -1480,22 +1511,33 @@
           deletedPropertyIds: [...deletedPropertyIds]
         };
         const bodyStr = JSON.stringify(payload);
-        const reqOpts = {
-          method: 'PUT',
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-            'Cache-Control': 'no-cache'
-          },
-          body: bodyStr
-        };
-        const [r1, r2] = await Promise.allSettled([
-          safeFetchWithTimeout(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}`, reqOpts, 2500),
-          safeFetchWithTimeout(`${SHARED_SYNC_FALLBACK_URL}?_t=${Date.now()}`, { ...reqOpts, method: 'POST' }, 2500)
-        ]);
-        const ok1 = r1.status === 'fulfilled' && r1.value && r1.value.ok;
-        const ok2 = r2.status === 'fulfilled' && r2.value && r2.value.ok;
-        return Boolean(ok1 || ok2);
+        const endpoints = getActiveCloudEndpoints();
+        const attempts = endpoints.flatMap(url => {
+          const sep = url.includes('?') ? '&' : '?';
+          const target = `${url}${sep}_t=${Date.now()}`;
+          return [
+            safeFetchWithTimeout(target, {
+              method: 'PUT',
+              cache: 'no-store',
+              headers: {
+                'Content-Type': 'application/json',
+                'Cache-Control': 'no-cache'
+              },
+              body: bodyStr
+            }, 3500),
+            safeFetchWithTimeout(target, {
+              method: 'POST',
+              cache: 'no-store',
+              headers: {
+                'Content-Type': 'application/json',
+                'Cache-Control': 'no-cache'
+              },
+              body: bodyStr
+            }, 3500)
+          ];
+        });
+        const results = await Promise.allSettled(attempts);
+        return results.some(r => r.status === 'fulfilled' && r.value && r.value.ok);
       } catch (e) {
         return false;
       }
@@ -2785,18 +2827,21 @@
     async function pullLatestFromSharedCloudLive() {
       try {
         const fetchOpts = { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } };
-        const [r1, r2] = await Promise.allSettled([
-          safeFetchWithTimeout(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}`, fetchOpts, 2500),
-          safeFetchWithTimeout(`${SHARED_SYNC_FALLBACK_URL}?_t=${Date.now()}`, fetchOpts, 2500)
-        ]);
+        const endpoints = getActiveCloudEndpoints();
+        const requests = endpoints.map(url => {
+          const sep = url.includes('?') ? '&' : '?';
+          return safeFetchWithTimeout(`${url}${sep}_t=${Date.now()}`, fetchOpts, 3500);
+        });
+        const settled = await Promise.allSettled(requests);
         let bestData = null;
-        for (const r of [r1, r2]) {
+        for (const r of settled) {
           if (r.status === 'fulfilled' && r.value && r.value.ok) {
             try {
               const d = await r.value.json();
-              if (d && Array.isArray(d.properties)) {
-                if (!bestData || (Number(d.syncVersion) || 0) >= (Number(bestData.syncVersion) || 0)) {
-                  bestData = d;
+              const candidate = d && Array.isArray(d.properties) ? d : (d?.data && Array.isArray(d.data.properties) ? d.data : null);
+              if (candidate) {
+                if (!bestData || (Number(candidate.syncVersion) || 0) >= (Number(bestData.syncVersion) || 0)) {
+                  bestData = candidate;
                 }
               }
             } catch (parseErr) {}
