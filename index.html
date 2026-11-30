@@ -991,21 +991,21 @@
     const GH_BRIDGE_KEY = 'althabi_github_bridge_v1';
     const CLD_CLOUD_KEY = 'althabi_cloudinary_v1';
     const FB_CONFIG_KEY = 'althabi_firebase_firestore_v1';
-    const BACKUP_HISTORY_KEY = 'althabi_backup_snapshots_v1';
-
-    // إعدادات الربط والمزامنة الافتراضية لضمان عمل التزامن الكامل مباشرة
+    // إعدادات الربط والمزامنة الافتراضية (تُضبط من لوحة الإدارة أو من بيانات المستودع الفعلي)
     const DEFAULT_GH_BRIDGE = {
-      owner: 'ncbonlin-ctrl',
-      repo: 'althabi-properties',
+      owner: '',
+      repo: '',
+      branch: 'main',
+      path: 'properties-sync.json',
       token: ''
     };
 
     const DEFAULT_FB_CONFIG = {
-      projectId: 'althabi-real-estate',
+      projectId: '',
       apiKey: '',
       collection: 'properties',
-      firebaseEnabled: true,
-      firestoreEnabled: true
+      firebaseEnabled: false,
+      firestoreEnabled: false
     };
 
     const DEFAULT_CLD_CONFIG = {
@@ -1120,213 +1120,15 @@
     let liveSharedCloudPollTimer = null;
     let liveFirestoreWriteTimer = null;
     let lastSyncVersion = 0;
-    const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
-
-    // تنظيف أي ذاكرة مؤقتة أو مفاتيح قديمة عالقة دون مسح البيانات النشطة أو التسبب بتجميد
-    function purgeStaleCacheAndBuffers() {
-      try {
-        const stalePrefixes = ['althabi_cache_', 'althabi_draft_cache_', 'tmp_prop_'];
-        Object.keys(localStorage).forEach(key => {
-          if (stalePrefixes.some(p => key.startsWith(p))) {
-            localStorage.removeItem(key);
-          }
-        });
-        if ('caches' in window && typeof caches.keys === 'function') {
-          caches.keys().then(names => names.forEach(name => caches.delete(name))).catch(() => {});
-        }
-      } catch (e) {}
-    }
-
-    function applyIncomingRemoteState(remoteList, remoteDeleted, remoteVersion) {
-      if (!Array.isArray(remoteList)) return;
-      const incomingVer = Number(remoteVersion) || 0;
-      const currentVer = getCurrentSyncVersion();
-      const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
-      if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer) return;
-
-      const mergedDeleted = Array.from(
-        new Set([...(Array.isArray(deletedPropertyIds) ? deletedPropertyIds : []), ...(Array.isArray(remoteDeleted) ? remoteDeleted : [])])
-      );
-      const filtered = remoteList.filter(p => p && p.id && !mergedDeleted.includes(p.id));
-
-      deletedPropertyIds = mergedDeleted;
-      properties = filtered;
-      if (incomingVer > 0) {
-        lastSyncVersion = incomingVer;
-        window.__althabiForceMasterVersion = incomingVer;
-        try {
-          localStorage.setItem('althabi_sync_version_v1', String(incomingVer));
-        } catch (e) {}
-      }
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
-        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(deletedPropertyIds));
-      } catch (e) {}
-
-      renderProperties();
-      updateLastSyncIndicator();
-    }
-
-    function getCurrentSyncVersion() {
-      try {
-        const stored = Number(localStorage.getItem('althabi_sync_version_v1') || '0') || 0;
-        const winVer = Number(window.__althabiForceMasterVersion || '0') || 0;
-        return Math.max(lastSyncVersion || 0, stored, winVer);
-      } catch (e) {
-        return lastSyncVersion || 0;
-      }
-    }
-
-    function bumpSyncVersion() {
-      const nextVer = getCurrentSyncVersion() + 1;
-      lastSyncVersion = nextVer;
-      window.__althabiForceMasterVersion = nextVer;
-      try {
-        localStorage.setItem('althabi_sync_version_v1', String(nextVer));
-      } catch (e) {}
-      return nextVer;
-    }
-
-    function ensureDefaultSyncConnections() {
-      try {
-        if (!localStorage.getItem(GH_BRIDGE_KEY)) {
-          localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(DEFAULT_GH_BRIDGE));
-        }
-        if (!localStorage.getItem(FB_CONFIG_KEY)) {
-          localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(DEFAULT_FB_CONFIG));
-        }
-        if (!localStorage.getItem(CLD_CLOUD_KEY)) {
-          localStorage.setItem(CLD_CLOUD_KEY, JSON.stringify(DEFAULT_CLD_CONFIG));
-        }
-        const existingDeleted = JSON.parse(localStorage.getItem(DELETED_IDS_KEY) || '[]');
-        const mergedDeleted = Array.from(new Set([
-          ...(Array.isArray(existingDeleted) ? existingDeleted : []),
-          ...EXTRACTED_BACKUP_BUNDLE.deletedIds
-        ]));
-        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(mergedDeleted));
-      } catch (e) {}
-    }
-
-    async function uploadFileToCloudinaryDirect(file) {
-      let cld = {};
-      try { cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}'); } catch (e) {}
-      const cloudName = (cld.cloudName || '').trim();
-      const uploadPreset = (cld.uploadPreset || '').trim();
-      if (!cloudName || !uploadPreset || !file) return '';
-      const fd = new FormData();
-      fd.append('file', file);
-      fd.append('upload_preset', uploadPreset);
-      const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
-        method: 'POST',
-        body: fd
-      });
-      if (!res.ok) return '';
-      const data = await res.json();
-      return data?.secure_url || data?.url || '';
-    }
-
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-      const palette = type === 'success'
-        ? 'bg-emeraldLuxury-950 text-goldLuxury-300 border-goldLuxury-400/60'
-        : type === 'error'
-          ? 'bg-rose-950 text-rose-100 border-rose-400/60'
-          : 'bg-emeraldLuxury-900 text-white border-emeraldLuxury-600';
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-black text-center animate-fade-up ${palette}`;
-      el.textContent = message;
-      container.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s ease';
-        setTimeout(() => el.remove(), 260);
-      }, 2800);
-    }
-
-    function updateLastSyncIndicator() {
-      const textEl = document.getElementById('last-sync-text');
-      const fbText = document.getElementById('firebase-status-text');
-      const fsLabel = document.getElementById('firestore-status-label');
-      const fbDot = document.getElementById('firebase-status-dot');
-      const ghText = document.getElementById('github-bridge-btn-label');
-      let gh = {};
-      let fb = {};
-      try {
-        gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
-        fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
-      } catch (e) {}
-
-      const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
-      const apiKey = (fb.apiKey || '').trim();
-      const hasRealFirestore = Boolean(projectId && apiKey);
-      const hasRealGitHub = Boolean((gh.owner || '').trim() && (gh.repo || '').trim() && (gh.token || '').trim());
-      const hasGitHubRead = Boolean((gh.owner || '').trim() && (gh.repo || '').trim());
-
-      if (textEl) {
-        if (hasRealFirestore && hasRealGitHub) {
-          textEl.textContent = 'متزامن لحظياً (Firestore + Firebase + GitHub)';
-        } else if (hasRealFirestore) {
-          textEl.textContent = `متزامن لحظياً (Firestore: ${projectId})`;
-        } else if (hasRealGitHub) {
-          textEl.textContent = 'متزامن لحظياً (GitHub + سحابي)';
-        } else if (hasGitHubRead) {
-          textEl.textContent = 'متزامن لحظياً (GitHub قراءة + سحابي)';
-        } else {
-          textEl.textContent = 'متزامن لحظياً (أضف API Key لربط Firestore مباشرة)';
-        }
-      }
-
-      if (fbText) {
-        fbText.textContent = projectId ? `Firebase: ${projectId}` : 'إعداد Firebase';
-      }
-      if (fsLabel) {
-        fsLabel.textContent = hasRealFirestore ? 'Firestore متصل ✓' : 'ربط Firestore';
-      }
-      if (fbDot) {
-        fbDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${hasRealFirestore ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
-      }
-      if (ghText) {
-        ghText.textContent = hasRealGitHub
-          ? `GitHub: ${gh.repo}`
-          : (hasGitHubRead ? `GitHub متصل (${gh.repo})` : 'ربط GitHub');
-      }
-    }
-
-    async function testAndConnectFirestoreNow() {
-      let fb = {};
-      try {
-        fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
-      } catch (e) {}
-      const projectId = (document.getElementById('fb-project-id')?.value || fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
-      const apiKey = (document.getElementById('fb-api-key')?.value || fb.apiKey || '').trim();
-      const collection = (document.getElementById('fb-collection')?.value || fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
-      const badgeEl = document.getElementById('fb-live-connection-badge');
-
-      if (!projectId) {
-        if (badgeEl) badgeEl.textContent = 'حالة الربط: أدخل Project ID أولاً';
-        showToast('يرجى إدخال Firebase Project ID أولاً', 'error');
-        return;
-      }
-
-      const updatedCfg = {
-        ...DEFAULT_FB_CONFIG,
-        ...fb,
-        projectId,
-        apiKey,
-        collection,
-        firebaseEnabled: true,
-        firestoreEnabled: true
-      };
+    let lastConnectionDiagnostics = {
+      firebaseConfigured: false,
+      firestoreReachable: false,
+      firestoreError: '',
+      githubConfigured: false,
+      githubReadable: false,
+      githubWritable: false,
+      githubError: ''
+    };
       try {
         localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(updatedCfg));
       } catch (e) {}
@@ -1348,75 +1150,235 @@
           showToast(`تم الاتصال بقاعدة بيانات Firestore (${projectId}) ومزامنة العقارات`, 'success');
         } else {
           if (badgeEl) badgeEl.textContent = 'حالة الربط: تحقق من API Key أو قواعد Firestore';
-          showToast('تعذر التحقق من Firestore — راجع API Key وقواعد Rules', 'error');
+    function ensureDefaultSyncConnections() {
+      try {
+        if (!localStorage.getItem(GH_BRIDGE_KEY)) {
+          localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(DEFAULT_GH_BRIDGE));
         }
-      } catch (err) {
-        if (badgeEl) badgeEl.textContent = 'حالة الربط: خطأ في الشبكة أثناء الاتصال';
-        showToast('حدث خطأ في الاتصال بـ Firestore', 'error');
+        if (!localStorage.getItem(FB_CONFIG_KEY)) {
+          localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(DEFAULT_FB_CONFIG));
+        }
+        if (!localStorage.getItem(CLD_CLOUD_KEY)) {
+          localStorage.setItem(CLD_CLOUD_KEY, JSON.stringify(DEFAULT_CLD_CONFIG));
+        }
+        const existingDeleted = JSON.parse(localStorage.getItem(DELETED_IDS_KEY) || '[]');
+        const mergedDeleted = Array.from(new Set([
+          ...(Array.isArray(existingDeleted) ? existingDeleted : []),
+          ...EXTRACTED_BACKUP_BUNDLE.deletedIds
+        ]));
+        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(mergedDeleted));
+      } catch (e) {}
+    }
+    function updateLastSyncIndicator() {
+      const textEl = document.getElementById('last-sync-text');
+      const fbText = document.getElementById('firebase-status-text');
+      const fsLabel = document.getElementById('firestore-status-label');
+      const fbDot = document.getElementById('firebase-status-dot');
+      const ghText = document.getElementById('github-bridge-btn-label');
+      let gh = {};
+      let fb = {};
+      try {
+        gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
+        fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+      } catch (e) {}
+
+      const projectId = (fb.projectId || '').trim();
+      const apiKey = (fb.apiKey || '').trim();
+      const hasFirebaseProject = Boolean(projectId);
+      const hasFirestoreWrite = Boolean(projectId && apiKey);
+      const ghOwner = (gh.owner || '').trim();
+      const ghRepo = (gh.repo || '').trim();
+      const ghToken = (gh.token || '').trim();
+      const hasGitHubTarget = Boolean(ghOwner && ghRepo);
+      const hasGitHubWrite = Boolean(ghOwner && ghRepo && ghToken);
+
+      lastConnectionDiagnostics.firebaseConfigured = hasFirebaseProject;
+      lastConnectionDiagnostics.githubConfigured = hasGitHubTarget;
+      lastConnectionDiagnostics.githubWritable = hasGitHubWrite;
+
+      if (textEl) {
+        if (hasFirestoreWrite && hasGitHubWrite) {
+          textEl.textContent = `مربوط بـ Firestore (${projectId}) و GitHub (${ghOwner}/${ghRepo})`;
+        } else if (hasFirestoreWrite) {
+          textEl.textContent = `Firestore متصل (${projectId}) — GitHub غير مضبوط`;
+        } else if (hasGitHubWrite) {
+          textEl.textContent = `GitHub متصل (${ghOwner}/${ghRepo}) — أضف بيانات Firestore`;
+        } else if (hasGitHubTarget) {
+          textEl.textContent = `GitHub مضبوط (${ghOwner}/${ghRepo}) — أضف Token للدفع وFirestore`;
+        } else if (hasFirebaseProject) {
+          textEl.textContent = `Firebase (${projectId}) مضبوط — أضف API Key وبيانات GitHub`;
+        } else {
+          textEl.textContent = 'يلزم إدخال بيانات Firebase و Firestore و GitHub لإتمام الربط السحابي';
+        }
+      }
+
+      if (fbText) {
+        fbText.textContent = hasFirebaseProject ? `Firebase: ${projectId}` : 'ربط Firebase';
+      }
+      if (fsLabel) {
+        if (lastConnectionDiagnostics.firestoreReachable) {
+          fsLabel.textContent = 'Firestore متصل ✓';
+        } else if (hasFirestoreWrite) {
+          fsLabel.textContent = 'Firestore مضبوط';
+        } else {
+          fsLabel.textContent = 'ربط Firestore';
+        }
+      }
+      if (fbDot) {
+        fbDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${
+          lastConnectionDiagnostics.firestoreReachable
+            ? 'bg-emerald-400 animate-pulse'
+            : (hasFirebaseProject ? 'bg-amber-400' : 'bg-rose-400')
+        }`;
+      }
+      if (ghText) {
+        if (hasGitHubWrite) {
+          ghText.textContent = `GitHub: ${ghOwner}/${ghRepo} ✓`;
+        } else if (hasGitHubTarget) {
+          ghText.textContent = `GitHub: ${ghOwner}/${ghRepo}`;
+        } else {
+          ghText.textContent = 'ربط GitHub';
+        }
       }
     }
 
-    function savePropertiesToStorage(ver = getCurrentSyncVersion()) {
-      try {
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
-        );
-        properties = cleanList;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
-        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(deletedPropertyIds));
-        localStorage.setItem('althabi_sync_version_v1', String(ver));
-      } catch (e) {}
-    }
+    async function verifyGitHubConnectionDiagnostics(gh) {
+      const owner = (gh.owner || '').trim();
+      const repo = (gh.repo || '').trim();
+      const branch = (gh.branch || 'main').trim() || 'main';
+      const filePath = (gh.path || 'properties-sync.json').trim() || 'properties-sync.json';
+      const token = (gh.token || '').trim();
 
-    function broadcastPropertiesUpdate(ver = getCurrentSyncVersion()) {
+      if (!owner || !repo) {
+        lastConnectionDiagnostics.githubReadable = false;
+        lastConnectionDiagnostics.githubWritable = false;
+        lastConnectionDiagnostics.githubError = 'لم يتم إدخال اسم المستخدم (Owner) أو المستودع (Repo)';
+        return { ok: false, reason: lastConnectionDiagnostics.githubError };
+      }
+
       try {
-        if (crossTabChannel) {
-          crossTabChannel.postMessage({
-            type: 'PROPERTIES_SYNC_UPDATE',
-            syncVersion: ver,
-            properties,
-            deletedPropertyIds,
-            sentAt: Date.now()
-          });
+        const repoRes = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+          cache: 'no-store',
+          headers: token ? { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } : { Accept: 'application/vnd.github+json' }
+        });
+        if (!repoRes.ok) {
+          const msg = repoRes.status === 404
+            ? 'المستودع غير موجود أو خاص ويحتاج إلى Token صالح'
+            : `تعذر الوصول للمستودع (رمز الحالة ${repoRes.status})`;
+          lastConnectionDiagnostics.githubReadable = false;
+          lastConnectionDiagnostics.githubWritable = false;
+          lastConnectionDiagnostics.githubError = msg;
+          return { ok: false, reason: msg };
         }
-      } catch (e) {}
+        const repoJson = await repoRes.json();
+        lastConnectionDiagnostics.githubReadable = true;
+        lastConnectionDiagnostics.githubWritable = Boolean(token && repoJson?.permissions?.push !== false);
+        lastConnectionDiagnostics.githubError = token
+          ? ''
+          : 'تم التحقق من المستودع، لكن يلزم إدخال Token للدفع المباشر إلى GitHub';
+
+        // التحقق من وجود ملف المزامنة أو إمكانية قراءته
+        const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(branch)}/${encodeURIComponent(filePath)}?_t=${Date.now()}`;
+        const rawRes = await fetch(rawUrl, { cache: 'no-store' });
+        return {
+          ok: true,
+          fileExists: rawRes.ok,
+          writable: Boolean(token),
+          reason: lastConnectionDiagnostics.githubError
+        };
+      } catch (err) {
+        const msg = 'تعذر الاتصال بواجهة GitHub API (تحقق من الشبكة أو اسم المستودع)';
+        lastConnectionDiagnostics.githubReadable = false;
+        lastConnectionDiagnostics.githubWritable = false;
+        lastConnectionDiagnostics.githubError = msg;
+        return { ok: false, reason: msg };
+      }
     }
 
+    async function testAndConnectFirestoreNow() {
+      let fb = {};
+      let gh = {};
+      try {
+        fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+        gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
+      } catch (e) {}
+      const projectId = (document.getElementById('fb-project-id')?.value || fb.projectId || '').trim();
+      const apiKey = (document.getElementById('fb-api-key')?.value || fb.apiKey || '').trim();
+      const collection = (document.getElementById('fb-collection')?.value || fb.collection || 'properties').trim() || 'properties';
+      const badgeEl = document.getElementById('fb-live-connection-badge');
+
+      if (!projectId) {
+        lastConnectionDiagnostics.firestoreReachable = false;
+        lastConnectionDiagnostics.firestoreError = 'لم يتم إدخال Firebase Project ID';
+        if (badgeEl) badgeEl.textContent = 'حالة الربط: أدخل Project ID أولاً';
+        updateLastSyncIndicator();
+        showToast('يرجى إدخال Firebase Project ID أولاً', 'error');
+        return;
+      }
+
+      const updatedCfg = {
+        ...DEFAULT_FB_CONFIG,
+        ...fb,
+        projectId,
+        apiKey,
+        collection,
+        firebaseEnabled: true,
+        firestoreEnabled: Boolean(apiKey)
+      };
+      try {
+        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(updatedCfg));
+      } catch (e) {}
+      updateLastSyncIndicator();
+
+      if (!apiKey) {
+        lastConnectionDiagnostics.firestoreReachable = false;
+        lastConnectionDiagnostics.firestoreError = 'مفتاح Web API Key غير مُدخل';
+        if (badgeEl) badgeEl.textContent = `حالة الربط: المشروع (${projectId}) محفوظ — يلزم Web API Key للاتصال بـ Firestore`;
+        updateLastSyncIndicator();
+        showToast('تم حفظ مشروع Firebase، أضف Web API Key لفحص والاتصال بـ Firestore', 'info');
+        return;
+      }
+
+      try {
+        const testUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(collection)}?key=${encodeURIComponent(apiKey)}&pageSize=1`;
+        const res = await fetch(testUrl, { cache: 'no-store' });
+        if (res.ok) {
+          lastConnectionDiagnostics.firestoreReachable = true;
+          lastConnectionDiagnostics.firestoreError = '';
+          if (badgeEl) badgeEl.textContent = `حالة الربط: متصل بنجاح بـ Firestore (${projectId})`;
+          window.__althabiFirestoreWarned = false;
+          updateLastSyncIndicator();
+          await pushLatestToFirestoreLive(getCurrentSyncVersion());
+          if ((gh.owner || '').trim() && (gh.repo || '').trim()) {
+            await verifyGitHubConnectionDiagnostics(gh);
+          }
+          showToast(`تم التحقق من اتصال Firestore (${projectId}) بنجاح`, 'success');
+        } else {
+          lastConnectionDiagnostics.firestoreReachable = false;
+          lastConnectionDiagnostics.firestoreError = `فشل التحقق من Firestore (رمز الحالة ${res.status})`;
+          if (badgeEl) badgeEl.textContent = `حالة الربط: فشل الاتصال (${res.status}) — راجع API Key وقواعد Firestore`;
+          updateLastSyncIndicator();
+          showToast('تعذر التحقق من Firestore — راجع API Key وقواعد Rules', 'error');
+        }
+      } catch (err) {
+        lastConnectionDiagnostics.firestoreReachable = false;
+        lastConnectionDiagnostics.firestoreError = 'تعذر الوصول إلى خوادم Firestore';
+        if (badgeEl) badgeEl.textContent = 'حالة الربط: خطأ في الشبكة أثناء الاتصال';
+        updateLastSyncIndicator();
+        showToast('حدث خطأ في الاتصال بـ Firestore', 'error');
+      }
+    }
     function triggerInstantFullSync(silent = false) {
       purgeStaleCacheAndBuffers();
       const ver = bumpSyncVersion();
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
-      pushLatestToSharedCloudLive(ver);
       pushLatestToFirestoreLive(ver);
       pushLatestToGitHubLive(ver);
       if (!silent) {
-        showToast('تم دفع ومزامنة التحديثات على القنوات المربوطة والمتصفحات', 'success');
+        showToast('تم تحديث البيانات محلياً وإرسالها إلى القنوات السحابية المربوطة', 'success');
       }
-    }
-
-    async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
-      try {
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
-        );
-        const payload = {
-          syncVersion: ver,
-          updatedAt: new Date().toISOString(),
-          properties: cleanList,
-          deletedPropertyIds: [...deletedPropertyIds]
-        };
-        await fetch(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}`, {
-          method: 'PUT',
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-            'Cache-Control': 'no-cache'
-          },
-          body: JSON.stringify(payload)
-        }).catch(() => {});
-      } catch (e) {}
     }
 
     async function pushLatestToFirestoreLive(ver = getCurrentSyncVersion()) {
@@ -1446,9 +1408,90 @@
             }
           })
         });
-        if (!res.ok && !window.__althabiFirestoreWarned) {
-          window.__althabiFirestoreWarned = true;
-          showToast('تحقق من Project ID و API Key وقواعد Firestore للكتابة', 'error');
+        if (!res.ok) {
+          lastConnectionDiagnostics.firestoreReachable = false;
+          lastConnectionDiagnostics.firestoreError = `فشل الكتابة في Firestore (${res.status})`;
+          updateLastSyncIndicator();
+          if (!window.__althabiFirestoreWarned) {
+            window.__althabiFirestoreWarned = true;
+            showToast('تحقق من Project ID و API Key وقواعد Firestore للكتابة', 'error');
+          }
+        } else {
+          lastConnectionDiagnostics.firestoreReachable = true;
+          lastConnectionDiagnostics.firestoreError = '';
+          updateLastSyncIndicator();
+        }
+      } catch (e) {}
+    }
+
+    function encodeBase64Utf8(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) {
+        bin += String.fromCharCode(bytes[i]);
+      }
+      return btoa(bin);
+    }
+
+    async function pushLatestToGitHubLive(ver = getCurrentSyncVersion()) {
+      try {
+        const gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
+        if (!gh.owner || !gh.repo || !gh.token) return;
+        const branch = (gh.branch || 'main').trim() || 'main';
+        const filePath = (gh.path || 'properties-sync.json').trim() || 'properties-sync.json';
+        const cleanList = (Array.isArray(properties) ? properties : []).filter(
+          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        );
+        const payloadObj = {
+          syncVersion: ver,
+          updatedAt: new Date().toISOString(),
+          properties: cleanList,
+          deletedPropertyIds: [...deletedPropertyIds]
+        };
+        const apiUrl = `https://api.github.com/repos/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/contents/${encodeURIComponent(filePath)}`;
+        let existingSha = '';
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: {
+            Authorization: `Bearer ${gh.token}`,
+            Accept: 'application/vnd.github+json'
+          }
+        });
+        if (getRes.ok) {
+          const getJson = await getRes.json();
+          existingSha = getJson?.sha || '';
+        }
+
+        const putBody = {
+          message: `Sync properties v${ver} from Al-Thabi Dashboard`,
+          content: encodeBase64Utf8(JSON.stringify(payloadObj, null, 2)),
+          branch
+        };
+        if (existingSha) putBody.sha = existingSha;
+
+        const putRes = await fetch(apiUrl, {
+          method: 'PUT',
+          cache: 'no-store',
+          headers: {
+            Authorization: `Bearer ${gh.token}`,
+            Accept: 'application/vnd.github+json',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(putBody)
+        });
+        if (!putRes.ok) {
+          lastConnectionDiagnostics.githubWritable = false;
+          lastConnectionDiagnostics.githubError = `تعذر الدفع إلى GitHub (${putRes.status})`;
+          updateLastSyncIndicator();
+          if (!window.__althabiGitHubWarned) {
+            window.__althabiGitHubWarned = true;
+            showToast('تعذر الدفع إلى GitHub — تحقق من صلاحية Token واسم المستودع', 'error');
+          }
+        } else {
+          lastConnectionDiagnostics.githubReadable = true;
+          lastConnectionDiagnostics.githubWritable = true;
+          lastConnectionDiagnostics.githubError = '';
+          updateLastSyncIndicator();
         }
       } catch (e) {}
     }
@@ -2436,10 +2479,9 @@
 
       if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
       liveSharedCloudPollTimer = setInterval(() => {
-        pullLatestFromSharedCloudLive();
         pullLatestFromFirestoreLive();
         pullLatestFromGitHubLive();
-      }, 2000);
+      }, 5000);
     }
 
     function bindLiveAdminMutationWatchers() {
@@ -2450,13 +2492,45 @@
       });
     }
 
-    async function pullLatestFromSharedCloudLive() {
+    async function pullLatestFromFirestoreLive() {
       try {
-        const res = await fetch(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}`, {
-          cache: 'no-store',
-          headers: { 'Cache-Control': 'no-cache' }
-        });
+        const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+        const projectId = (fb.projectId || '').trim();
+        const apiKey = (fb.apiKey || '').trim();
+        const col = (fb.collection || 'properties').trim();
+        if (!projectId || !apiKey) return;
+        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}&_t=${Date.now()}`;
+        const res = await fetch(docUrl, { cache: 'no-store' });
+        if (!res.ok) {
+          lastConnectionDiagnostics.firestoreReachable = false;
+          updateLastSyncIndicator();
+          return;
+        }
+        lastConnectionDiagnostics.firestoreReachable = true;
+        updateLastSyncIndicator();
+        const docJson = await res.json();
+        const rawPayload = docJson?.fields?.payload?.stringValue;
+        if (!rawPayload) return;
+        const parsed = JSON.parse(rawPayload);
+        if (parsed && Array.isArray(parsed.properties)) {
+          applyIncomingRemoteState(parsed.properties, parsed.deletedPropertyIds, parsed.syncVersion);
+        }
+      } catch (e) {}
+    }
+
+    async function pullLatestFromGitHubLive() {
+      try {
+        const gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
+        const owner = (gh.owner || '').trim();
+        const repo = (gh.repo || '').trim();
+        const branch = (gh.branch || 'main').trim() || 'main';
+        const filePath = (gh.path || 'properties-sync.json').trim() || 'properties-sync.json';
+        if (!owner || !repo) return;
+        const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(branch)}/${encodeURIComponent(filePath)}?_t=${Date.now()}`;
+        const res = await fetch(rawUrl, { cache: 'no-store' });
         if (!res.ok) return;
+        lastConnectionDiagnostics.githubReadable = true;
+        updateLastSyncIndicator();
         const data = await res.json();
         if (data && Array.isArray(data.properties)) {
           applyIncomingRemoteState(data.properties, data.deletedPropertyIds, data.syncVersion);
@@ -2531,25 +2605,25 @@
         .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
       savePropertiesToStorage(getCurrentSyncVersion());
     }
-
-    // التحقق من جلسة المشرف المحفوظة عند تحميل الصفحة
-    function checkSavedAdminSession() {
-      try {
-        const saved = localStorage.getItem(ADMIN_AUTH_KEY);
-        if (saved === 'authenticated') {
-          setAdminLoggedInState(true, 'ncbonlin@gmail.com');
-          return;
+    // مزامنة يدوية فورية لجميع العقارات وفحص الربط الفعلي
+    async function syncAllPropertiesNow() {
+      let gh = {};
+      try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
+      triggerInstantFullSync(true);
+      await pullLatestFromFirestoreLive();
+      await pullLatestFromGitHubLive();
+      if ((gh.owner || '').trim() && (gh.repo || '').trim()) {
+        const ghDiag = await verifyGitHubConnectionDiagnostics(gh);
+        if (!ghDiag.ok) {
+          showToast(`تنبيه GitHub: ${ghDiag.reason}`, 'error');
+        } else if (ghDiag.reason) {
+          showToast(ghDiag.reason, 'info');
+        } else {
+          showToast('تمت مزامنة البيانات والتحقق من اتصال GitHub و Firestore', 'success');
         }
-      } catch (e) {}
-      setAdminLoggedInState(false);
-    }
-
-    // مزامنة يدوية فورية لجميع العقارات
-    function syncAllPropertiesNow() {
-      triggerInstantFullSync(false);
-      pullLatestFromSharedCloudLive();
-      pullLatestFromFirestoreLive();
-      pullLatestFromGitHubLive();
+      } else {
+        showToast('تمت مزامنة البيانات محلياً — أدخل بيانات GitHub و Firestore لربطهما فعلياً', 'info');
+      }
       renderProperties();
     }
 
@@ -2612,13 +2686,23 @@
       const cfg = {
         owner: (document.getElementById('gh-owner')?.value || '').trim(),
         repo: (document.getElementById('gh-repo')?.value || '').trim(),
+        branch: 'main',
+        path: 'properties-sync.json',
         token: (document.getElementById('gh-token')?.value || '').trim()
       };
       try { localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(cfg)); } catch (err) {}
       window.__althabiGitHubWarned = false;
       closeGitHubBridgeModal();
       updateLastSyncIndicator();
-      triggerInstantFullSync(false);
+      verifyGitHubConnectionDiagnostics(cfg).then(res => {
+        if (!res.ok) {
+          showToast(`GitHub: ${res.reason}`, 'error');
+        } else if (res.reason) {
+          showToast(res.reason, 'info');
+        } else {
+          triggerInstantFullSync(false);
+        }
+      });
     }
 
     function openImageCloudModal() {
@@ -2821,7 +2905,6 @@
       updateLastSyncIndicator();
       initCrossBrowserSync();
       bindLiveAdminMutationWatchers();
-      pullLatestFromSharedCloudLive();
       pullLatestFromFirestoreLive();
       pullLatestFromGitHubLive();
     }
@@ -2834,4 +2917,3 @@
   </script>
 </body>
 </html>
-```
