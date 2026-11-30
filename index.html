@@ -1126,6 +1126,7 @@
     let liveSharedCloudPollTimer = null;
     let liveFirestoreWriteTimer = null;
     let lastSyncVersion = 0;
+    let lastAppliedRemoteSignature = '';
     const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
     const SHARED_SYNC_FALLBACK_URL = 'https://kvdb.io/A8x9K2mP4qR7vT1wY3zN6/althabi_master_state';
     const SHARED_SYNC_UNIVERSAL_STORE = 'https://api.restful-api.dev/objects/althabi_master_state_v1';
@@ -1157,14 +1158,15 @@
           crossTabChannel.postMessage({
             type: 'PROPERTIES_SYNC_UPDATE',
             syncVersion: ver,
+            updatedAt: new Date().toISOString(),
             properties: cleanList,
-            deletedPropertyIds: [...deletedPropertyIds]
+            deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
           });
         }
       } catch (e) {}
     }
 
-    // مزامنة فورية شاملة عند أي إضافة أو تعديل أو حذف أو ختم
+    // مزامنة فورية لحظية شاملة عند أي إضافة أو تعديل أو حذف أو ختم أو تعديل مميز
     function triggerInstantFullSync(shouldPushRemote = true) {
       const ver = bumpSyncVersion();
       savePropertiesToStorage(ver);
@@ -1172,11 +1174,19 @@
       updateLastSyncIndicator();
       if (shouldPushRemote) {
         if (liveFirestoreWriteTimer) clearTimeout(liveFirestoreWriteTimer);
+        // دفع فوري لحظي إلى جميع القنوات المتصلة بدون تأخير طويل
+        Promise.allSettled([
+          pushLatestToSharedCloudLive(ver),
+          pushLatestToFirestoreLive(ver),
+          pushLatestToGitHubLive(ver)
+        ]).then(() => {
+          broadcastPropertiesUpdate(ver);
+        }).catch(() => {});
         liveFirestoreWriteTimer = setTimeout(() => {
           pushLatestToSharedCloudLive(ver).catch(() => {});
           pushLatestToFirestoreLive(ver).catch(() => {});
           pushLatestToGitHubLive(ver).catch(() => {});
-        }, 120);
+        }, 250);
       }
     }
 
@@ -1265,13 +1275,14 @@
       const mergedDeleted = Array.from(
         new Set([...(Array.isArray(deletedPropertyIds) ? deletedPropertyIds : []), ...(Array.isArray(remoteDeleted) ? remoteDeleted : [])])
       );
-      // اعتبار القائمة القادمة من السحابة هي الحالة المرجعية الموحدة عند وصول نسخة أحدث أو مساوية
+      // اعتبار النسخة السحابية المحدثة هي الحالة المرجعية الطاغية على جميع المتصفحات
       const filtered = remoteList
         .map(normalizeBackupPropertyRecord)
         .filter(p => p && p.id && !mergedDeleted.includes(p.id));
 
       const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, x.investorDeal, (x.images || []).length]));
       const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, x.investorDeal, (x.images || []).length]));
+      const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}`;
 
       const effectiveVer = incomingVer > 0 ? Math.max(incomingVer, currentVer) : currentVer;
       deletedPropertyIds = mergedDeleted;
@@ -1286,7 +1297,8 @@
       } catch (e) {}
       persistUnifiedWindowState(effectiveVer);
 
-      if (prevJson !== nextJson) {
+      if (prevJson !== nextJson || stateSig !== lastAppliedRemoteSignature) {
+        lastAppliedRemoteSignature = stateSig;
         renderProperties();
       } else {
         updateStatisticsUi();
@@ -2805,11 +2817,14 @@
         }
       });
 
+      // فحص لحظي سريع كل 1.8 ثانية لتوحيد المتصفحات مع Firestore و GitHub والسحابة
       if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
       liveSharedCloudPollTimer = setInterval(() => {
         if (document.hidden || activeSyncInFlight) return;
         pullLatestFromSharedCloudLive();
-      }, 3500);
+        pullLatestFromFirestoreLive(false);
+        pullLatestFromGitHubLive();
+      }, 1800);
     }
 
     function bindLiveAdminMutationWatchers() {
@@ -3187,4 +3202,3 @@
   </script>
 </body>
 </html>
-```
