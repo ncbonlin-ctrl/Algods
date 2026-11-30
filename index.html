@@ -335,48 +335,6 @@
       pointer-events: none;
     }
 
-    .glow-beam-rtl {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 50%;
-      width: 48%;
-      background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), rgba(254, 240, 138, 0.85), transparent);
-      animation: glowCenterSplitLeft 2.6s ease-in-out infinite;
-      pointer-events: none;
-    }
-
-    .glow-beam-rtl {
-      position: absolute;
-      inset: 0;
-      width: 55%;
-      background: linear-gradient(270deg, transparent, rgba(255, 255, 255, 0.85), rgba(254, 240, 138, 0.95), transparent);
-      animation: glowRightToLeft 2.4s ease-in-out infinite;
-      pointer-events: none;
-    }
-
-    .glow-beam-center-left {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 50%;
-      width: 45%;
-      background: linear-gradient(90deg, rgba(255, 255, 255, 0.9), rgba(251, 146, 60, 0.55), transparent);
-      animation: glowCenterToLeft 2.2s ease-in-out infinite;
-      pointer-events: none;
-    }
-
-    .glow-beam-center-right {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      right: 50%;
-      width: 45%;
-      background: linear-gradient(270deg, rgba(255, 255, 255, 0.9), rgba(251, 146, 60, 0.55), transparent);
-      animation: glowCenterToRight 2.2s ease-in-out infinite;
-      pointer-events: none;
-    }
-
     ::-webkit-scrollbar {
       width: 8px;
       height: 8px;
@@ -490,6 +448,10 @@
             <path d="M17.5 19H9a7 7 0 116.71-9h1.79a4.5 4.5 0 110 9z"></path>
           </svg>
           <span id="image-cloud-btn-label">سحابة الصور</span>
+        </button>
+
+        <button id="cloudinary-direct-btn" type="button" onclick="openImageCloudModal()" title="إعدادات ورفع Cloudinary" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-goldLuxury-200 border border-goldLuxury-400/35 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <span id="cloudinary-direct-btn-label">Cloudinary</span>
         </button>
 
         <button id="open-add-modal-btn" type="button" onclick="openPropertyFormModal()" class="btn-shine w-full h-11 rounded-2xl bg-gradient-to-l from-goldLuxury-400 via-goldLuxury-300 to-goldLuxury-400 hover:from-goldLuxury-500 hover:to-goldLuxury-300 text-emeraldLuxury-950 border border-goldLuxury-500 text-xs font-black shadow-btn-gold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
@@ -1046,194 +1008,89 @@
       firestoreEnabled: true
     };
 
-    // العروض العقارية الأولية الكاملة من المستند (TAB-0025 إلى TAB-0009)
+    const DEFAULT_CLD_CONFIG = {
+      cloudName: '',
+      uploadPreset: '',
+      imgbbKey: ''
+    };
+
+    // حزمة النسخة الاحتياطية المستخلصة (bkp-1795897962543-glr1)
+    const EXTRACTED_BACKUP_BUNDLE = {
+      id: 'bkp-1795897962543-glr1',
+      label: 'تصدير ملف للمشرف',
+      createdAt: '2026-11-28T20:32:42.543Z',
+      revision: 1795897888313,
+      deletedIds: [
+        'prop-tab-0001', 'tab-0001', 'prop-tab-0005', 'tab-0005',
+        'prop-tab-0007', 'tab-0007', 'prop-tab-0008', 'tab-0008',
+        'prop-1795862612461-xigo', 'prop-1795862646665-vael', 'prop-1795862991747-hfjo',
+        'prop-al-tabi-furnaj-6th', 'prop-furnaj-awdat-al-hayah-clinic-600m',
+        'prop-al-tabi-mid-apartments-6th-kitchen', 'prop-1795864796787-9ymq',
+        'prop-1795864957889-4k34', 'prop-1795865041510-4000', 'prop-1795865132944-mw5j',
+        'prop-1795865224089-mkad', 'prop-1795865299359-nm15', 'prop-1795865371357-q65d',
+        'prop-1795865438949-038c', 'prop-1795872619587-dkqt', 'prop-1795872721368-camu',
+        'prop-1795872838705-c82w', 'prop-1795872913508-93qg', 'prop-1795874869162-23p3',
+        'prop-1795875025119-7a98', 'prop-1795877408620-hthv', 'prop-1795879431103-7tq7',
+        'prop-1795881382446-j9il'
+      ]
+    };
+
+    function normalizeBackupPropertyRecord(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+      const dealVal = raw.deal || raw.dealType || 'بيع';
+      const closedVal = raw.closedStatus || raw.closedStamp || '';
+      const rawImgs = Array.isArray(raw.images) ? raw.images.filter(Boolean) : [];
+      const fallbackImg = raw.primaryImage || raw.img || '';
+      const images = rawImgs.length ? rawImgs : (fallbackImg ? [fallbackImg] : []);
+      const dt = raw.createdAt ? new Date(raw.createdAt) : new Date();
+      const validDate = Number.isNaN(dt.getTime()) ? new Date() : dt;
+      return {
+        ...raw,
+        id: String(raw.id || `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
+        code: String(raw.code || generateNextTabCode()),
+        title: String(raw.title || '').trim(),
+        deal: dealVal,
+        dealType: dealVal,
+        category: String(raw.category || 'شقة').trim(),
+        location: String(raw.location || 'طرابلس').trim(),
+        price: Number(raw.price) || 0,
+        currency: String(raw.currency || 'د.ل').trim(),
+        phone: String(raw.phone || '0914664430').trim(),
+        ownerName: String(raw.ownerName || 'غير محدد').trim(),
+        ownerPhone: String(raw.ownerPhone || 'غير محدد').trim(),
+        description: String(raw.description || raw.title || '').trim(),
+        images,
+        closedStatus: closedVal,
+        closedStamp: closedVal,
+        createdAt: validDate.toISOString(),
+        displayDate: raw.displayDate || validDate.toISOString().slice(0, 10),
+        displayTime: raw.displayTime || validDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+      };
+    }
+
     const INITIAL_PROPERTIES = [
-      {
-        id: 'prop-tab-0025',
-        code: 'TAB-0025',
-        title: 'شقة للبيع في وجع دوجو',
-        deal: 'بيع',
-        category: 'شقة',
-        location: 'وجع دوجو - عين زارا - طرابلس',
-        price: 500000,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'فتحي',
-        ownerPhone: '09356666',
-        description: 'شقة للبيع في وجع دوجو بحالة ممتازة، منطقة عين زارا، السعر 500 ألف دينار، اسم صاحب العقار فتحي ورقم هاتفه 09356666.',
-        images: [],
-        closedStatus: '',
-        investorDeal: true,
-        isVoicePublished: true,
-        pinnedUntilDeleted: true,
-        createdAt: '2026-11-29T10:15:00',
-        displayDate: '2026-11-29',
-        displayTime: '10:15 AM'
-      },
-      {
-        id: 'prop-tab-0024',
-        code: 'TAB-0024',
-        title: 'شقة للبيع في الفرناج بحالة ممتازة جداً',
-        deal: 'بيع',
-        category: 'شقة',
-        location: 'الفرناج - طرابلس',
-        price: 264550,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'خالد',
-        ownerPhone: '0918765219',
-        description: 'شقة في الفرناج للبيع بحالة ممتازة جداً، السعر 264,550 د.ل، اسم صاحب الشقة خالد ورقم هاتفه 0918765219.',
-        images: [],
-        closedStatus: '',
-        investorDeal: true,
-        isVoicePublished: true,
-        pinnedUntilDeleted: true,
-        createdAt: '2026-11-29T03:33:00',
-        displayDate: '2026-11-29',
-        displayTime: '03:33 AM'
-      },
-      {
-        id: 'prop-tab-0023',
-        code: 'TAB-0023',
-        title: 'شقة للبيع في عمارات الطبي الدور السادس',
-        deal: 'بيع',
-        category: 'شقة',
-        location: 'عمارات الطبي - الفرناج - طرابلس',
-        price: 250000,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'فتحي',
-        ownerPhone: '09553210',
-        description: 'شقة للبيع في عمارات الطبي الدور السادس، السعر 250 ألف دينار، اسم صاحب الشقة فتحي ورقم هاتفه 09553210.',
-        images: [],
-        closedStatus: '',
-        isVoicePublished: true,
-        pinnedUntilDeleted: true,
-        createdAt: '2026-11-29T03:20:00',
-        displayDate: '2026-11-29',
-        displayTime: '03:20 AM'
-      },
-      {
-        id: 'prop-voice-1795914998044-8vtivb',
-        code: 'TAB-0003',
-        title: 'شقة للبيع في عمارات الطبي',
-        deal: 'بيع',
-        category: 'شقة',
-        location: 'عمارات الطبي',
-        price: 300000,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'غير محدد',
-        ownerPhone: 'غير محدد',
-        description: 'شقه للبيع في عمارات الطبي في حاله ممتازه اسم صاحب الشقه علي رقم هاتفه السعر 300 الف دينار',
-        images: [],
-        closedStatus: '',
-        isVoicePublished: true,
-        pinnedUntilDeleted: true,
-        createdAt: '2026-11-29T03:16:00',
-        displayDate: '2026-11-29',
-        displayTime: '03:16 AM'
-      },
       {
         id: 'prop-tab-0022',
         code: 'TAB-0022',
-        title: 'شقة للإيجار في طريق المشتل مساحة 250 م² بتشطيب حديث',
-        deal: 'إيجار',
+        title: 'شقة للإيجار في طريق المشتل مساحة 250 م مع جناح خاص للضيوف',
+        dealType: 'إيجار',
         category: 'شقة',
         location: 'طريق المشتل - طرابلس',
         price: 3000,
         currency: 'د.ل',
         phone: '0914664430',
-        ownerName: 'مكتب الطبي',
-        ownerPhone: '0914664430',
-        description: 'شقة واسعة بمساحة 250 متر مربع، 3 غرف نوم، صالة، مربوع، مطبخ كبير، موقع مميز قريب من الخدمات.',
-        images: [
-          'https://res.cloudinary.com/demo/image/upload/v1700000001/althabi_tab0022_01.jpg',
-          'https://res.cloudinary.com/demo/image/upload/v1700000002/althabi_tab0022_02.jpg',
-          'https://res.cloudinary.com/demo/image/upload/v1700000003/althabi_tab0022_03.jpg',
-          'https://res.cloudinary.com/demo/image/upload/v1700000004/althabi_tab0022_04.jpg',
-          'https://res.cloudinary.com/demo/image/upload/v1700000005/althabi_tab0022_05.jpg',
-          'https://res.cloudinary.com/demo/image/upload/v1700000006/althabi_tab0022_06.jpg',
-          'https://res.cloudinary.com/demo/image/upload/v1700000007/althabi_tab0022_07.jpg',
-          'https://res.cloudinary.com/demo/image/upload/v1700000008/althabi_tab0022_08.jpg',
-          'https://res.cloudinary.com/demo/image/upload/v1700000009/althabi_tab0022_09.jpg',
-          'https://res.cloudinary.com/demo/image/upload/v1700000010/althabi_tab0022_10.jpg'
-        ],
-        closedStatus: '',
-        isVoicePublished: false,
-        pinnedUntilDeleted: false,
-        createdAt: '2026-11-28T22:28:00',
-        displayDate: '2026-11-28',
-        displayTime: '10:28 PM'
-      },
-      {
-        id: 'prop-tab-0021',
-        code: 'TAB-0021',
-        title: 'فيلا مستقلة للبيع في حي الأندلس بحديقة واسعة',
-        deal: 'بيع',
-        category: 'فيلا',
-        location: 'حي الأندلس - طرابلس',
-        price: 1450000,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'مكتب الطبي',
-        ownerPhone: '0914664430',
-        description: 'فيلا مستقلة على شارعين في حي الأندلس، حديقة ومواقف سيارات، تشطيب راقٍ ووثائق سليمة.',
+        ownerName: 'أم نوران',
+        ownerPhone: '0913228631',
+        description: 'شقة للإيجار في طريق المشتل مساحة 250 متر بجناح خاص للضيوف ومربوعة وغرف وصالة وحمام ومطبخ كبير.',
+        closedStamp: '',
         images: [],
-        closedStatus: '',
-        isVoicePublished: false,
-        pinnedUntilDeleted: false,
-        createdAt: '2026-11-28T21:40:00',
-        displayDate: '2026-11-28',
-        displayTime: '09:40 PM'
-      },
-      {
-        id: 'prop-tab-0020',
-        code: 'TAB-0020',
-        title: 'منزل للبيع في عين زارة قريب من الطريق الرئيسي',
-        deal: 'بيع',
-        category: 'منزل',
-        location: 'عين زارة - طرابلس',
-        price: 420000,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'مكتب الطبي',
-        ownerPhone: '0914664430',
-        description: 'منزل عملي مناسب للعائلات في عين زارة، قريب من المدارس والخدمات، بناء متين وتشطيب جيد.',
-        images: [],
-        closedStatus: '',
-        isVoicePublished: false,
-        pinnedUntilDeleted: false,
-        createdAt: '2026-11-28T20:15:00',
-        displayDate: '2026-11-28',
-        displayTime: '08:15 PM'
-      },
-      {
-        id: 'prop-1795893904108-2xbi',
-        code: 'TAB-0019',
-        title: 'شقه للبيع في عماره الطبي الدور السادس تتكون من ثلاث غرف وصاله وحمام ومطبخ وبلكونه',
-        deal: 'بيع',
-        category: 'شقة',
-        location: 'عماره',
-        price: 200000,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'فوزي',
-        ownerPhone: 'غير محدد',
-        description: 'شقه للبيع في عماره الطبي الدور السادس تتكون من ثلاث غرف وصاله وحمام ومطبخ وبلكونه اسم رقم ال',
-        images: [],
-        closedStatus: '',
-        isVoicePublished: true,
-        pinnedUntilDeleted: true,
-        createdAt: '2026-11-28T21:25:00',
-        displayDate: '2026-11-28',
-        displayTime: '09:25 PM'
+        createdAt: '2026-11-28T20:28:51.774Z'
       },
       {
         id: 'prop-tab-0018',
         code: 'TAB-0018',
         title: 'شقة فاخرة للبيع في عمارة الطبي - تشطيب حديث وإطلالة مميزة',
-        deal: 'بيع',
+        dealType: 'بيع',
         category: 'شقة',
         location: 'الفرناج - عمارة الطبي - طرابلس',
         price: 265000,
@@ -1242,119 +1099,9 @@
         ownerName: 'مكتب الطبي',
         ownerPhone: '0914664430',
         description: 'شقة بمساحة 185 متر مربع، 3 غرف نوم، صالة واسعة، مطبخ راكب، تشطيب حديث جاهز للسكن.',
+        closedStamp: 'تم البيع',
         images: [],
-        closedStatus: 'تم البيع',
-        isVoicePublished: false,
-        pinnedUntilDeleted: false,
-        createdAt: '2026-11-28T20:10:00',
-        displayDate: '2026-11-28',
-        displayTime: '08:10 PM'
-      },
-      {
-        id: 'prop-tab-0014',
-        code: 'TAB-0014',
-        title: 'شقة للبيع في عمارة الطبي - الفرناج الدور السادس - صيانة تامة',
-        deal: 'بيع',
-        category: 'شقة',
-        location: 'الفرناج - عمارة الطبي - الدور السادس',
-        price: 200000,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'صاحب الشقة',
-        ownerPhone: '0926506489',
-        description: 'شقة للبيع في الفرناج في عمارة الطبي، الحجم المتوسط الدور السادس، صيانة تامة، باب كاسا، مطبخ راكب وصيانة تامة للحمام.',
-        images: [],
-        closedStatus: '',
-        isVoicePublished: false,
-        pinnedUntilDeleted: false,
-        createdAt: '2026-11-28T01:41:00',
-        displayDate: '2026-11-28',
-        displayTime: '01:41 AM'
-      },
-      {
-        id: 'prop-tab-0013',
-        code: 'TAB-0013',
-        title: 'منزل حديث نصف تشطيب قرب مصحة طرابلس - الفرناج',
-        deal: 'بيع',
-        category: 'منزل',
-        location: 'الفرناج - طرابلس',
-        price: 850000,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'مكتب الطبي',
-        ownerPhone: '0914664430',
-        description: 'منزل في الفرناج طرابلس قرب مصحة طرابلس، بناء حديث نصف تشطيب بنسبة تفوق 80%، شهادة عقارية.',
-        images: [],
-        closedStatus: '',
-        isVoicePublished: false,
-        pinnedUntilDeleted: false,
-        createdAt: '2026-11-27T21:05:00',
-        displayDate: '2026-11-27',
-        displayTime: '09:05 PM'
-      },
-      {
-        id: 'prop-tab-0012',
-        code: 'TAB-0012',
-        title: 'أرض سكنية مميزة للبيع في صلاح الدين بموقع هادئ',
-        deal: 'بيع',
-        category: 'أرض',
-        location: 'صلاح الدين - طرابلس',
-        price: 380000,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'مكتب الطبي',
-        ownerPhone: '0914664430',
-        description: 'قطعة أرض سكنية صالحة للبناء الفوري في منطقة صلاح الدين، مقسمة ومنظمة وجاهزة.',
-        images: [],
-        closedStatus: '',
-        isVoicePublished: false,
-        pinnedUntilDeleted: false,
-        createdAt: '2026-11-26T18:30:00',
-        displayDate: '2026-11-26',
-        displayTime: '06:30 PM'
-      },
-      {
-        id: 'prop-tab-0010',
-        code: 'TAB-0010',
-        title: 'شقة عمارة الطبي - الفرناج (الدور السادس)',
-        deal: 'إيجار',
-        category: 'شقة',
-        location: 'الفرناج - عمارة الطبي - الدور السادس',
-        price: 1600,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'مكتب الطبي',
-        ownerPhone: '0914664430',
-        description: 'شقة في عمارة الطبي بمنطقة الفرناج بالدور السادس بإطلالة مريحة وسهولة وصول.',
-        images: [],
-        closedStatus: 'تم الإيجار',
-        isVoicePublished: false,
-        pinnedUntilDeleted: false,
-        createdAt: '2026-11-21T23:12:00',
-        displayDate: '2026-11-21',
-        displayTime: '11:12 PM'
-      },
-      {
-        id: 'prop-tab-0009',
-        code: 'TAB-0009',
-        title: 'شقة للإيجار بطريق المشتل 205 متر بتصميم عصري حديث',
-        deal: 'إيجار',
-        category: 'شقة',
-        location: 'طريق المشتل - طرابلس',
-        price: 2200,
-        currency: 'د.ل',
-        phone: '0914664430',
-        ownerName: 'مكتب الطبي',
-        ownerPhone: '0914664430',
-        description: 'شقة للإيجار بطريق المشتل بمساحة 205 متر مربع بتصميم عصري حديث وتهوية ممتازة.',
-        images: [],
-        closedStatus: 'تم الإيجار',
-        investorDeal: false,
-        isVoicePublished: false,
-        pinnedUntilDeleted: false,
-        createdAt: '2026-11-20T16:45:00',
-        displayDate: '2026-11-20',
-        displayTime: '04:45 PM'
+        createdAt: '2026-11-28T18:10:00.000Z'
       }
     ];
 
@@ -1448,7 +1195,34 @@
         if (!localStorage.getItem(FB_CONFIG_KEY)) {
           localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(DEFAULT_FB_CONFIG));
         }
+        if (!localStorage.getItem(CLD_CLOUD_KEY)) {
+          localStorage.setItem(CLD_CLOUD_KEY, JSON.stringify(DEFAULT_CLD_CONFIG));
+        }
+        const existingDeleted = JSON.parse(localStorage.getItem(DELETED_IDS_KEY) || '[]');
+        const mergedDeleted = Array.from(new Set([
+          ...(Array.isArray(existingDeleted) ? existingDeleted : []),
+          ...EXTRACTED_BACKUP_BUNDLE.deletedIds
+        ]));
+        localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(mergedDeleted));
       } catch (e) {}
+    }
+
+    async function uploadFileToCloudinaryDirect(file) {
+      let cld = {};
+      try { cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}'); } catch (e) {}
+      const cloudName = (cld.cloudName || '').trim();
+      const uploadPreset = (cld.uploadPreset || '').trim();
+      if (!cloudName || !uploadPreset || !file) return '';
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('upload_preset', uploadPreset);
+      const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, {
+        method: 'POST',
+        body: fd
+      });
+      if (!res.ok) return '';
+      const data = await res.json();
+      return data?.secure_url || data?.url || '';
     }
 
     function escapeHtml(str) {
@@ -2241,9 +2015,14 @@
           showToast('الحد الأقصى 10 صور لكل عقار', 'info');
           break;
         }
-        const compressed = await compressImageFile(file);
-        if (compressed) {
-          draftImages.push(compressed);
+        const cloudUrl = await uploadFileToCloudinaryDirect(file).catch(() => '');
+        if (cloudUrl) {
+          draftImages.push(cloudUrl);
+        } else {
+          const compressed = await compressImageFile(file);
+          if (compressed) {
+            draftImages.push(compressed);
+          }
         }
       }
       renderDraftImagesPreview();
@@ -2725,10 +2504,13 @@
     function loadPropertiesFromStorage() {
       try {
         const rawDeleted = localStorage.getItem(DELETED_IDS_KEY);
-        deletedPropertyIds = rawDeleted ? JSON.parse(rawDeleted) : [];
-        if (!Array.isArray(deletedPropertyIds)) deletedPropertyIds = [];
+        const parsedDeleted = rawDeleted ? JSON.parse(rawDeleted) : [];
+        deletedPropertyIds = Array.from(new Set([
+          ...(Array.isArray(parsedDeleted) ? parsedDeleted : []),
+          ...EXTRACTED_BACKUP_BUNDLE.deletedIds
+        ]));
       } catch (e) {
-        deletedPropertyIds = [];
+        deletedPropertyIds = [...EXTRACTED_BACKUP_BUNDLE.deletedIds];
       }
 
       try {
@@ -2736,13 +2518,17 @@
         if (rawProps) {
           const parsed = JSON.parse(rawProps);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            properties = parsed.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+            properties = parsed
+              .map(normalizeBackupPropertyRecord)
+              .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
             return;
           }
         }
       } catch (e) {}
 
-      properties = INITIAL_PROPERTIES.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+      properties = INITIAL_PROPERTIES
+        .map(normalizeBackupPropertyRecord)
+        .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
       savePropertiesToStorage(getCurrentSyncVersion());
     }
 
@@ -2999,12 +2785,21 @@
       reader.onload = e => {
         try {
           const parsed = JSON.parse(String(e.target.result || '{}'));
-          if (!Array.isArray(parsed.properties)) {
+          const incomingList = Array.isArray(parsed) ? parsed : parsed.properties;
+          if (!Array.isArray(incomingList)) {
             showToast('ملف النسخة الاحتياطية غير صالح', 'error');
             return;
           }
-          deletedPropertyIds = Array.isArray(parsed.deletedPropertyIds) ? parsed.deletedPropertyIds : [];
-          properties = parsed.properties.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+          const incomingDeleted = Array.isArray(parsed.deletedIds)
+            ? parsed.deletedIds
+            : (Array.isArray(parsed.deletedPropertyIds) ? parsed.deletedPropertyIds : []);
+          deletedPropertyIds = Array.from(new Set([
+            ...deletedPropertyIds,
+            ...incomingDeleted
+          ]));
+          properties = incomingList
+            .map(normalizeBackupPropertyRecord)
+            .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
           triggerInstantFullSync(true);
           renderProperties();
           renderBackupSnapshotsUi();
