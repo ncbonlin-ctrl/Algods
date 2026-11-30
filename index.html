@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -315,12 +315,12 @@
       </div>
 
       <div class="w-full max-w-[260px] flex flex-col items-stretch justify-center gap-2.5">
-        <button id="firebase-status-btn" type="button" onclick="openFirebaseConfigModal()" title="إعدادات ربط قاعدة بيانات Firebase و Firestore" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-emeraldLuxury-50 border border-white/15 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
-          <span id="firebase-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+        <button id="firebase-status-btn" type="button" onclick="openFirebaseConfigModal()" title="إعدادات ربط قاعدة بيانات Firebase و Firestore" class="w-full h-11 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <span id="firebase-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
           <span id="firebase-status-text">متصل بـ Firebase</span>
         </button>
 
-        <button id="firebase-sync-now-btn" type="button" onclick="syncAllPropertiesNow()" title="مزامنة جميع العروض والصور والتفاصيل الآن" class="w-full h-11 rounded-2xl bg-white/25 hover:bg-white/30 text-white border border-white/25 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+        <button id="firebase-sync-now-btn" type="button" onclick="syncAllPropertiesNow()" title="مزامنة جميع العروض والصور والتفاصيل الآن" class="w-full h-11 rounded-2xl bg-emerald-600/35 hover:bg-emerald-600/45 text-white border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
           <svg id="firebase-sync-icon" class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"></polyline>
             <polyline points="1 20 1 14 7 14"></polyline>
@@ -1381,10 +1381,30 @@
       if (autoAdminSyncTimer) clearTimeout(autoAdminSyncTimer);
       autoAdminSyncTimer = setTimeout(() => {
         syncAllPropertiesNow(true, nextVer);
-      }, 120);
+      }, 60);
     }
 
-    // ربط مراقبة فورية لأي كتابة أو تعديل على النصوص والأرقام والصور في وضع المشرف
+    // تسجيل أي حركة أو نقر أو تعديل للمشرف في وضع الإدارة ومزامنته لحظياً مع Firebase وFirestore وGitHub
+    function recordAdminActionAndSync(actionName, extraData = {}) {
+      if (!isAdminLoggedIn) return;
+      const nextVer = bumpSyncVersion();
+      savePropertiesToStorage(nextVer);
+      broadcastPropertiesUpdate(nextVer);
+      try {
+        localStorage.setItem(
+          'althabi_last_admin_action_v1',
+          JSON.stringify({
+            action: actionName,
+            version: nextVer,
+            timestamp: new Date().toISOString(),
+            ...extraData
+          })
+        );
+      } catch (e) {}
+      syncAllPropertiesNow(true, nextVer);
+    }
+
+    // ربط مراقبة فورية لأي كتابة أو تعديل أو نقر على النصوص والأرقام والصور في وضع المشرف
     function bindLiveAdminMutationWatchers() {
       const watchTarget = document.getElementById('admin-dashboard-panel');
       const formModal = document.getElementById('property-form-modal');
@@ -1401,8 +1421,24 @@
         }
       };
 
+      const handleAdminClickEvent = e => {
+        if (!isAdminLoggedIn) return;
+        const btn = e.target?.closest('button');
+        if (!btn) return;
+        if (
+          btn.closest('#admin-dashboard-panel') ||
+          btn.closest('#property-form-modal') ||
+          btn.closest('#listings-section') ||
+          btn.closest('#property-detail-modal') ||
+          btn.closest('#image-lightbox-modal')
+        ) {
+          recordAdminActionAndSync(`click:${(btn.textContent || btn.id || 'button').trim()}`);
+        }
+      };
+
       document.addEventListener('input', handleInputEvent, true);
       document.addEventListener('change', handleInputEvent, true);
+      document.addEventListener('click', handleAdminClickEvent, true);
 
       if (watchTarget && 'MutationObserver' in window) {
         const obs = new MutationObserver(() => {
@@ -1867,12 +1903,12 @@
       const waText = encodeURIComponent(`مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code || ''}): ${prop.title || ''}`);
 
       content.innerHTML = `
-        <div class="luxury-pattern p-5 sm:p-6 text-white relative flex items-center justify-center">
-          <div class="text-center px-12">
+        <div class="luxury-pattern p-5 sm:p-6 text-white relative flex flex-col items-center justify-center gap-3 text-center">
+          <div class="text-center px-4">
             <span class="text-xs font-bold text-goldLuxury-300">${escapeHtml(prop.code || '')} • ${escapeHtml(prop.category || '')}</span>
             <h3 class="text-lg sm:text-xl font-black mt-0.5">${escapeHtml(prop.title || '')}</h3>
           </div>
-          <button type="button" onclick="closePropertyDetailModal()" aria-label="إغلاق التفاصيل" class="w-11 h-11 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-base font-black flex items-center justify-center cursor-pointer shadow-lg transition shrink-0">✕</button>
+          <button type="button" onclick="closePropertyDetailModal()" aria-label="إغلاق التفاصيل" class="w-12 h-12 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-lg font-black flex items-center justify-center cursor-pointer shadow-lg transition shrink-0 mx-auto">✕</button>
         </div>
         <div class="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
           ${closedNotice}
@@ -1919,55 +1955,8 @@
       if (!modal) return;
       modal.classList.add('hidden');
       modal.classList.remove('flex');
-    }
-
-    // Lightbox للصور
-    function openLightboxModal(index = 0) {
-      if (!Array.isArray(activeGalleryImages) || activeGalleryImages.length === 0) return;
-      const modal = document.getElementById('image-lightbox-modal');
-      if (!modal) return;
-      activeGalleryIndex = Math.max(0, Math.min(index, activeGalleryImages.length - 1));
-      lightboxScale = 1;
-      lightboxTranslateX = 0;
-      lightboxTranslateY = 0;
-      updateLightboxView();
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeLightboxModal() {
-      const modal = document.getElementById('image-lightbox-modal');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function stepLightbox(delta) {
-      if (!activeGalleryImages.length) return;
-      activeGalleryIndex = (activeGalleryIndex + delta + activeGalleryImages.length) % activeGalleryImages.length;
-      lightboxScale = 1;
-      lightboxTranslateX = 0;
-      lightboxTranslateY = 0;
-      updateLightboxView();
-    }
-
-    function updateLightboxView() {
-      const img = document.getElementById('lightbox-img');
-      const counter = document.getElementById('lightbox-counter');
-      const thumbs = document.getElementById('lightbox-thumbs');
-      if (img && activeGalleryImages[activeGalleryIndex]) {
-        img.src = activeGalleryImages[activeGalleryIndex];
-        img.style.transform = `translate(${lightboxTranslateX}px, ${lightboxTranslateY}px) scale(${lightboxScale})`;
-      }
-      if (counter) {
-        counter.textContent = `${activeGalleryIndex + 1} / ${activeGalleryImages.length}`;
-      }
-      if (thumbs) {
-        thumbs.innerHTML = activeGalleryImages.map((src, i) => `
-          <button type="button" onclick="openLightboxModal(${i})" class="w-12 h-12 rounded-lg overflow-hidden border-2 shrink-0 cursor-pointer ${i === activeGalleryIndex ? 'border-goldLuxury-400' : 'border-white/20 opacity-60'}">
-            <img src="${escapeHtml(src)}" alt="مصغرة ${i + 1}" class="w-full h-full object-cover">
-          </button>
-        `).join('');
+      if (isAdminLoggedIn) {
+        recordAdminActionAndSync('close-property-detail');
       }
     }
 
@@ -2338,11 +2327,21 @@
         }
       } else {
         try {
-          speechRecognition?.stop();
+          if (speechRecognition) speechRecognition.stop();
         } catch (e) {}
         isRecordingVoice = false;
         if (statusEl) statusEl.textContent = 'جاهز للاستماع';
         if (labelEl) labelEl.textContent = 'بدء التسجيل الصوتي';
+      }
+    }
+
+    function closeLightboxModal() {
+      const modal = document.getElementById('image-lightbox-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (isAdminLoggedIn) {
+        recordAdminActionAndSync('close-lightbox');
       }
     }
 
@@ -2596,15 +2595,18 @@
     function updateFirebaseStatusBadge() {
       const dot = document.getElementById('firebase-status-dot');
       const text = document.getElementById('firebase-status-text');
+      const btn = document.getElementById('firebase-status-btn');
+      if (btn) {
+        btn.className = 'w-full h-11 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap';
+      }
+      if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0';
       try {
         const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
         if (fb.projectId) {
-          if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
           if (text) text.textContent = 'متصل بـ Firebase';
           return;
         }
       } catch (e) {}
-      if (dot) dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
       if (text) text.textContent = 'مزامنة محلية وفورية';
     }
 
@@ -2696,6 +2698,7 @@
                 payload: { stringValue: JSON.stringify(properties) },
                 deletedPropertyIds: { stringValue: JSON.stringify(deletedPropertyIds) },
                 syncVersion: { integerValue: String(syncVer) },
+                lastAdminAction: { stringValue: localStorage.getItem('althabi_last_admin_action_v1') || '' },
                 updatedAt: { stringValue: new Date().toISOString() }
               }
             })
@@ -2722,6 +2725,7 @@
           const contentObj = {
             syncVersion: syncVer,
             updatedAt: new Date().toISOString(),
+            lastAdminAction: localStorage.getItem('althabi_last_admin_action_v1') || '',
             deletedPropertyIds,
             properties
           };
@@ -2775,3 +2779,4 @@
   </script>
 </body>
 </html>
+```
