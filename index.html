@@ -432,12 +432,8 @@
           <span>مزامنة الكل</span>
         </button>
 
-        <button id="github-bridge-btn" type="button" onclick="openGitHubBridgeModal()" title="إعدادات جسر المزامنة المباشر مع GitHub" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-emeraldLuxury-50 border border-white/15 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
-          <svg class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"></path>
-            <path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"></path>
-          </svg>
-          <span>جسر GitHub</span>
+        <button id="force-unify-browsers-btn" type="button" onclick="unifyAllBrowsersNow()" title="توحيد جميع الأعداد والعروض والصور في كل المتصفحات بضغطة زر" class="w-full h-11 rounded-2xl bg-amber-500/25 hover:bg-amber-500/35 text-goldLuxury-200 border border-goldLuxury-400/60 text-xs font-black transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <span>توحيد المتصفحات الآن</span>
         </button>
 
         <button id="image-cloud-btn" type="button" onclick="openImageCloudModal()" title="إعدادات سحابة الصور Cloudinary / ImgBB" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-emeraldLuxury-50 border border-white/15 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
@@ -1354,7 +1350,8 @@
       if (!Array.isArray(remoteList) || remoteList.length === 0) return;
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
-      if (incomingVer > 0 && incomingVer < currentVer) return;
+      const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
+      if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer) return;
 
       const mergedDeleted = Array.from(
         new Set([...(Array.isArray(deletedPropertyIds) ? deletedPropertyIds : []), ...(Array.isArray(remoteDeleted) ? remoteDeleted : [])])
@@ -1366,6 +1363,7 @@
       properties = filtered;
       if (incomingVer > 0) {
         lastSyncVersion = incomingVer;
+        window.__althabiForceMasterVersion = incomingVer;
         try {
           localStorage.setItem('althabi_sync_version_v1', String(incomingVer));
         } catch (e) {}
@@ -2929,7 +2927,12 @@
       if (syncBtn) syncBtn.disabled = true;
       if (syncIcon) syncIcon.classList.add('animate-spin');
 
+      if (!Array.isArray(properties) || properties.length === 0) {
+        loadPropertiesFromStorage();
+      }
+
       const ver = explicitVersion || bumpSyncVersion();
+      window.__althabiForceMasterVersion = ver;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
@@ -2997,6 +3000,7 @@
       } catch (e) {}
 
       await Promise.allSettled(tasks);
+      await pullLatestFromSharedCloudLive();
 
       if (syncIcon) syncIcon.classList.remove('animate-spin');
       if (syncBtn) syncBtn.disabled = false;
@@ -3004,6 +3008,25 @@
       if (!silent) {
         showToast('تم تنظيف الكاش ودفع أحدث التحديثات لجميع المتصفحات بنجاح', 'success');
       }
+    }
+
+    // توحيد جميع المتصفحات بضغطة زر واحدة وفرض نفس القيم والإحصائيات والعروض
+    async function unifyAllBrowsersNow() {
+      const btn = document.getElementById('force-unify-browsers-btn');
+      if (btn) btn.disabled = true;
+      if (!Array.isArray(properties) || properties.length === 0) {
+        loadPropertiesFromStorage();
+      }
+      const masterVer = Date.now() + 86400000;
+      lastSyncVersion = masterVer;
+      window.__althabiForceMasterVersion = masterVer;
+      try {
+        localStorage.setItem('althabi_sync_version_v1', String(masterVer));
+      } catch (e) {}
+      renderProperties();
+      await syncAllPropertiesNow(true, masterVer);
+      if (btn) btn.disabled = false;
+      showToast(`تم توحيد جميع المتصفحات (${properties.length} عقار)`, 'success');
     }
 
     // تشغيل التطبيق عند تحميل الصفحة
