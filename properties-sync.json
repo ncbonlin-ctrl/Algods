@@ -1,6 +1,6 @@
 {
-  "updatedAt": "2026-11-30T13:24:34.152Z",
-  "revision": 1796045073309,
+  "updatedAt": "2026-11-30T13:25:52.136Z",
+  "revision": 1796045151431,
   "deletedIds": [
     "prop-tab-0001",
     "tab-0001",
@@ -93,30 +93,11 @@
     "TAB-0006",
     "tab-0006",
     "prop-voice-1796042403478-5gwg73",
-    "prop-voice-1796043721203-3k5oaa"
+    "prop-voice-1796043721203-3k5oaa",
+    "TAB-0004",
+    "tab-0004"
   ],
   "properties": [
-    {
-      "id": "prop-voice-1796045073304-o4gh8k",
-      "code": "TAB-0004",
-      "title": "شقة للإيجار في طريق المشط",
-      "dealType": "إيجار",
-      "category": "شقة",
-      "location": "طريق المشط",
-      "price": 3000,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "ام",
-      "ownerPhone": "093228631",
-      "description": "شقه للايجار في طريق المشط المساحتها 200 و 500 م بها جناح خاص بالضيوف بالحمام بالاضافه الى مربوعه وعدد اثنان غرف وصاله وحمام ومطبخ الشقه في عماره مكونه من اربع طوابق مكانها طريق المشتل بالقرب من منتزه الادغال السعر المطلوب 3000 دينار اسم صاحب العقار ام النوران رقم صاحب العقار 093228631",
-      "closedStamp": "",
-      "_stampClearedAt": "",
-      "likes": 0,
-      "images": [],
-      "isVoicePublished": true,
-      "pinnedUntilDeleted": true,
-      "createdAt": "2026-11-30T13:24:33.304Z"
-    },
     {
       "id": "prop-voice-1796044454641-sbhrbp",
       "code": "TAB-0003",
