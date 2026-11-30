@@ -790,8 +790,8 @@
   </div>
 
   <!-- نافذة تفاصيل العقار ومعرض الصور -->
-  <div id="property-detail-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 overflow-x-hidden overflow-y-auto" onclick="closePropertyDetailModal()">
-    <div class="bg-white rounded-3xl max-w-2xl w-full my-auto overflow-hidden border border-sandWarm-200 shadow-2xl animate-fade-up" onclick="event.stopPropagation()">
+  <div id="property-detail-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 overflow-hidden" onclick="closePropertyDetailModal()">
+    <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden border border-sandWarm-200 shadow-2xl animate-fade-up" onclick="event.stopPropagation()">
       <div id="property-detail-content" class="overflow-hidden"></div>
     </div>
   </div>
@@ -1309,6 +1309,7 @@
     let liveFirestorePollTimer = null;
     let liveGitHubPollTimer = null;
     let liveSharedCloudPollTimer = null;
+    let liveFirestoreWriteTimer = null;
     let lastSyncVersion = 0;
     const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
 
@@ -1326,6 +1327,7 @@
         }
       } catch (e) {}
     }
+
     function applyIncomingRemoteState(remoteList, remoteDeleted, remoteVersion) {
       if (!Array.isArray(remoteList)) return;
       const incomingVer = Number(remoteVersion) || 0;
@@ -1453,11 +1455,13 @@
     }
 
     function triggerInstantFullSync(silent = false) {
+      purgeStaleCacheAndBuffers();
       const ver = bumpSyncVersion();
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
       pushLatestToSharedCloudLive(ver);
+      pushLatestToFirestoreLive(ver);
       if (!silent) {
         showToast('تم حفظ ومزامنة التحديثات على جميع المتصفحات', 'success');
       }
@@ -1474,10 +1478,44 @@
           properties: cleanList,
           deletedPropertyIds: [...deletedPropertyIds]
         };
-        await fetch(SHARED_SYNC_BIN_URL, {
+        await fetch(`${SHARED_SYNC_BIN_URL}?_t=${Date.now()}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          cache: 'no-store',
+          headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-cache'
+          },
           body: JSON.stringify(payload)
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    async function pushLatestToFirestoreLive(ver = getCurrentSyncVersion()) {
+      try {
+        const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+        if (!fb.projectId || !fb.apiKey) return;
+        const col = fb.collection || 'properties';
+        const cleanList = (Array.isArray(properties) ? properties : []).filter(
+          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        );
+        const payloadObj = {
+          syncVersion: ver,
+          updatedAt: new Date().toISOString(),
+          properties: cleanList,
+          deletedPropertyIds: [...deletedPropertyIds]
+        };
+        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(fb.projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(fb.apiKey)}`;
+        await fetch(docUrl, {
+          method: 'PATCH',
+          cache: 'no-store',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fields: {
+              payload: { stringValue: JSON.stringify(payloadObj) },
+              syncVersion: { integerValue: String(ver) },
+              updatedAt: { stringValue: payloadObj.updatedAt }
+            }
+          })
         }).catch(() => {});
       } catch (e) {}
     }
@@ -2739,7 +2777,8 @@
       if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
       liveSharedCloudPollTimer = setInterval(() => {
         pullLatestFromSharedCloudLive();
-      }, 6000);
+        pullLatestFromFirestoreLive();
+      }, 4000);
     }
 
     function bindLiveAdminMutationWatchers() {
