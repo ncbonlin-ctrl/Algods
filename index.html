@@ -1193,6 +1193,8 @@
     const SHARED_SYNC_RTDB_BACKUP_URL = 'https://althabi-properties-preset-default-rtdb.firebaseio.com/althabi_master_state.json';
     const SHARED_SYNC_UNIVERSAL_STORE = 'https://api.restful-api.dev/objects';
     const SHARED_SYNC_KVDB_URL = 'https://kvdb.io/A2x9KmPqR7vN4wL8tY3zB6/althabi_master_state';
+    const SHARED_SYNC_NPOINT_CREATE_URL = 'https://api.npoint.io';
+    const SHARED_SYNC_NPOINT_KEY = 'althabi_npoint_bin_url_v1';
     const SHARED_SYNC_ENDPOINT_KEY = 'althabi_custom_cloud_endpoint_v1';
     const SHARED_SYNC_DYNAMIC_BLOB_KEY = 'althabi_dynamic_jsonblob_url_v1';
     const SHARED_SYNC_RESTFUL_ID_KEY = 'althabi_restful_object_id_v1';
@@ -1242,28 +1244,29 @@
             return decoded;
           }
         }
-        const savedDynamic = (localStorage.getItem(SHARED_SYNC_DYNAMIC_BLOB_KEY) || '').trim();
-        if (/^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(savedDynamic)) {
-          return savedDynamic;
-        }
-      } catch (e) {}
-      return '';
+        const savedBlob = localStorage.getItem(SHARED_SYNC_DYNAMIC_BLOB_KEY);
+        return savedBlob ? String(savedBlob).trim() : '';
+      } catch (e) {
+        return '';
+      }
     }
 
-    function syncEndpointToUrlHash(blobUrl) {
+    function syncEndpointToUrlHash(endpointUrl) {
       try {
-        const targetUrl = (blobUrl && /^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(blobUrl))
-          ? blobUrl
-          : extractSyncEndpointFromUrlHash();
-        if (!targetUrl) return;
-        const encoded = encodeURIComponent(targetUrl);
-        if (!String(window.location.hash || '').includes(encoded)) {
-          window.history.replaceState(null, '', `#sync=${encoded}`);
+        if (!endpointUrl || IS_ISOLATED_PREVIEW_MODE) return;
+        const cleanUrl = String(endpointUrl).trim();
+        if (!cleanUrl) return;
+        const currentHash = String(window.location.hash || '');
+        const encoded = encodeURIComponent(cleanUrl);
+        if (/sync=[^&]+/i.test(currentHash)) {
+          window.location.hash = currentHash.replace(/sync=[^&]+/i, `sync=${encoded}`);
+        } else {
+          window.location.hash = currentHash ? `${currentHash}&sync=${encoded}` : `#sync=${encoded}`;
         }
       } catch (e) {}
     }
 
-    // التحقق من صلاحية رابط الحاوية السحابية أو إنشاء حاوية قابلة للكتابة فوراً
+    // التحقق من صلاحية رابط الحاوية السحابية أو إنشاء حاوية قابلة للكتابة فوراً عبر أكثر من مزود سحابي بديل
     async function ensureWritableCloudBlobEndpoint(initialPacket) {
       let currentUrl = extractSyncEndpointFromUrlHash();
       if (currentUrl) {
@@ -1280,7 +1283,7 @@
         } catch (e) {}
       }
 
-      // إنشاء حاوية جديدة حقيقية على jsonblob وتثبيتها في التخزين المحلي ورابط الصفحة
+      // 1. محاولة إنشاء حاوية جديدة على jsonblob
       try {
         const createRes = await safeFetchWithTimeout(SHARED_SYNC_JSONBLOB_CREATE_URL, {
           method: 'POST',
@@ -1300,6 +1303,27 @@
             localStorage.setItem(SHARED_SYNC_DYNAMIC_BLOB_KEY, fullLoc);
             syncEndpointToUrlHash(fullLoc);
             return fullLoc;
+          }
+        }
+      } catch (e) {}
+
+      // 2. محاولة بديلة عبر npoint.io بدون مفاتيح
+      try {
+        const npRes = await safeFetchWithTimeout(SHARED_SYNC_NPOINT_CREATE_URL, {
+          method: 'POST',
+          cache: 'no-store',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [] })
+        }, 4500);
+        if (npRes && npRes.ok) {
+          const npJson = await npRes.json().catch(() => null);
+          const binUrl = npJson?.bin_url || (npJson?.id ? `https://api.npoint.io/${npJson.id}` : '');
+          if (binUrl) {
+            localStorage.setItem(SHARED_SYNC_NPOINT_KEY, binUrl);
+            return binUrl;
           }
         }
       } catch (e) {}
@@ -1739,6 +1763,9 @@
     function getActiveCloudEndpoints() {
       const customUrl = getCustomCloudEndpoint();
       const dynamicBlob = extractSyncEndpointFromUrlHash();
+      const savedNpoint = (() => {
+        try { return (localStorage.getItem(SHARED_SYNC_NPOINT_KEY) || '').trim(); } catch (e) { return ''; }
+      })();
       const savedObjId = (() => {
         try { return (localStorage.getItem(SHARED_SYNC_RESTFUL_ID_KEY) || '').trim(); } catch (e) { return ''; }
       })();
@@ -1747,6 +1774,7 @@
         UNIFIED_RTDB_FALLBACK_URL,
         SHARED_SYNC_JSONBLOB_URL,
         dynamicBlob,
+        savedNpoint,
         SHARED_SYNC_KVDB_URL,
         SHARED_SYNC_RTDB_URL
       ];
