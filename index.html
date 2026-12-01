@@ -1139,70 +1139,42 @@
     let pendingSyncRequest = false;
     let masterAdminAuthoritativeLockUntil = 0;
 
-    // استخراج أو تثبيت رابط الحاوية السحابية الموحدة في الرابط والتخزين المحلي لمشاركتها عبر المتصفحات
+    // توحيد نقطة الربط السحابية الثابتة على كل المتصفحات حتى يقرأ ويكتب الكل من نفس السجل الواحد
+    const UNIFIED_SINGLE_CLOUD_BLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385216';
+
+    // استخراج أو تثبيت رابط الحاوية السحابية الموحدة الثابتة لكل المتصفحات
     function extractSyncEndpointFromUrlHash() {
       try {
+        localStorage.setItem(SHARED_SYNC_DYNAMIC_BLOB_KEY, UNIFIED_SINGLE_CLOUD_BLOB_URL);
         const hashStr = String(window.location.hash || '');
         const match = hashStr.match(/sync=([^&]+)/i);
         if (match && match[1]) {
           const decoded = decodeURIComponent(match[1]).trim();
           if (/^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(decoded)) {
-            localStorage.setItem(SHARED_SYNC_DYNAMIC_BLOB_KEY, decoded);
-            return decoded;
+            return UNIFIED_SINGLE_CLOUD_BLOB_URL;
           }
         }
       } catch (e) {}
-      return '';
+      return UNIFIED_SINGLE_CLOUD_BLOB_URL;
     }
 
     function syncEndpointToUrlHash(blobUrl) {
       try {
-        if (!blobUrl || !/^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(blobUrl)) return;
-        const encoded = encodeURIComponent(blobUrl);
+        const targetUrl = UNIFIED_SINGLE_CLOUD_BLOB_URL;
+        const encoded = encodeURIComponent(targetUrl);
         if (!String(window.location.hash || '').includes(encoded)) {
           window.history.replaceState(null, '', `#sync=${encoded}`);
         }
       } catch (e) {}
     }
 
-    // إنشاء حاوية JSONBlob حقيقية قابلة للكتابة والقراءة الفورية تلقائياً إذا لم تكن منشأة بعد
+    // إعادة نقطة السحابة الموحدة الثابتة دائماً لتوحيد كل المتصفحات على سجل واحد فقط
     async function ensureWritableCloudBlobEndpoint(initialPacket) {
       try {
-        const fromHash = extractSyncEndpointFromUrlHash();
-        if (fromHash) return fromHash;
-
-        const savedDynamic = (localStorage.getItem(SHARED_SYNC_DYNAMIC_BLOB_KEY) || '').trim();
-        if (/^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(savedDynamic)) {
-          syncEndpointToUrlHash(savedDynamic);
-          return savedDynamic;
-        }
-
-        const createRes = await safeFetchWithTimeout(SHARED_SYNC_JSONBLOB_CREATE_URL, {
-          method: 'POST',
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(initialPacket)
-        }, 4500);
-
-        if (createRes && createRes.ok) {
-          const locHeader = createRes.headers ? (createRes.headers.get('Location') || createRes.headers.get('location') || '') : '';
-          let createdUrl = '';
-          if (locHeader) {
-            createdUrl = locHeader.startsWith('http')
-              ? locHeader.replace(/^http:\/\//i, 'https://')
-              : `https://jsonblob.com${locHeader.startsWith('/') ? '' : '/'}${locHeader}`;
-          }
-          if (createdUrl && /^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(createdUrl)) {
-            localStorage.setItem(SHARED_SYNC_DYNAMIC_BLOB_KEY, createdUrl);
-            syncEndpointToUrlHash(createdUrl);
-            return createdUrl;
-          }
-        }
+        localStorage.setItem(SHARED_SYNC_DYNAMIC_BLOB_URL, UNIFIED_SINGLE_CLOUD_BLOB_URL);
+        syncEndpointToUrlHash(UNIFIED_SINGLE_CLOUD_BLOB_URL);
       } catch (e) {}
-      return '';
+      return UNIFIED_SINGLE_CLOUD_BLOB_URL;
     }
 
     // إظهار إشعار منبثق أنيق في أعلى الشاشة
@@ -1464,9 +1436,8 @@
       const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
       if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer) return;
 
-      const mergedDeleted = Array.from(
-        new Set([...(Array.isArray(deletedPropertyIds) ? deletedPropertyIds : []), ...(Array.isArray(remoteDeleted) ? remoteDeleted : [])])
-      );
+      // اعتماد قائمة المحذوفات القادمة من السحابة مباشرة حتى لا تعود إعلانات قديمة مختلفة بين المتصفحات
+      const mergedDeleted = Array.from(new Set(Array.isArray(remoteDeleted) ? remoteDeleted : []));
       // اعتبار النسخة السحابية المحدثة هي الحالة المرجعية الطاغية على جميع المتصفحات
       const filtered = remoteList
         .map(normalizeBackupPropertyRecord)
@@ -1594,14 +1565,8 @@
 
     function getActiveCloudEndpoints() {
       const customUrl = getCustomCloudEndpoint();
-      const hashUrl = extractSyncEndpointFromUrlHash();
-      let dynamicUrl = '';
-      try {
-        dynamicUrl = (localStorage.getItem(SHARED_SYNC_DYNAMIC_BLOB_KEY) || '').trim();
-      } catch (e) {}
       const list = [];
-      if (hashUrl) list.push(hashUrl);
-      if (dynamicUrl) list.push(dynamicUrl);
+      list.push(UNIFIED_SINGLE_CLOUD_BLOB_URL);
       if (customUrl) list.push(customUrl);
       list.push(
         SHARED_SYNC_JSONBLOB_URL,
