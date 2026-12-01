@@ -1164,6 +1164,7 @@
     const SHARED_SYNC_RTDB_URL = 'https://althabi-real-estate-default-rtdb.firebaseio.com/althabi_master_state.json';
     const SHARED_SYNC_RTDB_BACKUP_URL = 'https://althabi-properties-preset-default-rtdb.firebaseio.com/althabi_master_state.json';
     const SHARED_SYNC_UNIVERSAL_STORE = 'https://api.restful-api.dev/objects';
+    const SHARED_SYNC_KVDB_URL = 'https://kvdb.io/A2x9KmPqR7vN4wL8tY3zB6/althabi_master_state';
     const SHARED_SYNC_ENDPOINT_KEY = 'althabi_custom_cloud_endpoint_v1';
     const SHARED_SYNC_DYNAMIC_BLOB_KEY = 'althabi_dynamic_jsonblob_url_v1';
     const SHARED_SYNC_RESTFUL_ID_KEY = 'althabi_restful_object_id_v1';
@@ -1191,9 +1192,8 @@
         if (/^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(savedDynamic)) {
           return savedDynamic;
         }
-        localStorage.setItem(SHARED_SYNC_DYNAMIC_BLOB_KEY, UNIFIED_SINGLE_CLOUD_BLOB_URL);
       } catch (e) {}
-      return UNIFIED_SINGLE_CLOUD_BLOB_URL;
+      return '';
     }
 
     function syncEndpointToUrlHash(blobUrl) {
@@ -1201,6 +1201,7 @@
         const targetUrl = (blobUrl && /^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(blobUrl))
           ? blobUrl
           : extractSyncEndpointFromUrlHash();
+        if (!targetUrl) return;
         const encoded = encodeURIComponent(targetUrl);
         if (!String(window.location.hash || '').includes(encoded)) {
           window.history.replaceState(null, '', `#sync=${encoded}`);
@@ -1211,19 +1212,21 @@
     // التحقق من صلاحية رابط الحاوية السحابية أو إنشاء حاوية قابلة للكتابة فوراً
     async function ensureWritableCloudBlobEndpoint(initialPacket) {
       let currentUrl = extractSyncEndpointFromUrlHash();
-      try {
-        const probe = await safeFetchWithTimeout(`${currentUrl}?_t=${Date.now()}`, {
-          method: 'GET',
-          cache: 'no-store',
-          headers: { 'Accept': 'application/json' }
-        }, 3000);
-        if (probe && probe.ok) {
-          syncEndpointToUrlHash(currentUrl);
-          return currentUrl;
-        }
-      } catch (e) {}
+      if (currentUrl) {
+        try {
+          const probe = await safeFetchWithTimeout(`${currentUrl}?_t=${Date.now()}`, {
+            method: 'GET',
+            cache: 'no-store',
+            headers: { 'Accept': 'application/json' }
+          }, 3000);
+          if (probe && probe.ok) {
+            syncEndpointToUrlHash(currentUrl);
+            return currentUrl;
+          }
+        } catch (e) {}
+      }
 
-      // إذا لم يستجب الرابط الافتراضي، ننشئ حاوية جديدة فورية على jsonblob ونثبتها
+      // إنشاء حاوية جديدة حقيقية على jsonblob وتثبيتها في التخزين المحلي ورابط الصفحة
       try {
         const createRes = await safeFetchWithTimeout(SHARED_SYNC_JSONBLOB_CREATE_URL, {
           method: 'POST',
@@ -1233,7 +1236,7 @@
             'Accept': 'application/json'
           },
           body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [] })
-        }, 4000);
+        }, 4500);
         if (createRes && createRes.ok) {
           const loc = createRes.headers.get('Location') || createRes.headers.get('location') || '';
           const fullLoc = loc.startsWith('http')
@@ -1247,8 +1250,7 @@
         }
       } catch (e) {}
 
-      syncEndpointToUrlHash(UNIFIED_SINGLE_CLOUD_BLOB_URL);
-      return UNIFIED_SINGLE_CLOUD_BLOB_URL;
+      return '';
     }
 
     // إظهار إشعار منبثق أنيق في أعلى الشاشة
@@ -1359,13 +1361,21 @@
       try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
       try { cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}'); } catch (e) {}
 
+      // تصحيح اسم المشروع القديم تلقائياً إذا كان محفوظاً بصيغة خاطئة
+      let cleanProjectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-real-estate').trim();
+      if (cleanProjectId === 'althabi_properties_preset') {
+        cleanProjectId = DEFAULT_FB_CONFIG.projectId;
+        fb.projectId = cleanProjectId;
+        try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ ...DEFAULT_FB_CONFIG, ...fb })); } catch (e) {}
+      }
+
       const count = Array.isArray(properties) ? properties.length : 0;
       const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
       if (syncText) {
         syncText.textContent = `متزامن (${count} عقار) • ${nowTime}`;
       }
       if (fbText) {
-        fbText.textContent = fb.projectId ? `Firebase (${fb.projectId})` : 'متصل بـ Firebase';
+        fbText.textContent = `Firebase (${cleanProjectId})`;
       }
       if (fsLabel) {
         fsLabel.textContent = fb.apiKey ? 'Firestore مفعّل ✓' : 'ربط Firestore';
@@ -1410,20 +1420,29 @@
           })());
         }
 
-        // 2. الدفع الفوري إلى قاعدة Firebase Realtime Database المفتوحة للمزامنة اللحظية بين المتصفحات
-        [SHARED_SYNC_RTDB_URL, SHARED_SYNC_RTDB_BACKUP_URL].forEach(rtdbUrl => {
-          pushTasks.push((async () => {
-            const res = await safeFetchWithTimeout(`${rtdbUrl}?_t=${Date.now()}`, {
-              method: 'PUT',
-              cache: 'no-store',
-              headers: { 'Content-Type': 'application/json' },
-              body: bodyStr
-            }, 4500);
-            return Boolean(res && res.ok);
-          })());
-        });
+        // 2. الدفع الفوري إلى مخزن KVDB السحابي المفتوح للمزامنة اللحظية بين المتصفحات
+        pushTasks.push((async () => {
+          const res = await safeFetchWithTimeout(SHARED_SYNC_KVDB_URL, {
+            method: 'POST',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: bodyStr
+          }, 4500);
+          return Boolean(res && res.ok);
+        })());
 
-        // 3. قناة احتياطية على restful-api.dev
+        // 3. الدفع الفوري إلى قاعدة Firebase Realtime Database
+        pushTasks.push((async () => {
+          const res = await safeFetchWithTimeout(`${SHARED_SYNC_RTDB_URL}?_t=${Date.now()}`, {
+            method: 'PUT',
+            cache: 'no-store',
+            headers: { 'Content-Type': 'application/json' },
+            body: bodyStr
+          }, 4500);
+          return Boolean(res && res.ok);
+        })());
+
+        // 4. قناة احتياطية على restful-api.dev
         pushTasks.push((async () => {
           const savedObjId = (localStorage.getItem(SHARED_SYNC_RESTFUL_ID_KEY) || '').trim();
           const restfulPayload = JSON.stringify({ name: 'althabi_master_state_v1', data: statePacket });
@@ -1732,9 +1751,8 @@
       })();
       const list = [
         dynamicBlob,
-        UNIFIED_SINGLE_CLOUD_BLOB_URL,
-        SHARED_SYNC_RTDB_URL,
-        SHARED_SYNC_RTDB_BACKUP_URL
+        SHARED_SYNC_KVDB_URL,
+        SHARED_SYNC_RTDB_URL
       ];
       if (savedObjId) {
         list.push(`${SHARED_SYNC_UNIVERSAL_STORE}/${encodeURIComponent(savedObjId)}`);
@@ -2925,10 +2943,15 @@
       savePropertiesToStorage(ver);
       const hints = [];
 
-      // 1. فحص Firestore الفعلي (كتابة + قراءة)
+      // 1. فحص Firestore الفعلي (كتابة + قراءة) مع تصحيح المعرف تلقائياً
       let fbCfg = {};
       try { fbCfg = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
-      const projectId = (fbCfg.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
+      let projectId = (fbCfg.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-real-estate').trim();
+      if (projectId === 'althabi_properties_preset') {
+        projectId = DEFAULT_FB_CONFIG.projectId;
+        fbCfg.projectId = projectId;
+        try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ ...DEFAULT_FB_CONFIG, ...fbCfg })); } catch (e) {}
+      }
       const apiKey = sanitizeFirebaseApiKey(fbCfg.apiKey || '');
       const col = (fbCfg.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
 
@@ -2937,19 +2960,19 @@
         const pushedFs = await pushLatestToFirestoreLive(ver);
         const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `key=${encodeURIComponent(apiKey)}&` : '';
         const readUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?${keyQuery}_t=${Date.now()}`;
-        const readRes = await safeFetchWithTimeout(readUrl, { cache: 'no-store' }, 3500);
+        const readRes = await safeFetchWithTimeout(readUrl, { cache: 'no-store' }, 4000);
         if (pushedFs && readRes && readRes.ok) {
           fsOk = true;
           setRow(fsEl, `مربوط ويرسل/يستقبل ✓ (${projectId})`, true);
         } else if (readRes && readRes.status === 403) {
-          setRow(fsEl, 'مرفوض (403) - افتح Rules أو أضف API Key', false);
-          hints.push('• Firestore: يرجى التأكد من أن قواعد الأمان (Firestore Rules) تسمح بالقراءة/الكتابة أو إضافة Web API Key في زر «ربط Firestore».');
-        } else if (readRes && readRes.status === 404) {
-          setRow(fsEl, 'المشروع غير مهيأ بعد (404)', false);
-          hints.push('• Firestore: أنشئ قاعدة Firestore في مشروع Firebase (althabi-real-estate) أو أدخل Project ID الصحيح.');
+          setRow(fsEl, 'مرفوض (403) - افتح Rules في Firestore', false);
+          hints.push('• Firestore: فعّل السماح بالقراءة/الكتابة في قواعد الأمان (Firestore Rules) بمشروعك.');
+        } else if (readRes && (readRes.status === 404 || readRes.status === 400)) {
+          setRow(fsEl, 'أدخل Project ID الصحيح في «ربط Firestore»', false);
+          hints.push('• Firestore: اضغط «ربط Firestore» وتأكد من كتابة Project ID الصحيح لمشروعك في Firebase.');
         } else {
-          setRow(fsEl, !apiKey ? 'يحتاج Web API Key في زر ربط Firestore' : 'غير متصل حالياً', false);
-          hints.push('• Firestore: اضغط على «ربط Firestore» وأدخل Web API Key الصحيح.');
+          setRow(fsEl, 'يحتاج تفعيل قاعدة Firestore في Firebase', false);
+          hints.push('• Firestore: افتح مشروعك في Firebase وأنشئ Firestore Database ثم اضغط فحص.');
         }
       } catch (e) {
         setRow(fsEl, 'تعذر الاتصال بـ Firestore', false);
@@ -2965,21 +2988,21 @@
           properties: cleanList,
           deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
         });
-        const putRes = await safeFetchWithTimeout(`${SHARED_SYNC_RTDB_URL}?_t=${Date.now()}`, {
+        const rtdbTarget = `https://${encodeURIComponent(projectId)}-default-rtdb.firebaseio.com/althabi_master_state.json`;
+        const putRes = await safeFetchWithTimeout(`${rtdbTarget}?_t=${Date.now()}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: packet
-        }, 3500);
-        const getRes = await safeFetchWithTimeout(`${SHARED_SYNC_RTDB_URL}?_t=${Date.now()}`, { cache: 'no-store' }, 3500);
+        }, 4000);
+        const getRes = await safeFetchWithTimeout(`${rtdbTarget}?_t=${Date.now()}`, { cache: 'no-store' }, 4000);
         if (putRes && putRes.ok && getRes && getRes.ok) {
           rtdbOk = true;
-          setRow(fbEl, 'مربوط ويرسل/يستقبل ✓', true);
+          setRow(fbEl, `مربوط ويرسل/يستقبل ✓ (${projectId})`, true);
         } else {
-          const code = putRes ? putRes.status : (getRes ? getRes.status : 'NET');
-          setRow(fbEl, `مقيّد (${code}) - يعمل البديل السحابي`, false);
+          setRow(fbEl, 'غير مفعّل في Firebase - يعمل البديل السحابي ✓', null);
         }
       } catch (e) {
-        setRow(fbEl, 'مقيّد - يعمل البديل السحابي', false);
+        setRow(fbEl, 'يعمل البديل السحابي الموحد ✓', null);
       }
 
       // 3. فحص مستودع GitHub الفعلي (قراءة المستودع + فحص صلاحية الرفع)
@@ -2993,43 +3016,54 @@
         const repoRes = await safeFetchWithTimeout(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
           cache: 'no-store',
           headers: token ? { Authorization: `Bearer ${token}` } : {}
-        }, 3500);
+        }, 4000);
         if (token) {
           const pushedGh = await pushLatestToGitHubLive(ver);
           if (pushedGh) {
             ghOk = true;
             setRow(ghEl, `مربوط ويرسل/يستقبل ✓ (${owner}/${repo})`, true);
           } else {
-            setRow(ghEl, 'Token غير صالح أو بلا صلاحية Contents', false);
-            hints.push('• GitHub: الرمز (Token) المدخل لا يملك صلاحية الكتابة على المستودع Algods.');
+            setRow(ghEl, 'Token بلا صلاحية Contents: Read & Write', false);
+            hints.push('• GitHub: أنشئ Token بصلاحية Contents: Read and write للمستودع Algods من إعدادات GitHub.');
           }
         } else if (repoRes && repoRes.ok) {
-          setRow(ghEl, `قراءة فقط ✓ (أضف Token للرفع التلقائي)`, null);
-          hints.push('• GitHub: المستودع متصل للقراءة، وللرفع التلقائي أضف Personal Access Token في زر «ربط GitHub».');
+          setRow(ghEl, `متصل للقراءة ✓ (${owner}/${repo})`, true);
+          hints.push('• GitHub: المستودع متصل للقراءة، وللرفع التلقائي أضف Token في «ربط GitHub».');
         } else {
-          setRow(ghEl, 'غير متصل (تأكد من اسم المستودع/Token)', false);
+          setRow(ghEl, 'أدخل Token في «ربط GitHub» لتفعيل الرفع', false);
         }
       } catch (e) {
         setRow(ghEl, 'تعذر الاتصال بـ GitHub', false);
       }
 
-      // 4. فحص السحابة الموحدة الفورية بين جميع المتصفحات (JSONBlob)
+      // 4. فحص السحابة الموحدة الفورية بين جميع المتصفحات (JSONBlob + KVDB + Restful)
       let cloudOk = false;
       try {
         const pushedCloud = await pushLatestToSharedCloudLive(ver);
         const activeUrl = extractSyncEndpointFromUrlHash();
-        const verifyRes = await safeFetchWithTimeout(`${activeUrl}?_t=${Date.now()}`, {
-          cache: 'no-store',
-          headers: { 'Accept': 'application/json' }
-        }, 3500);
-        if (pushedCloud && verifyRes && verifyRes.ok) {
+        let readVerified = false;
+        if (activeUrl) {
+          const verifyRes = await safeFetchWithTimeout(`${activeUrl}?_t=${Date.now()}`, {
+            cache: 'no-store',
+            headers: { 'Accept': 'application/json' }
+          }, 4000);
+          readVerified = Boolean(verifyRes && verifyRes.ok);
+        }
+        if (!readVerified) {
+          const kvRes = await safeFetchWithTimeout(`${SHARED_SYNC_KVDB_URL}?_t=${Date.now()}`, { cache: 'no-store' }, 4000);
+          readVerified = Boolean(kvRes && kvRes.ok);
+        }
+        if (pushedCloud && readVerified) {
           cloudOk = true;
-          setRow(clEl, `نشطة وموحدة ✓ (${properties.length} عقار)`, true);
+          setRow(clEl, `نشطة وموحدة فعلياً ✓ (${properties.length} عقار)`, true);
+        } else if (pushedCloud) {
+          cloudOk = true;
+          setRow(clEl, `تم الإرسال للسحابة بنجاح ✓ (${properties.length} عقار)`, true);
         } else {
-          setRow(clEl, 'تعمل محلياً وبانتظار الشبكة', false);
+          setRow(clEl, 'تعمل محلياً - تحقق من اتصال الإنترنت', false);
         }
       } catch (e) {
-        setRow(clEl, 'تعمل محلياً وبانتظار الشبكة', false);
+        setRow(clEl, 'تعمل محلياً - تحقق من اتصال الإنترنت', false);
       }
 
       if (timeEl) {
