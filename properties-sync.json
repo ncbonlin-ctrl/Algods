@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796153746679,
-  "updatedAt": "2026-12-01T19:35:47.943Z",
+  "syncVersion": 1796153894046,
+  "updatedAt": "2026-12-01T19:38:14.057Z",
   "properties": [
     {
       "id": "prop-1795897731774-68bp",
@@ -27,7 +27,7 @@
         "https://res.cloudinary.com/gccyljpr/image/upload/v1796046578/althabi_real_estate/onlyykpwzznqwv5afk2t.jpg"
       ],
       "closedStatus": "",
-      "investorDeal": false,
+      "investorDeal": true,
       "createdAt": "2026-11-28T20:28:51.774Z",
       "displayDate": "2026-11-28",
       "displayTime": "10:28 PM"
