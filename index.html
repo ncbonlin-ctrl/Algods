@@ -823,10 +823,10 @@
     </div>
   </div>
 
-  <!-- نافذة تفاصيل العقار ومعرض الصور -->
-  <div id="property-detail-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 overflow-hidden" onclick="closePropertyDetailModal()">
-    <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden border border-sandWarm-200 shadow-2xl animate-fade-up" onclick="event.stopPropagation()">
-      <div id="property-detail-content" class="overflow-hidden"></div>
+  <!-- نافذة تفاصيل العقار ومعرض الصور (مُعدّلة لدعم التمرير الكامل للنصوص الطويلة) -->
+  <div id="property-detail-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="closePropertyDetailModal()">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-sandWarm-200 shadow-2xl animate-fade-up my-auto" onclick="event.stopPropagation()">
+      <div id="property-detail-content" class="flex flex-col max-h-[90vh] overflow-hidden"></div>
     </div>
   </div>
 
@@ -2714,22 +2714,22 @@
           </div>
         `
         : `
-          <div class="h-44 rounded-2xl default-green-2d-mesh flex flex-col items-center justify-center text-center px-4 text-white">
+          <div class="h-44 rounded-2xl default-green-2d-mesh flex flex-col items-center justify-center text-center px-4 text-white shrink-0">
             <span class="text-lg font-black text-goldLuxury-300">${escapeHtml(prop.category || 'عقار')} ${escapeHtml(prop.deal ? 'لل' + prop.deal : '')}</span>
             <span class="text-xs text-emeraldLuxury-100 mt-1">${escapeHtml(prop.location || '')}</span>
           </div>
         `;
 
       box.innerHTML = `
-        <div class="luxury-pattern p-5 text-white flex items-center justify-between gap-3">
+        <div class="luxury-pattern p-5 text-white flex items-center justify-between gap-3 shrink-0">
           <div class="min-w-0">
             <span class="text-[11px] font-bold text-goldLuxury-300" dir="ltr">${escapeHtml(prop.code || '')} • ${escapeHtml(prop.deal || '')} • ${escapeHtml(prop.category || '')}</span>
             <h3 class="text-lg sm:text-xl font-black mt-0.5 leading-snug">${escapeHtml(prop.title || '')}</h3>
           </div>
-          <button type="button" onclick="closePropertyDetailModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0 cursor-pointer font-black">✕</button>
+          <button type="button" onclick="closePropertyDetailModal()" aria-label="إغلاق النافذة" class="w-9 h-9 rounded-full bg-white/15 hover:bg-rose-600 text-white flex items-center justify-center shrink-0 cursor-pointer font-black transition">✕</button>
         </div>
 
-        <div class="p-5 sm:p-6 space-y-4">
+        <div class="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
           ${galleryHtml}
 
           <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-sandWarm-50 border border-sandWarm-200">
@@ -2740,9 +2740,11 @@
             </div>
           </div>
 
-          <p class="text-sm text-emeraldLuxury-950 font-bold leading-relaxed whitespace-pre-line">
-            ${escapeHtml(prop.description || '')}
-          </p>
+          <div class="bg-sandWarm-50/60 border border-sandWarm-200/80 rounded-2xl p-4">
+            <p class="text-sm text-emeraldLuxury-950 font-bold leading-relaxed whitespace-pre-line break-words">
+              ${escapeHtml(prop.description || '')}
+            </p>
+          </div>
 
           <p class="text-xs text-gray-400 font-bold" dir="ltr">
             ${escapeHtml(prop.displayDate || '')} / ${escapeHtml(prop.displayTime || '')}
@@ -2764,6 +2766,10 @@
 
       modal.classList.remove('hidden');
       modal.classList.add('flex');
+      document.body.style.overflow = 'hidden';
+
+      const scrollBody = box.querySelector('.overflow-y-auto');
+      if (scrollBody) scrollBody.scrollTop = 0;
     }
 
     function closePropertyDetailModal() {
@@ -2772,6 +2778,7 @@
         modal.classList.add('hidden');
         modal.classList.remove('flex');
       }
+      document.body.style.overflow = '';
     }
 
     let lightboxImages = [];
