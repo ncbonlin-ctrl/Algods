@@ -1412,11 +1412,10 @@
         const badgeText = document.getElementById('last-sync-text');
         if (badgeText) {
           if (IS_ISOLATED_PREVIEW_MODE) {
-            badgeText.textContent = 'وضع المعاينة (معزول عن السحابة)';
+            badgeText.textContent = 'متزامن';
             return;
           }
-          const timeStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          badgeText.textContent = `متزامن (${timeStr})`;
+          badgeText.textContent = 'متزامن';
         }
       } catch (e) {}
     }
@@ -2206,29 +2205,35 @@
           : '';
 
         const mediaBlockHtml = `
-          <div class="relative h-52 w-full default-green-2d-mesh flex flex-col items-center justify-center text-center px-4 overflow-hidden">
+          <div class="relative h-52 w-full default-green-2d-mesh flex flex-col justify-between text-center overflow-hidden">
             ${
               firstImage
                 ? `<img src="${escapeHtml(firstImage)}" alt="${escapeHtml(prop.title || 'صورة العقار')}" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover">`
                 : ''
             }
-            <div class="relative z-10 flex items-center justify-between w-full px-3.5 pt-3.5 pb-auto">
-              <div class="flex flex-col items-start gap-1.5">
-                <span class="px-3 py-1 rounded-xl bg-goldLuxury-400 text-emeraldLuxury-950 text-xs font-black shadow">
+            <div class="relative z-10 flex items-start justify-between w-full p-2.5">
+              <div class="flex flex-col items-end gap-1.5">
+                <span class="min-w-[66px] px-3 h-7 flex items-center justify-center rounded-full bg-white/85 backdrop-blur-sm text-emeraldLuxury-950 border border-goldLuxury-300/70 text-[11px] font-extrabold shadow-sm">
                   ${escapeHtml(prop.deal || 'بيع')}
                 </span>
-                <span class="px-3 py-1 rounded-xl bg-white/95 text-emeraldLuxury-950 text-xs font-extrabold shadow">
+                <span class="min-w-[66px] px-3 h-7 flex items-center justify-center rounded-full bg-white/85 backdrop-blur-sm text-emeraldLuxury-900 border border-goldLuxury-300/70 text-[11px] font-bold shadow-sm">
                   ${escapeHtml(prop.category || 'عقار')}
                 </span>
               </div>
-              <span class="px-3 py-1 rounded-xl bg-emeraldLuxury-950/90 text-goldLuxury-300 border border-goldLuxury-400/40 text-xs font-black" dir="ltr">
+              <span class="h-7 px-3.5 flex items-center justify-center rounded-full bg-emeraldLuxury-950/85 backdrop-blur-sm text-goldLuxury-300 border border-goldLuxury-400/50 text-xs font-black shadow-sm tracking-wide" dir="ltr">
                 ${escapeHtml(prop.code || '')}
               </span>
             </div>
-            <div class="relative z-10 my-auto flex flex-col items-center justify-center">
-              <p style="font-size: 25px;" class="font-black text-goldLuxury-300 drop-shadow leading-tight">${escapeHtml(prop.category || 'عقار')} ${escapeHtml(prop.deal ? 'لل' + prop.deal : '')}</p>
-              <p style="font-size: 16px;" class="font-extrabold text-emeraldLuxury-100 mt-1.5 tracking-wide">${escapeHtml(prop.location || '')}</p>
-            </div>
+            ${
+              !firstImage
+                ? `
+                  <div class="relative z-10 my-auto px-4 flex flex-col items-center justify-center">
+                    <p style="font-size: 25px;" class="font-black text-goldLuxury-300 drop-shadow leading-tight">${escapeHtml(prop.category || 'عقار')} ${escapeHtml(prop.deal ? 'لل' + prop.deal : '')}</p>
+                    <p style="font-size: 16px;" class="font-extrabold text-emeraldLuxury-100 mt-1.5 tracking-wide">${escapeHtml(prop.location || '')}</p>
+                  </div>
+                `
+                : '<div class="flex-1"></div>'
+            }
             ${
               isStamped
                 ? `
@@ -2627,8 +2632,7 @@
       );
       const waUrl = `https://wa.me/218914664430?text=${waText}`;
       const callUrl = `tel:${prop.phone || '0914664430'}`;
-
-      const galleryHtml = imgs.length
+        const galleryHtml = imgs.length
         ? `
           <div class="space-y-2.5">
             <div class="relative h-56 rounded-2xl overflow-hidden bg-emeraldLuxury-950 border border-sandWarm-200">
@@ -2666,9 +2670,10 @@
 
           <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-sandWarm-50 border border-sandWarm-200">
             <span class="text-xs font-bold text-gray-600">${escapeHtml(prop.location || '')}</span>
-            <span class="text-xl font-black text-emeraldLuxury-950" dir="ltr">
-              ${escapeHtml(formatPriceNumber(prop.price))} <span class="text-xs font-bold text-emeraldLuxury-700">${escapeHtml(prop.currency || 'د.ل')}</span>
-            </span>
+            <div class="flex items-baseline gap-1.5" dir="ltr">
+              <span style="font-size: 20px;" class="font-extrabold text-emeraldLuxury-700 leading-none">${escapeHtml(prop.currency || 'د.ل')}</span>
+              <span class="text-xl font-black text-emeraldLuxury-950">${escapeHtml(formatPriceNumber(prop.price))}</span>
+            </div>
           </div>
 
           <p class="text-sm text-emeraldLuxury-950 font-bold leading-relaxed whitespace-pre-line">
