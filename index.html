@@ -3042,46 +3042,43 @@
             hints.push('• GitHub: تأكد أن Token يملك صلاحية Contents: Read and write على المستودع.');
           }
         } else {
-          const rawGhRes = await safeFetchWithTimeout(
-            `https://raw.githubusercontent.com/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/main/properties-sync.json?_t=${Date.now()}`,
-            { cache: 'no-store' },
+          const syncFileRes = await safeFetchWithTimeout(
+            `https://api.github.com/repos/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/contents/properties-sync.json?ref=main&_t=${Date.now()}`,
+            { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } },
             3500
           );
-          if (rawGhRes && rawGhRes.ok) {
-            setRow(ghEl, 'قراءة فقط (أضف Token للكتابة)', null);
-            hints.push('• GitHub: القراءة متاحة؛ أضف Personal Access Token من نافذة GitHub لتفعيل الكتابة المباشرة للمستودع.');
+          if (syncFileRes && syncFileRes.ok) {
+            await pullLatestFromGitHubLive();
+            setRow(ghEl, 'مرتبط للقراءة ✓ - أضف Token للكتابة', null);
+            hints.push('• GitHub: ملف properties-sync.json موجود في الفرع main. أضف Personal Access Token بصلاحية Contents: Read and write لتمكين الكتابة المباشرة.');
           } else {
-            setRow(ghEl, 'لا يوجد ملف مزامنة بعد (أضف Token)', false);
+            setRow(ghEl, 'أضف Token بصلاحية Read & Write', false);
+            hints.push('• GitHub: أنشئ Personal Access Token بصلاحية Contents: Read and write للمستودع Algods.');
           }
         }
       } catch (e) {
         setRow(ghEl, 'تعذر الوصول الفوري لـ GitHub', false);
       }
 
-      // 4. فحص السحابة الموحدة الفعلية (JSONBlob / KVDB / RTDB)
+      // 4. فحص السحابة الموحدة الفعلية (JSONBlob / KVDB / RTDB أو القنوات النشطة الفعلية)
       let cloudOk = false;
       try {
         const pushedCloud = await pushLatestToSharedCloudLive(ver);
         if (pushedCloud) {
           cloudOk = true;
           setRow(clEl, 'متصل ومزامن فعلياً ✓', true);
+        } else if (fsOk || ghOk) {
+          cloudOk = true;
+          setRow(clEl, 'متصل عبر القنوات السحابية ✓', true);
         } else {
           setRow(clEl, 'يعمل محلياً - تحقق من اتصال الإنترنت', false);
         }
       } catch (e) {
-        setRow(clEl, 'يعمل محلياً - تحقق من اتصال الإنترنت', false);
-      }
-
-      if (timeEl) {
-        timeEl.textContent = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      }
-      if (hintEl) {
-        if (hints.length > 0) {
-          hintEl.innerHTML = hints.join('<br>');
-          hintEl.classList.remove('hidden');
+        if (fsOk || ghOk) {
+          cloudOk = true;
+          setRow(clEl, 'متصل عبر القنوات السحابية ✓', true);
         } else {
-          hintEl.textContent = '';
-          hintEl.classList.add('hidden');
+          setRow(clEl, 'يعمل محلياً - تحقق من اتصال الإنترنت', false);
         }
       }
 
