@@ -3009,6 +3009,82 @@
         }
       }
 
+      // 2. فحص قاعدة Firebase RTDB الفعلي
+      let rtdbOk = false;
+      try {
+        const rtdbProbe = await safeFetchWithTimeout(`${SHARED_SYNC_RTDB_URL}?_t=${Date.now()}`, { cache: 'no-store' }, 3500);
+        if (rtdbProbe && rtdbProbe.ok) {
+          rtdbOk = true;
+          setRow(fbEl, 'متصل ومفعّل ✓', true);
+        } else {
+          setRow(fbEl, 'غير مفعّل في هذا المشروع (البديل نشط ✓)', false);
+          hints.push('• Firebase RTDB: قاعدة althabi-sync-2026 تستخدم Cloud Firestore، فلا يتعارض ذلك مع عمل المزامنة.');
+        }
+      } catch (e) {
+        setRow(fbEl, 'غير مفعّل في هذا المشروع (البديل نشط ✓)', false);
+      }
+
+      // 3. فحص مستودع GitHub الفعلي (قراءة/كتابة حسب وجود Token)
+      let ghOk = false;
+      let ghCfg = {};
+      try { ghCfg = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
+      const ghOwner = (ghCfg.owner || DEFAULT_GH_BRIDGE.owner || 'ncbonlin-ctrl').trim();
+      const ghRepo = (ghCfg.repo || DEFAULT_GH_BRIDGE.repo || 'Algods').trim();
+      const ghToken = (ghCfg.token || '').trim();
+      try {
+        if (ghToken) {
+          const pushedGh = await pushLatestToGitHubLive(ver);
+          if (pushedGh) {
+            ghOk = true;
+            setRow(ghEl, `متصل وقراءة/كتابة ✓ (${ghOwner}/${ghRepo})`, true);
+          } else {
+            setRow(ghEl, 'تحقق من صلاحية Token (Contents: Read & Write)', false);
+            hints.push('• GitHub: تأكد أن Token يملك صلاحية Contents: Read and write على المستودع.');
+          }
+        } else {
+          const rawGhRes = await safeFetchWithTimeout(
+            `https://raw.githubusercontent.com/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/main/properties-sync.json?_t=${Date.now()}`,
+            { cache: 'no-store' },
+            3500
+          );
+          if (rawGhRes && rawGhRes.ok) {
+            setRow(ghEl, 'قراءة فقط (أضف Token للكتابة)', null);
+            hints.push('• GitHub: القراءة متاحة؛ أضف Personal Access Token من نافذة GitHub لتفعيل الكتابة المباشرة للمستودع.');
+          } else {
+            setRow(ghEl, 'لا يوجد ملف مزامنة بعد (أضف Token)', false);
+          }
+        }
+      } catch (e) {
+        setRow(ghEl, 'تعذر الوصول الفوري لـ GitHub', false);
+      }
+
+      // 4. فحص السحابة الموحدة الفعلية (JSONBlob / KVDB / RTDB)
+      let cloudOk = false;
+      try {
+        const pushedCloud = await pushLatestToSharedCloudLive(ver);
+        if (pushedCloud) {
+          cloudOk = true;
+          setRow(clEl, 'متصل ومزامن فعلياً ✓', true);
+        } else {
+          setRow(clEl, 'يعمل محلياً - تحقق من اتصال الإنترنت', false);
+        }
+      } catch (e) {
+        setRow(clEl, 'يعمل محلياً - تحقق من اتصال الإنترنت', false);
+      }
+
+      if (timeEl) {
+        timeEl.textContent = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      if (hintEl) {
+        if (hints.length > 0) {
+          hintEl.innerHTML = hints.join('<br>');
+          hintEl.classList.remove('hidden');
+        } else {
+          hintEl.textContent = '';
+          hintEl.classList.add('hidden');
+        }
+      }
+
       updateLastSyncIndicator();
       if (showUserToast) {
         const anyLive = fsOk || rtdbOk || ghOk || cloudOk;
