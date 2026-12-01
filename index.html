@@ -1201,7 +1201,33 @@
     let pendingSyncRequest = false;
     let masterAdminAuthoritativeLockUntil = 0;
 
-    // نقطة الربط السحابية الموحدة الافتراضية لكل المتصفحات
+    // كشف ما إذا كانت الصفحة مفتوحة داخل معاينة المحرر (Preview / Sandbox / Srcdoc / Blob)
+    // لفصلها تماماً عن البيئة الحقيقية وعدم إرسال أو سحب أي بيانات من السحابة الحقيقية
+    function isSandboxPreviewEnvironment() {
+      try {
+        const proto = String(window.location.protocol || '').toLowerCase();
+        const host = String(window.location.hostname || '').toLowerCase();
+        const href = String(window.location.href || '').toLowerCase();
+        if (proto === 'blob:' || proto === 'data:' || proto === 'about:') return true;
+        if (href.startsWith('about:srcdoc') || !host) return true;
+        if (
+          host.includes('googleusercontent.com') ||
+          host.includes('webcontainer') ||
+          host.includes('stackblitz') ||
+          host.includes('codesandbox') ||
+          host.includes('scf.usercontent')
+        ) {
+          return true;
+        }
+        return false;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    const IS_ISOLATED_PREVIEW_MODE = isSandboxPreviewEnvironment();
+
+    // نقطة الربط السحابية الموحدة الافتراضية لكل المتصفحات على الاستضافة الحقيقية
     const UNIFIED_SINGLE_CLOUD_BLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385216';
 
     // استخراج أو تثبيت رابط الحاوية السحابية الموحدة لكل المتصفحات (Chrome / Firefox / Safari / Edge)
@@ -1332,7 +1358,7 @@
     }
 
     // مزامنة فورية لحظية شاملة عند أي إضافة أو تعديل أو حذف أو ختم أو تعديل مميز أو تعديل صور
-    // دفع متوازٍ لجميع القنوات السحابية الفعلية لضمان وصول التحديث الفوري لـ Firefox و Safari و Chrome
+    // مع عزل تام لبيئة المعاينة عن البيئة الحقيقية على الاستضافة
     async function triggerInstantFullSync(shouldPushRemote = true) {
       const ver = bumpSyncVersion();
       masterAdminAuthoritativeLockUntil = Date.now() + 25000;
@@ -1340,7 +1366,8 @@
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
 
-      if (!shouldPushRemote) return true;
+      // في وضع المعاينة داخل المحرر: لا يتم أي اتصال سحابي إطلاقاً لحماية بيانات الموقع الحقيقي
+      if (IS_ISOLATED_PREVIEW_MODE || !shouldPushRemote) return true;
 
       const results = await Promise.allSettled([
         pushLatestToSharedCloudLive(ver),
@@ -1360,6 +1387,10 @@
       try {
         const badgeText = document.getElementById('last-sync-text');
         if (badgeText) {
+          if (IS_ISOLATED_PREVIEW_MODE) {
+            badgeText.textContent = 'وضع المعاينة (معزول عن السحابة)';
+            return;
+          }
           const timeStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
           badgeText.textContent = `متزامن (${timeStr})`;
         }
@@ -1368,6 +1399,7 @@
 
     // دفع الحالة الموحدة إلى السحابة الموحدة الثابتة والديناميكية ليقرأها Firefox و Chrome فوراً
     async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
+      if (IS_ISOLATED_PREVIEW_MODE) return false;
       try {
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
           p => p && p.id && !deletedPropertyIds.includes(p.id)
@@ -1725,6 +1757,7 @@
 
     // دفع الحالة الموحدة إلى مستند master_state في Firestore عبر REST API
     async function pushLatestToFirestoreLive(ver = getCurrentSyncVersion()) {
+      if (IS_ISOLATED_PREVIEW_MODE) return false;
       try {
         let fb = {};
         try {
@@ -1777,6 +1810,7 @@
     }
 
     async function pullLatestFromFirestoreLive(showFeedback = false) {
+      if (IS_ISOLATED_PREVIEW_MODE) return false;
       try {
         const fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
         const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
@@ -2962,6 +2996,19 @@
             : 'text-amber-300 font-black text-left';
       };
 
+      if (IS_ISOLATED_PREVIEW_MODE) {
+        setRow(fsEl, 'معزول في المعاينة (يعمل على النطاق الفعلي)', null);
+        setRow(fbEl, 'معزول في المعاينة (يعمل على النطاق الفعلي)', null);
+        setRow(ghEl, 'معزول في المعاينة (يعمل على النطاق الفعلي)', null);
+        setRow(clEl, 'معزول في المعاينة (يعمل على النطاق الفعلي)', null);
+        if (timeEl) timeEl.textContent = 'وضع المعاينة';
+        if (hintEl) {
+          hintEl.textContent = 'هذه المعاينة مفصولة تماماً عن موقعك الحقيقي ولا ترسل أو تستقبل أي بيانات من المتصفحات الأخرى.';
+          hintEl.classList.remove('hidden');
+        }
+        return { fsOk: false, rtdbOk: false, ghOk: false, cloudOk: false };
+      }
+
       setRow(fsEl, 'جاري الفحص...', null);
       setRow(fbEl, 'جاري الفحص...', null);
       setRow(ghEl, 'جاري الفحص...', null);
@@ -3130,6 +3177,7 @@
     }
 
     async function pushLatestToGitHubLive(ver = getCurrentSyncVersion()) {
+      if (IS_ISOLATED_PREVIEW_MODE) return false;
       try {
         let gh = {};
         try {
@@ -3221,31 +3269,36 @@
         }
       });
 
-      // سحب دوري منتظم من السحابة الموحدة وFirestore وGitHub لضمان تطابق الأجهزة والمتصفحات
+      // في وضع المعاينة المعزول لا يتم فتح مؤقتات سحب سحابية خارجية
+      if (IS_ISOLATED_PREVIEW_MODE) return;
+
+      // سحب دوري منتظم من السحابة الموحدة وFirestore وGitHub لضمان تطابق Chrome و Firefox و Safari
       if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
       liveSharedCloudPollTimer = setInterval(() => {
         pullLatestFromSharedCloudLive().catch(() => {});
-      }, 2500);
+      }, 2000);
 
       if (liveFirestorePollTimer) clearInterval(liveFirestorePollTimer);
       liveFirestorePollTimer = setInterval(() => {
         pullLatestFromFirestoreLive(false).catch(() => {});
-      }, 5000);
+      }, 3500);
 
       if (liveGitHubPollTimer) clearInterval(liveGitHubPollTimer);
       liveGitHubPollTimer = setInterval(() => {
         pullLatestFromGitHubLive().catch(() => {});
-      }, 8000);
+      }, 6000);
 
       window.addEventListener('focus', () => {
         pullLatestFromSharedCloudLive().catch(() => {});
         pullLatestFromFirestoreLive(false).catch(() => {});
+        pullLatestFromGitHubLive().catch(() => {});
       });
 
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
           pullLatestFromSharedCloudLive().catch(() => {});
           pullLatestFromFirestoreLive(false).catch(() => {});
+          pullLatestFromGitHubLive().catch(() => {});
         }
       });
     }
@@ -3268,6 +3321,7 @@
 
     // سحب أحدث نسخة موحدة من السحابة بالتوازي من جميع القنوات لتوحيد Firefox و Chrome و Safari فوراً
     async function pullLatestFromSharedCloudLive() {
+      if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
         if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         const endpoints = getActiveCloudEndpoints();
@@ -3310,6 +3364,7 @@
 
     // سحب أحدث نسخة من ملف properties-sync.json في مستودع GitHub كمسار احتياطي فعلي
     async function pullLatestFromGitHubLive() {
+      if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
         if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         let gh = {};
@@ -3402,6 +3457,10 @@
 
     // مزامنة شاملة فعلية متدرجة عند الضغط على زر «مزامنة وفحص السحابة»
     async function syncAllPropertiesNow() {
+      if (IS_ISOLATED_PREVIEW_MODE) {
+        showToast('وضع المعاينة معزول تماماً عن موقعك الحقيقي ولا يؤثر على المتصفحات', 'info');
+        return;
+      }
       if (activeSyncInFlight) {
         pendingSyncRequest = true;
         return;
@@ -3594,9 +3653,11 @@
         updateLastSyncIndicator();
         initCrossBrowserSync();
         bindLiveAdminMutationWatchers();
-        pullLatestFromSharedCloudLive().catch(() => {});
-        pullLatestFromFirestoreLive(false).catch(() => {});
-        pullLatestFromGitHubLive().catch(() => {});
+        if (!IS_ISOLATED_PREVIEW_MODE) {
+          pullLatestFromSharedCloudLive().catch(() => {});
+          pullLatestFromFirestoreLive(false).catch(() => {});
+          pullLatestFromGitHubLive().catch(() => {});
+        }
       } catch (err) {
         console.warn('استعادة آمنة أثناء تهيئة المنصة:', err);
         try {
