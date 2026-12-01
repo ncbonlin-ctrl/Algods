@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796151818995,
-  "updatedAt": "2026-12-01T19:03:39.006Z",
+  "syncVersion": 1796151854735,
+  "updatedAt": "2026-12-01T19:04:14.741Z",
   "properties": [
     {
       "id": "prop-1795897731774-68bp",
@@ -137,7 +137,7 @@
       "ownerPhone": "0926506489",
       "description": "شقة للبيع في الفرناج في عمارة الطبي، الحجم المتوسط الدور السادس، صيانة تامة، باب كاسا، مطبخ راكب وصيانة تامة للحمام.",
       "images": [],
-      "closedStatus": "",
+      "closedStatus": "تم البيع",
       "investorDeal": false,
       "createdAt": "2026-11-27T23:41:00.000Z",
       "displayDate": "2026-11-27",
