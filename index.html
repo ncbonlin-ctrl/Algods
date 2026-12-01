@@ -1618,8 +1618,8 @@
       if (!Array.isArray(remoteList)) return;
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
-      // حماية تعديلات المشرف الجارية من الاستبدال بنسخة سحابية أقدم أثناء الدفع أو بعد الحذف
-      if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer < currentVer) return;
+      // حماية تعديلات المشرف الجارية من الاستبدال بنسخة سحابية أقدم أو أثناء فترة الحماية الفورية
+      if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer <= currentVer) return;
       const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
       if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer) return;
 
@@ -2342,7 +2342,7 @@
     }
 
     function toggleFeaturedBanner(propId) {
-      const idx = properties.findIndex(p => p.id === propId);
+      const idx = properties.findIndex(p => String(p.id) === String(propId));
       if (idx === -1) return;
       const nextVal = !Boolean(properties[idx].investorDeal);
       properties[idx] = {
@@ -2350,16 +2350,16 @@
         investorDeal: nextVal
       };
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 35000;
+      masterAdminAuthoritativeLockUntil = Date.now() + 60000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       renderProperties();
       triggerInstantFullSync(true).catch(() => {});
-      showToast(nextVal ? 'تم تثبيت شريط العرض المميز على البطاقة ومزامنته' : 'تم إخفاء شريط العرض المميز من البطاقة ومزامنته', 'success');
+      showToast(nextVal ? 'تم تثبيت شريط العرض المميز على البطاقة ومزامنته' : 'تمت إزالة شريط العرض المميز من البطاقة ومزامنته', 'success');
     }
 
     function toggleStampStatus(propId) {
-      const idx = properties.findIndex(p => p.id === propId);
+      const idx = properties.findIndex(p => String(p.id) === String(propId));
       if (idx === -1) return;
       const current = properties[idx];
       const nextClosed = current.closedStatus
@@ -2374,12 +2374,12 @@
         closedStatus: nextClosed
       };
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 35000;
+      masterAdminAuthoritativeLockUntil = Date.now() + 60000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       renderProperties();
       triggerInstantFullSync(true).catch(() => {});
-      showToast(nextClosed ? `تم تثبيت ${nextClosed} ومزامنته لجميع المتصفحات` : 'تم إلغاء الختم وإظهار بيانات العقار', 'success');
+      showToast(nextClosed ? `تم تثبيت ${nextClosed} ومزامنته فوراً` : 'تم إلغاء الختم وإظهار بيانات العقار ومزامنته فوراً', 'success');
     }
 
     function deletePropertyById(propId) {
