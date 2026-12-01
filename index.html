@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -393,9 +392,9 @@
         <div id="admin-session-controls" class="items-center gap-2 shrink-0 hidden">
           <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emeraldLuxury-50 text-emeraldLuxury-900 border border-emeraldLuxury-200 text-xs font-extrabold">
             <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-          <span id="admin-active-email">حساب المشرف</span>
-        </span>
-        <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+            <span id="admin-active-email">حساب المشرف</span>
+          </span>
+          <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition cursor-pointer">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
@@ -506,7 +505,7 @@
           </span>
         </div>
 
-        <textarea id="voice-dictation-input" rows="3" oninput="updateVoiceLivePreview()" placeholder="مثال: شقة للبيع في الفرناج، الدور الثالث، تشطيب حديث، السعر 250000 ، صاحب العقار أحمد هاتفه 0910000000" class="w-full px-3.5 py-2.5 rounded-xl bg-emeraldLuxury-900/80 text-white placeholder-emeraldLuxury-100/40 border border-white/15 focus:border-goldLuxury-400 focus:outline-none text-xs sm:text-sm resize-y"></textarea>
+        <textarea id="voice-dictation-input" rows="3" oninput="updateVoiceLivePreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-emeraldLuxury-900/80 text-white border border-white/15 focus:border-goldLuxury-400 focus:outline-none text-xs sm:text-sm resize-y"></textarea>
 
         <div id="voice-live-preview-box" class="hidden p-3 rounded-xl bg-emeraldLuxury-900/90 border border-goldLuxury-400/35 text-[11px] sm:text-xs text-emeraldLuxury-50 flex flex-wrap items-center justify-between gap-2">
           <span id="voice-preview-category" class="font-black text-goldLuxury-300">التصنيف: شقة</span>
@@ -640,7 +639,7 @@
 
       <div class="w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-2xl">
         <div class="relative flex-1">
-          <input id="search-input" type="text" oninput="renderProperties()" placeholder="ابحث بالترقيم الخاص (TAB-0001)، أو المنطقة، أو العنوان..." class="w-full pr-10 pl-4 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-600 focus:bg-white focus:outline-none text-sm text-emeraldLuxury-950 transition">
+          <input id="search-input" type="text" oninput="renderProperties()" class="w-full pr-10 pl-4 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-600 focus:bg-white focus:outline-none text-sm text-emeraldLuxury-950 transition">
           <svg class="w-4 h-4 text-emeraldLuxury-700 absolute right-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
@@ -708,14 +707,14 @@
         </div>
         <button type="button" onclick="closeAdminLoginModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
       </div>
-      <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
+      <form onsubmit="handleAdminLogin(event)" autocomplete="off" class="p-6 space-y-4">
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">البريد الإلكتروني</label>
-          <input id="admin-email-input" type="email" required autocomplete="username" placeholder="أدخل البريد الإلكتروني للمشرف" class="w-full px-4 py-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-700 focus:outline-none text-sm font-bold text-left" dir="ltr">
+          <input id="admin-email-input" type="email" value="" required autocomplete="off" class="w-full px-4 py-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-700 focus:outline-none text-sm font-bold text-left" dir="ltr">
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">كلمة المرور</label>
-          <input id="admin-password-input" type="password" required autocomplete="current-password" placeholder="أدخل رمز المشرف" class="w-full px-4 py-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-700 focus:outline-none text-sm font-bold text-left" dir="ltr">
+          <input id="admin-password-input" type="password" value="" required autocomplete="new-password" class="w-full px-4 py-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-700 focus:outline-none text-sm font-bold text-left" dir="ltr">
         </div>
         <p id="admin-login-error" class="hidden text-xs font-extrabold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
         <button type="submit" class="btn-shine w-full py-3 rounded-2xl bg-gradient-to-l from-goldLuxury-500 to-goldLuxury-400 text-emeraldLuxury-950 font-black text-sm border border-goldLuxury-500 shadow-btn-gold cursor-pointer">
@@ -742,7 +741,7 @@
         <div class="grid grid-cols-1 gap-3.5">
           <div>
             <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">عنوان العقار *</label>
-            <input id="prop-title-input" type="text" required placeholder="مثال: شقة للبيع في الفرناج بتشطيب حديث" class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold">
+            <input id="prop-title-input" type="text" required class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold">
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
@@ -767,12 +766,12 @@
           </div>
           <div>
             <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">المنطقة / الموقع *</label>
-            <input id="prop-location-input" type="text" required placeholder="الفرناج - طرابلس" class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold">
+            <input id="prop-location-input" type="text" required class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold">
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">السعر *</label>
-              <input id="prop-price-input" type="number" min="0" step="any" required placeholder="250000" class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold text-left" dir="ltr">
+              <input id="prop-price-input" type="number" min="0" step="any" required class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold text-left" dir="ltr">
             </div>
             <div>
               <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">العملة</label>
@@ -784,15 +783,15 @@
           </div>
           <div>
             <label class="block text-xs font-black text-amber-900 mb-1.5">اسم صاحب العقار للمشرف</label>
-            <input id="prop-owner-name-input" type="text" placeholder="يظهر للمشرف فقط" class="w-full px-4 py-3 rounded-2xl bg-amber-50/50 border border-amber-300/90 text-sm font-black text-emeraldLuxury-950">
+            <input id="prop-owner-name-input" type="text" class="w-full px-4 py-3 rounded-2xl bg-amber-50/50 border border-amber-300/90 text-sm font-black text-emeraldLuxury-950">
           </div>
           <div>
             <label class="block text-xs font-black text-amber-900 mb-1.5">رقم صاحب العقار للمشرف</label>
-            <input id="prop-owner-phone-input" type="text" placeholder="يظهر للمشرف فقط" class="w-full px-4 py-3 rounded-2xl bg-amber-50/50 border border-amber-300/90 text-sm font-black text-emeraldLuxury-950 text-left" dir="ltr">
+            <input id="prop-owner-phone-input" type="text" class="w-full px-4 py-3 rounded-2xl bg-amber-50/50 border border-amber-300/90 text-sm font-black text-emeraldLuxury-950 text-left" dir="ltr">
           </div>
           <div>
             <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">تفاصيل ومواصفات العقار *</label>
-            <textarea id="prop-desc-input" rows="4" required placeholder="اكتب مواصفات العقار كاملة..." class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold leading-relaxed"></textarea>
+            <textarea id="prop-desc-input" rows="4" required class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold leading-relaxed"></textarea>
           </div>
           <div class="bg-sandWarm-50/80 border border-sandWarm-200 rounded-3xl p-4 space-y-3">
             <div class="flex items-center justify-between gap-2">
@@ -916,11 +915,11 @@
       <form onsubmit="saveFirebaseConfig(event)" class="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">Firebase Project ID</label>
-          <input id="fb-project-id" type="text" placeholder="althabi-sync-2026" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="fb-project-id" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
-          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">Web API Key (انسخ القيمة فقط من إعدادات المشروع)</label>
-          <input id="fb-api-key" type="text" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">Web API Key</label>
+          <input id="fb-api-key" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">اسم المجموعة الموحدة (Collection)</label>
@@ -961,15 +960,15 @@
       <form onsubmit="saveGitHubBridgeConfig(event)" class="p-5 space-y-3.5">
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">اسم المستخدم (Owner)</label>
-          <input id="gh-owner" type="text" placeholder="ncbonlin-ctrl" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="gh-owner" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">اسم المستودع (Repository)</label>
-          <input id="gh-repo" type="text" placeholder="Algods" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="gh-repo" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">رمز الوصول (Personal Access Token - اختياري)</label>
-          <input id="gh-token" type="password" placeholder="github_pat_... أو ghp_..." class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="gh-token" type="password" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div class="p-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-[11px] font-bold text-emeraldLuxury-950 space-y-1.5 leading-relaxed">
           <p class="font-black text-goldLuxury-600">من أين تتحصل على رمز Token من GitHub؟</p>
@@ -998,15 +997,15 @@
       <form onsubmit="saveImageCloudConfig(event)" class="p-5 space-y-3.5">
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">Cloudinary Cloud Name</label>
-          <input id="cld-cloud-name" type="text" placeholder="your-cloud-name" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="cld-cloud-name" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">Cloudinary Upload Preset</label>
-          <input id="cld-upload-preset" type="text" placeholder="your-upload-preset" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="cld-upload-preset" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">ImgBB API Key (اختياري)</label>
-          <input id="imgbb-api-key" type="text" placeholder="imgbb-key" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="imgbb-api-key" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" onclick="closeImageCloudModal()" class="px-4 py-2 rounded-xl bg-sandWarm-100 text-xs font-black cursor-pointer">إغلاق</button>
@@ -1203,8 +1202,6 @@
     let pendingSyncRequest = false;
     let masterAdminAuthoritativeLockUntil = 0;
 
-    // كشف ما إذا كانت الصفحة مفتوحة داخل معاينة المحرر (Preview / Sandbox / Srcdoc / Blob)
-    // لفصلها تماماً عن البيئة الحقيقية وعدم إرسال أو سحب أي بيانات من السحابة الحقيقية
     function isSandboxPreviewEnvironment() {
       try {
         const proto = String(window.location.protocol || '').toLowerCase();
@@ -1229,10 +1226,10 @@
 
     const IS_ISOLATED_PREVIEW_MODE = isSandboxPreviewEnvironment();
 
-    // نقطة الربط السحابية الموحدة الافتراضية لكل المتصفحات على الاستضافة الحقيقية
     const UNIFIED_SINGLE_CLOUD_BLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385216';
     const UNIFIED_RTDB_FALLBACK_URL = 'https://althabi-sync-2026-default-rtdb.firebaseio.com/althabi_master_state.json';
     const UNIFIED_FIRESTORE_PROJECT = 'althabi-sync-2026';
+
     function extractSyncEndpointFromUrlHash() {
       try {
         const hashStr = String(window.location.hash || '');
@@ -1266,7 +1263,6 @@
       } catch (e) {}
     }
 
-    // التحقق من صلاحية رابط الحاوية السحابية أو إنشاء حاوية قابلة للكتابة فوراً عبر أكثر من مزود سحابي بديل
     async function ensureWritableCloudBlobEndpoint(initialPacket) {
       let currentUrl = extractSyncEndpointFromUrlHash();
       if (currentUrl) {
@@ -1283,7 +1279,6 @@
         } catch (e) {}
       }
 
-      // 1. محاولة إنشاء حاوية جديدة على jsonblob
       try {
         const createRes = await safeFetchWithTimeout(SHARED_SYNC_JSONBLOB_CREATE_URL, {
           method: 'POST',
@@ -1307,7 +1302,6 @@
         }
       } catch (e) {}
 
-      // 2. محاولة بديلة عبر npoint.io بدون مفاتيح
       try {
         const npRes = await safeFetchWithTimeout(SHARED_SYNC_NPOINT_CREATE_URL, {
           method: 'POST',
@@ -1331,7 +1325,6 @@
       return '';
     }
 
-    // إظهار إشعار منبثق أنيق في أعلى الشاشة
     function showToast(message, type = 'info') {
       try {
         const container = document.getElementById('toast-container');
@@ -1381,8 +1374,6 @@
       return nextVer;
     }
 
-    // مزامنة فورية لحظية شاملة عند أي إضافة أو تعديل أو حذف أو ختم أو تعديل مميز أو تعديل صور
-    // مع عزل تام لبيئة المعاينة عن البيئة الحقيقية على الاستضافة
     async function triggerInstantFullSync(shouldPushRemote = true) {
       const ver = bumpSyncVersion();
       masterAdminAuthoritativeLockUntil = Date.now() + 30000;
@@ -1390,7 +1381,6 @@
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
 
-      // في وضع المعاينة داخل المحرر: لا يتم أي اتصال سحابي إطلاقاً لحماية بيانات الموقع الحقيقي
       if (IS_ISOLATED_PREVIEW_MODE || !shouldPushRemote) return true;
 
       const results = await Promise.allSettled([
@@ -1406,7 +1396,6 @@
       return anySuccess;
     }
 
-    // تحديث شارة حالة المزامنة في أعلى الصفحة
     function updateLastSyncIndicator() {
       try {
         const badgeText = document.getElementById('last-sync-text');
@@ -1421,7 +1410,6 @@
       } catch (e) {}
     }
 
-    // دفع الحالة الموحدة إلى السحابة الموحدة الثابتة والديناميكية ليقرأها Firefox و Chrome فوراً
     async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
       if (IS_ISOLATED_PREVIEW_MODE) return false;
       try {
@@ -1465,12 +1453,10 @@
       }
     }
 
-    // فتح نافذة إعدادات Firebase و Firestore عند الضغط على زر Firebase (althabi-sync-2026)
     function openUnifiedSyncSettingsModal() {
       openFirebaseConfigModal();
     }
 
-    // تنفيذ المزامنة الشاملة والفحص الفعلي الفوري وتحديث التقرير
     async function handleUnifiedSyncAndAuditAction() {
       const btn = document.getElementById('firebase-sync-now-btn');
       const icon = document.getElementById('firebase-sync-icon');
@@ -1485,7 +1471,6 @@
       }
     }
 
-    // رفع صورة مباشرة إلى Cloudinary إذا كانت إعداداتها مضبوطة
     async function uploadFileToCloudinaryDirect(file) {
       try {
         const cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}');
@@ -1508,7 +1493,6 @@
       }
     }
 
-    // حفظ الحالة محلياً ومزامنتها عبر القنوات المتاحة
     function savePropertiesToStorage(ver = getCurrentSyncVersion()) {
       try {
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
@@ -1521,7 +1505,6 @@
       } catch (e) {}
     }
 
-    // بث التحديث الفوري إلى التبويبات المفتوحة والمتصفحات
     function broadcastPropertiesUpdate(ver = getCurrentSyncVersion()) {
       try {
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
@@ -1539,7 +1522,6 @@
       } catch (e) {}
     }
 
-    // حارس أخطاء عالمي لمنع توقف السكربت أو الواجهة عند أي خطأ غير متوقع
     window.addEventListener('error', (event) => {
       if (event && event.message) {
         console.warn('تم التقاط خطأ واجهة دون إيقاف المنصة:', event.message);
@@ -1552,7 +1534,6 @@
       }
     });
 
-    // مساعد طلبات الشبكة بمهلة زمنية قصيرة حتى لا تعلق الجلسة أبداً
     async function safeFetchWithTimeout(url, options = {}, timeoutMs = 4500) {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
@@ -1599,7 +1580,6 @@
       return null;
     }
 
-    // تنظيف أي ذاكرة مؤقتة أو مفاتيح قديمة عالقة دون مسح البيانات النشطة أو التسبب بتجميد
     function purgeStaleCacheAndBuffers() {
       try {
         const stalePrefixes = ['althabi_cache_', 'althabi_draft_cache_', 'tmp_prop_'];
@@ -1618,19 +1598,16 @@
       if (!Array.isArray(remoteList)) return;
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
-      // حماية تعديلات المشرف الجارية من الاستبدال بنسخة سحابية أقدم أو أثناء فترة الحماية الفورية
       if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer <= currentVer) return;
       const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
       if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer) return;
 
-      // دمج المحذوفات المحلية والمحذوفات القادمة من السحابة/المستودع حتى لا يرجع إعلان محذوف أبداً
       const mergedDeleted = Array.from(new Set([
         ...(Array.isArray(deletedPropertyIds) ? deletedPropertyIds : []),
         ...(Array.isArray(remoteDeleted) ? remoteDeleted : []),
         ...EXTRACTED_BACKUP_BUNDLE.deletedIds
       ]));
 
-      // إذا كان الإصدار القادم أقل من أو يساوي إصدار المشرف الحالي، نحتفظ بحالة المشرف ولا نرجع عناصر محذوفة
       if (currentVer > 0 && incomingVer > 0 && incomingVer < currentVer) {
         return;
       }
@@ -1639,7 +1616,6 @@
         .map(normalizeBackupPropertyRecord)
         .filter(p => p && p.id && !mergedDeleted.includes(p.id));
 
-      // إذا كانت القائمة القادمة تحتوي على عقارات محذوفة محلياً وأحدثيتها ليست أعلى من إصدار المشرف، نستبعد المحذوفات
       const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), (x.images || []).join('|')]));
       const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), (x.images || []).join('|')]));
       const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}`;
@@ -1666,7 +1642,6 @@
       updateLastSyncIndicator();
     }
 
-    // استخراج مفتاح API الصحيح (AIza...) في حال لصق نص أو تعليق كامل من Firebase
     function sanitizeFirebaseApiKey(rawVal) {
       const str = String(rawVal || '').trim();
       if (!str) return '';
@@ -1785,7 +1760,6 @@
       return Array.from(new Set(list.filter(Boolean)));
     }
 
-    // دفع الحالة الموحدة إلى مستند master_state في Firestore عبر REST API
     async function pushLatestToFirestoreLive(ver = getCurrentSyncVersion()) {
       if (IS_ISOLATED_PREVIEW_MODE) return false;
       try {
@@ -1825,7 +1799,6 @@
         }, 4500);
         if (patchRes && patchRes.ok) return true;
 
-        // محاولة إنشاء المجموعة/المستند عبر POST إذا لم يكن موجوداً بعد
         const createSep = keyQuery ? '&' : '?';
         const createUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}${keyQuery}${createSep}documentId=master_state`;
         const postRes = await safeFetchWithTimeout(createUrl, {
@@ -2023,25 +1996,6 @@
       if (action === 'image_cloud') {
         showToast('فتح إعدادات سحابة الصور...', 'info');
         openImageCloudModal();
-      }
-    }
-
-    function handleAdminLogin(e) {
-      e.preventDefault();
-      const email = (document.getElementById('admin-email-input')?.value || '').trim().toLowerCase();
-      const pass = (document.getElementById('admin-password-input')?.value || '').trim();
-      const errEl = document.getElementById('admin-login-error');
-
-      if (pass.length >= 4 && email.includes('@')) {
-        try {
-          localStorage.setItem(ADMIN_AUTH_KEY, 'authenticated');
-        } catch (err) {}
-        closeAdminLoginModal();
-        setAdminLoggedInState(true, email);
-        showToast('تم تسجيل دخول المشرف بنجاح', 'success');
-      } else if (errEl) {
-        errEl.textContent = 'يرجى إدخال بريد إلكتروني صحيح ورمز مرور لا يقل عن 4 أحرف.';
-        errEl.classList.remove('hidden');
       }
     }
 
@@ -2453,14 +2407,6 @@
         errEl.textContent = 'بيانات الدخول غير صحيحة أو تعذر التحقق عبر Firebase.';
         errEl.classList.remove('hidden');
       }
-    }
-
-    function logoutAdmin() {
-      try {
-        localStorage.removeItem(ADMIN_AUTH_KEY);
-      } catch (e) {}
-      setAdminLoggedInState(false);
-      showToast('تم تسجيل الخروج من وضع الإدارة', 'info');
     }
 
     function toggleFeaturedBanner(propId) {
@@ -3039,7 +2985,7 @@
       showToast('تم نشر العقار ومزامنته على جميع المتصفحات', 'success');
     }
 
-    function setAdminLoggedInState(loggedIn, email = 'ncbonlin@gmail.com') {
+    function setAdminLoggedInState(loggedIn, email = '') {
       isAdminLoggedIn = Boolean(loggedIn);
       const loginBtn = document.getElementById('admin-login-trigger-btn');
       const sessionBox = document.getElementById('admin-session-controls');
@@ -3051,7 +2997,7 @@
         sessionBox.classList.toggle('hidden', !isAdminLoggedIn);
         sessionBox.classList.toggle('flex', isAdminLoggedIn);
       }
-      if (emailEl) emailEl.textContent = email || 'ncbonlin@gmail.com';
+      if (emailEl) emailEl.textContent = email || 'حساب المشرف';
       if (panel) panel.classList.toggle('hidden', !isAdminLoggedIn);
 
       renderProperties();
@@ -3061,7 +3007,6 @@
       }
     }
 
-    // فحص فعلي حي (إرسال واستقبال) لكل قنوات المزامنة: Firestore و Firebase و GitHub والسحابة الموحدة
     async function runComprehensiveSyncDiagnostic(showUserToast = true) {
       const fsEl = document.getElementById('diag-firestore-state');
       const fbEl = document.getElementById('diag-firebase-state');
@@ -3102,7 +3047,6 @@
       savePropertiesToStorage(ver);
       const hints = [];
 
-      // 1. فحص Firestore الفعلي (كتابة + قراءة) مع تصحيح المعرف تلقائياً
       let fbCfg = {};
       try { fbCfg = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
       let projectId = (fbCfg.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-sync-2026').trim();
@@ -3140,7 +3084,6 @@
         }
       }
 
-      // 2. فحص قاعدة Firebase RTDB الفعلي
       let rtdbOk = false;
       try {
         const rtdbProbe = await safeFetchWithTimeout(`${SHARED_SYNC_RTDB_URL}?_t=${Date.now()}`, { cache: 'no-store' }, 3500);
@@ -3155,7 +3098,6 @@
         setRow(fbEl, 'غير مفعّل في هذا المشروع (البديل نشط ✓)', false);
       }
 
-      // 3. فحص مستودع GitHub الفعلي (قراءة/كتابة حسب وجود Token)
       let ghOk = false;
       let ghCfg = {};
       try { ghCfg = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
@@ -3191,7 +3133,6 @@
         setRow(ghEl, 'تعذر الوصول الفوري لـ GitHub', false);
       }
 
-      // 4. فحص السحابة الموحدة الفعلية (JSONBlob / KVDB / RTDB أو القنوات النشطة الفعلية)
       let cloudOk = false;
       try {
         const pushedCloud = await pushLatestToSharedCloudLive(ver);
@@ -3242,6 +3183,10 @@
     function openAdminLoginModal() {
       const modal = document.getElementById('admin-login-modal');
       const errEl = document.getElementById('admin-login-error');
+      const emailInput = document.getElementById('admin-email-input');
+      const passInput = document.getElementById('admin-password-input');
+      if (emailInput) emailInput.value = '';
+      if (passInput) passInput.value = '';
       if (errEl) {
         errEl.textContent = '';
         errEl.classList.add('hidden');
@@ -3254,6 +3199,10 @@
 
     function closeAdminLoginModal() {
       const modal = document.getElementById('admin-login-modal');
+      const emailInput = document.getElementById('admin-email-input');
+      const passInput = document.getElementById('admin-password-input');
+      if (emailInput) emailInput.value = '';
+      if (passInput) passInput.value = '';
       if (modal) {
         modal.classList.add('hidden');
         modal.classList.remove('flex');
@@ -3353,10 +3302,8 @@
         }
       });
 
-      // في وضع المعاينة المعزول لا يتم فتح مؤقتات سحب سحابية خارجية
       if (IS_ISOLATED_PREVIEW_MODE) return;
 
-      // سحب دوري منتظم من السحابة الموحدة وFirestore وGitHub لضمان تطابق Chrome و Firefox و Safari
       if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
       liveSharedCloudPollTimer = setInterval(() => {
         pullLatestFromSharedCloudLive().catch(() => {});
@@ -3388,7 +3335,6 @@
     }
 
     function bindLiveAdminMutationWatchers() {
-      // مراقبة أية تغييرات إضافية أو اختصارات لوحة المفاتيح في وضع الإدارة
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           closeLightboxModal();
@@ -3403,7 +3349,6 @@
       });
     }
 
-    // سحب أحدث نسخة موحدة من السحابة بالتوازي من جميع القنوات لتوحيد Firefox و Chrome و Safari فوراً
     async function pullLatestFromSharedCloudLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
@@ -3446,7 +3391,6 @@
       } catch (e) {}
     }
 
-    // سحب أحدث نسخة من ملف properties-sync.json في مستودع GitHub كمسار احتياطي فعلي
     async function pullLatestFromGitHubLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
@@ -3475,7 +3419,6 @@
       } catch (e) {}
     }
 
-    // تحميل العقارات والمحذوفات من التخزين المحلي أو تهيئة القيم الافتراضية
     function loadPropertiesFromStorage() {
       try {
         const rawDeleted = localStorage.getItem(DELETED_IDS_KEY);
@@ -3544,7 +3487,6 @@
       }
     }
 
-    // مزامنة شاملة فعلية متدرجة عند الضغط على زر «مزامنة وفحص السحابة»
     async function syncAllPropertiesNow() {
       if (IS_ISOLATED_PREVIEW_MODE) {
         showToast('وضع المعاينة معزول تماماً عن موقعك الحقيقي ولا يؤثر على المتصفحات', 'info');
@@ -3573,12 +3515,9 @@
         savePropertiesToStorage(ver);
         broadcastPropertiesUpdate(ver);
 
-        // الحل 1: الدفع إلى السحابة الموحدة
         let synced = await pushLatestToSharedCloudLive(ver).catch(() => false);
-        // الحل 2: الدفع إلى Firestore
         const fsPushed = await pushLatestToFirestoreLive(ver).catch(() => false);
         synced = synced || fsPushed;
-        // الحل 3: الدفع إلى GitHub
         const ghPushed = await pushLatestToGitHubLive(ver).catch(() => false);
         synced = synced || ghPushed;
 
@@ -3734,6 +3673,11 @@
 
     function initPlatform() {
       try {
+        const emailInput = document.getElementById('admin-email-input');
+        const passInput = document.getElementById('admin-password-input');
+        if (emailInput) emailInput.value = '';
+        if (passInput) passInput.value = '';
+
         purgeStaleCacheAndBuffers();
         loadPropertiesFromStorage();
         checkSavedAdminSession();
