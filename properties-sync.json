@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796155279231,
-  "updatedAt": "2026-12-01T20:01:19.242Z",
+  "syncVersion": 1796155283998,
+  "updatedAt": "2026-12-01T20:01:24.011Z",
   "properties": [
     {
       "id": "prop-voice-1796155152484-zu1f",
@@ -197,7 +197,7 @@
         "https://res.cloudinary.com/gccyljpr/image/upload/v1796046823/althabi_real_estate/ugpjqox0mexhrxqjdkbl.jpg",
         "https://res.cloudinary.com/gccyljpr/image/upload/v1796046823/althabi_real_estate/jtys0ffo9qpwlbziqp6g.jpg"
       ],
-      "closedStatus": "تم البيع",
+      "closedStatus": "",
       "investorDeal": false,
       "createdAt": "2026-11-28T19:38:30.658Z",
       "displayDate": "2026-11-28",
