@@ -1127,23 +1127,82 @@
     let liveFirestoreWriteTimer = null;
     let lastSyncVersion = 0;
     let lastAppliedRemoteSignature = '';
+    const SHARED_SYNC_JSONBLOB_CREATE_URL = 'https://jsonblob.com/api/jsonBlob';
     const SHARED_SYNC_JSONBLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385216';
     const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
     const SHARED_SYNC_FALLBACK_URL = 'https://kvdb.io/A8x9K2mP4qR7vT1wY3zN6/althabi_master_state';
     const SHARED_SYNC_UNIVERSAL_STORE = 'https://api.restful-api.dev/objects/althabi_master_state_v1';
     const SHARED_SYNC_ENDPOINT_KEY = 'althabi_custom_cloud_endpoint_v1';
+    const SHARED_SYNC_DYNAMIC_BLOB_KEY = 'althabi_dynamic_jsonblob_url_v1';
     const WINDOW_NAME_STATE_PREFIX = 'ALTHABI_UNIFIED_STATE_V2:';
     let activeSyncInFlight = false;
     let pendingSyncRequest = false;
+    let masterAdminAuthoritativeLockUntil = 0;
 
-    // دالة آمنة لتعقيم النصوص ومنع حقن HTML
-    function escapeHtml(str) {
-      return String(str ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    // استخراج أو تثبيت رابط الحاوية السحابية الموحدة في الرابط والتخزين المحلي لمشاركتها عبر المتصفحات
+    function extractSyncEndpointFromUrlHash() {
+      try {
+        const hashStr = String(window.location.hash || '');
+        const match = hashStr.match(/sync=([^&]+)/i);
+        if (match && match[1]) {
+          const decoded = decodeURIComponent(match[1]).trim();
+          if (/^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(decoded)) {
+            localStorage.setItem(SHARED_SYNC_DYNAMIC_BLOB_KEY, decoded);
+            return decoded;
+          }
+        }
+      } catch (e) {}
+      return '';
+    }
+
+    function syncEndpointToUrlHash(blobUrl) {
+      try {
+        if (!blobUrl || !/^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(blobUrl)) return;
+        const encoded = encodeURIComponent(blobUrl);
+        if (!String(window.location.hash || '').includes(encoded)) {
+          window.history.replaceState(null, '', `#sync=${encoded}`);
+        }
+      } catch (e) {}
+    }
+
+    // إنشاء حاوية JSONBlob حقيقية قابلة للكتابة والقراءة الفورية تلقائياً إذا لم تكن منشأة بعد
+    async function ensureWritableCloudBlobEndpoint(initialPacket) {
+      try {
+        const fromHash = extractSyncEndpointFromUrlHash();
+        if (fromHash) return fromHash;
+
+        const savedDynamic = (localStorage.getItem(SHARED_SYNC_DYNAMIC_BLOB_KEY) || '').trim();
+        if (/^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(savedDynamic)) {
+          syncEndpointToUrlHash(savedDynamic);
+          return savedDynamic;
+        }
+
+        const createRes = await safeFetchWithTimeout(SHARED_SYNC_JSONBLOB_CREATE_URL, {
+          method: 'POST',
+          cache: 'no-store',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(initialPacket)
+        }, 4500);
+
+        if (createRes && createRes.ok) {
+          const locHeader = createRes.headers ? (createRes.headers.get('Location') || createRes.headers.get('location') || '') : '';
+          let createdUrl = '';
+          if (locHeader) {
+            createdUrl = locHeader.startsWith('http')
+              ? locHeader.replace(/^http:\/\//i, 'https://')
+              : `https://jsonblob.com${locHeader.startsWith('/') ? '' : '/'}${locHeader}`;
+          }
+          if (createdUrl && /^https:\/\/jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(createdUrl)) {
+            localStorage.setItem(SHARED_SYNC_DYNAMIC_BLOB_KEY, createdUrl);
+            syncEndpointToUrlHash(createdUrl);
+            return createdUrl;
+          }
+        }
+      } catch (e) {}
+      return '';
     }
 
     // إظهار إشعار منبثق أنيق في أعلى الشاشة
@@ -1151,31 +1210,39 @@
       try {
         const container = document.getElementById('toast-container');
         if (!container) return;
-        const colorMap = {
-          success: 'bg-emerald-900 text-emerald-50 border-emerald-400',
-          error: 'bg-rose-950 text-rose-50 border-rose-400',
-          info: 'bg-emeraldLuxury-950 text-goldLuxury-200 border-goldLuxury-400/60'
-        };
-        const el = document.createElement('div');
-        el.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-black text-center backdrop-blur-md pointer-events-auto animate-fade-up ${colorMap[type] || colorMap.info}`;
-        el.textContent = String(message || '');
-        container.appendChild(el);
+        const toast = document.createElement('div');
+        const palette =
+          type === 'success'
+            ? 'bg-emeraldLuxury-950 text-goldLuxury-300 border-goldLuxury-400/60'
+            : type === 'error'
+              ? 'bg-rose-950 text-rose-100 border-rose-400/60'
+              : 'bg-emeraldLuxury-900 text-white border-white/20';
+        toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-black text-center animate-fade-up ${palette}`;
+        toast.textContent = String(message || '');
+        container.appendChild(toast);
         setTimeout(() => {
-          el.style.opacity = '0';
-          el.style.transition = 'opacity 0.25s ease';
-          setTimeout(() => el.remove(), 260);
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => toast.remove(), 260);
         }, 3200);
       } catch (e) {}
     }
 
-    // قراءة ورفع رقم إصدار المزامنة الموحدة
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function getCurrentSyncVersion() {
+      let stored = 0;
       try {
-        const v = Number(localStorage.getItem('althabi_sync_version_v1') || lastSyncVersion || 0);
-        return Number.isFinite(v) && v > 0 ? v : 1;
-      } catch (e) {
-        return lastSyncVersion || 1;
-      }
+        stored = Number(localStorage.getItem('althabi_sync_version_v1') || '0') || 0;
+      } catch (e) {}
+      return Math.max(Number(lastSyncVersion) || 0, Number(window.__althabiForceMasterVersion) || 0, stored);
     }
 
     function bumpSyncVersion() {
@@ -1186,6 +1253,33 @@
         localStorage.setItem('althabi_sync_version_v1', String(nextVer));
       } catch (e) {}
       return nextVer;
+    }
+
+    // مزامنة فورية لحظية شاملة عند أي إضافة أو تعديل أو حذف أو ختم أو تعديل مميز أو تعديل صور
+    function triggerInstantFullSync(shouldPushRemote = true) {
+      const ver = bumpSyncVersion();
+      // منح نسخة المشرف الحالية أولوية مطلقة لمدة 12 ثانية لمنع ارتداد أي نسخة قديمة أثناء الدفع
+      masterAdminAuthoritativeLockUntil = Date.now() + 12000;
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+      updateLastSyncIndicator();
+      if (shouldPushRemote) {
+        if (liveFirestoreWriteTimer) clearTimeout(liveFirestoreWriteTimer);
+        // دفع فوري لحظي دفعة واحدة إلى جميع القنوات المتصلة لتطغى النسخة الموحدة على كل المتصفحات
+        Promise.allSettled([
+          pushLatestToSharedCloudLive(ver),
+          pushLatestToFirestoreLive(ver),
+          pushLatestToGitHubLive(ver)
+        ]).then(() => {
+          broadcastPropertiesUpdate(ver);
+          updateLastSyncIndicator();
+        }).catch(() => {});
+        liveFirestoreWriteTimer = setTimeout(() => {
+          pushLatestToSharedCloudLive(ver).catch(() => {});
+          pushLatestToFirestoreLive(ver).catch(() => {});
+          pushLatestToGitHubLive(ver).catch(() => {});
+        }, 250);
+      }
     }
     // تحديث شارة حالة المزامنة وأزرار الربط الأربعة في لوحة التحكم
     function updateLastSyncIndicator() {
@@ -1286,31 +1380,6 @@
       } catch (e) {}
     }
 
-    // مزامنة فورية لحظية شاملة عند أي إضافة أو تعديل أو حذف أو ختم أو تعديل مميز
-    function triggerInstantFullSync(shouldPushRemote = true) {
-      const ver = bumpSyncVersion();
-      savePropertiesToStorage(ver);
-      broadcastPropertiesUpdate(ver);
-      updateLastSyncIndicator();
-      if (shouldPushRemote) {
-        if (liveFirestoreWriteTimer) clearTimeout(liveFirestoreWriteTimer);
-        // دفع فوري لحظي إلى جميع القنوات المتصلة لتطغى النسخة الموحدة على كل المتصفحات
-        Promise.allSettled([
-          pushLatestToSharedCloudLive(ver),
-          pushLatestToFirestoreLive(ver),
-          pushLatestToGitHubLive(ver)
-        ]).then(() => {
-          broadcastPropertiesUpdate(ver);
-          updateLastSyncIndicator();
-        }).catch(() => {});
-        liveFirestoreWriteTimer = setTimeout(() => {
-          pushLatestToSharedCloudLive(ver).catch(() => {});
-          pushLatestToFirestoreLive(ver).catch(() => {});
-          pushLatestToGitHubLive(ver).catch(() => {});
-        }, 200);
-      }
-    }
-
     // حارس أخطاء عالمي لمنع توقف السكربت أو الواجهة عند أي خطأ غير متوقع
     window.addEventListener('error', (event) => {
       if (event && event.message) {
@@ -1390,6 +1459,8 @@
       if (!Array.isArray(remoteList)) return;
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
+      // حماية تعديلات المشرف الجارية من الاستبدال بنسخة سحابية أقدم أثناء الدفع
+      if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer <= currentVer) return;
       const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
       if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer) return;
 
@@ -1523,7 +1594,14 @@
 
     function getActiveCloudEndpoints() {
       const customUrl = getCustomCloudEndpoint();
+      const hashUrl = extractSyncEndpointFromUrlHash();
+      let dynamicUrl = '';
+      try {
+        dynamicUrl = (localStorage.getItem(SHARED_SYNC_DYNAMIC_BLOB_KEY) || '').trim();
+      } catch (e) {}
       const list = [];
+      if (hashUrl) list.push(hashUrl);
+      if (dynamicUrl) list.push(dynamicUrl);
       if (customUrl) list.push(customUrl);
       list.push(
         SHARED_SYNC_JSONBLOB_URL,
@@ -1534,7 +1612,7 @@
       return Array.from(new Set(list.filter(Boolean)));
     }
 
-    // رفع الحالة الموحدة إلى القنوات السحابية العامة المدمجة بالتوازي لضمان وصولها لكل المتصفحات فوراً
+    // رفع الحالة الموحدة دفعة واحدة إلى القنوات السحابية بالتوازي لضمان وصولها لكل المتصفحات فوراً
     async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
       try {
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
@@ -1546,6 +1624,7 @@
           properties: cleanList,
           deletedPropertyIds: [...deletedPropertyIds]
         };
+        await ensureWritableCloudBlobEndpoint(statePacket);
         const endpoints = getActiveCloudEndpoints();
 
         const pushPromises = endpoints.map(async (url) => {
@@ -2817,6 +2896,7 @@
     }
 
     function initCrossBrowserSync() {
+      extractSyncEndpointFromUrlHash();
       try {
         if ('BroadcastChannel' in window) {
           crossTabChannel = new BroadcastChannel('althabi_real_estate_channel_v1');
@@ -2829,8 +2909,19 @@
         }
       } catch (e) {}
 
+      window.addEventListener('hashchange', () => {
+        if (extractSyncEndpointFromUrlHash()) {
+          pullLatestFromSharedCloudLive();
+        }
+      });
+
       window.addEventListener('storage', event => {
-        if (event.key === STORAGE_KEY || event.key === DELETED_IDS_KEY || event.key === 'althabi_sync_version_v1') {
+        if (
+          event.key === STORAGE_KEY ||
+          event.key === DELETED_IDS_KEY ||
+          event.key === 'althabi_sync_version_v1' ||
+          event.key === SHARED_SYNC_DYNAMIC_BLOB_KEY
+        ) {
           loadPropertiesFromStorage();
           renderProperties();
           updateLastSyncIndicator();
@@ -2845,14 +2936,22 @@
         }
       });
 
-      // فحص لحظي سريع كل 1.8 ثانية لتوحيد المتصفحات مع Firestore و GitHub والسحابة
+      window.addEventListener('focus', () => {
+        if (!activeSyncInFlight) {
+          pullLatestFromSharedCloudLive();
+          pullLatestFromFirestoreLive(false);
+          pullLatestFromGitHubLive();
+        }
+      });
+
+      // فحص لحظي سريع كل 1.5 ثانية لتوحيد المتصفحات تلقائياً مع السحابة و Firestore و GitHub
       if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
       liveSharedCloudPollTimer = setInterval(() => {
         if (document.hidden || activeSyncInFlight) return;
         pullLatestFromSharedCloudLive();
         pullLatestFromFirestoreLive(false);
         pullLatestFromGitHubLive();
-      }, 1800);
+      }, 1500);
     }
 
     function bindLiveAdminMutationWatchers() {
