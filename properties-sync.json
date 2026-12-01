@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796153078790,
-  "updatedAt": "2026-12-01T19:24:38.797Z",
+  "syncVersion": 1796153082456,
+  "updatedAt": "2026-12-01T19:24:42.465Z",
   "properties": [
     {
       "id": "prop-1795897731774-68bp",
@@ -168,7 +168,7 @@
         "https://res.cloudinary.com/gccyljpr/image/upload/v1796132282/c1nc0yumv9cqktgqxqke.jpg",
         "https://res.cloudinary.com/gccyljpr/image/upload/v1796132285/zifoglbnczodcpzuxczp.jpg"
       ],
-      "closedStatus": "",
+      "closedStatus": "تم البيع",
       "investorDeal": false,
       "createdAt": "2026-11-30T14:03:54.057Z",
       "displayDate": "2026-11-30",
