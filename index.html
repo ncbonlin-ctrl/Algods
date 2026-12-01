@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -1046,9 +1046,6 @@
       imgbbKey: ''
     };
 
-    const TRUSTED_ADMIN_EMAIL = 'ncbonlin@gmail.com';
-    const TRUSTED_ADMIN_PASS = '3466fs$#K56';
-
     const EXTRACTED_BACKUP_BUNDLE = {
       deletedIds: []
     };
@@ -1966,12 +1963,12 @@
       let cld = {};
       try { cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}'); } catch (e) {}
       const cfg = { ...DEFAULT_CLD_CONFIG, ...cld };
-      const cnEl = document.getElementById('cld-cloud-name');
-      const upEl = document.getElementById('cld-upload-preset');
-      const ibEl = document.getElementById('imgbb-api-key');
-      if (cnEl) cnEl.value = cfg.cloudName || '';
-      if (upEl) upEl.value = cfg.uploadPreset || '';
-      if (ibEl) ibEl.value = cfg.imgbbKey || '';
+      const cEl = document.getElementById('cld-cloud-name');
+      const pEl = document.getElementById('cld-upload-preset');
+      const iEl = document.getElementById('imgbb-api-key');
+      if (cEl) cEl.value = cfg.cloudName || '';
+      if (pEl) pEl.value = cfg.uploadPreset || '';
+      if (iEl) iEl.value = cfg.imgbbKey || '';
       const modal = document.getElementById('image-cloud-modal');
       if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
     }
@@ -1990,71 +1987,52 @@
       };
       try { localStorage.setItem(CLD_CLOUD_KEY, JSON.stringify(updated)); } catch (err) {}
       closeImageCloudModal();
-      const btnLabel = document.getElementById('image-cloud-btn-label');
-      if (btnLabel) {
-        btnLabel.textContent = updated.cloudName ? `سحابة الصور (${updated.cloudName})` : 'سحابة الصور';
-      }
       showToast('تم حفظ إعدادات سحابة الصور بنجاح', 'success');
     }
 
-    function handleControlActionWithNotice(actionType) {
-      if (actionType === 'image_cloud') {
+    async function handleControlActionWithNotice(action) {
+      if (action === 'sync_all') {
+        await syncAllPropertiesNow();
+        return;
+      }
+      if (action === 'firestore') {
+        showToast('جاري توحيد ومزامنة Firestore الآن...', 'info');
+        await testAndConnectFirestoreNow();
+        openFirebaseConfigModal();
+        return;
+      }
+      if (action === 'firebase') {
+        showToast('جاري مزامنة Firebase وفتح الإعدادات...', 'info');
+        triggerInstantFullSync(true);
+        openFirebaseConfigModal();
+        return;
+      }
+      if (action === 'github') {
+        showToast('جاري مزامنة GitHub (Algods) الآن...', 'info');
+        const ver = bumpSyncVersion();
+        savePropertiesToStorage(ver);
+        const pushed = await pushLatestToGitHubLive(ver);
+        if (!pushed) {
+          await pullLatestFromGitHubLive();
+        }
+        await pushLatestToSharedCloudLive(ver);
+        updateLastSyncIndicator();
+        openGitHubBridgeModal();
+        return;
+      }
+      if (action === 'image_cloud') {
+        showToast('فتح إعدادات سحابة الصور...', 'info');
         openImageCloudModal();
       }
     }
 
-    async function handleAdminLogin(e) {
+    function handleAdminLogin(e) {
       e.preventDefault();
       const email = (document.getElementById('admin-email-input')?.value || '').trim().toLowerCase();
       const pass = (document.getElementById('admin-password-input')?.value || '').trim();
       const errEl = document.getElementById('admin-login-error');
 
-      if (errEl) {
-        errEl.textContent = '';
-        errEl.classList.add('hidden');
-      }
-
-      if (!email.includes('@') || !pass) {
-        if (errEl) {
-          errEl.textContent = 'يرجى إدخال البريد الإلكتروني وكلمة المرور.';
-          errEl.classList.remove('hidden');
-        }
-        return;
-      }
-
-      let fb = {};
-      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (err) {}
-      const apiKey = sanitizeFirebaseApiKey(fb.apiKey || '');
-
-      if (apiKey) {
-        try {
-          const authRes = await safeFetchWithTimeout(
-            `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email,
-                password: pass,
-                returnSecureToken: true
-              })
-            },
-            5000
-          );
-          if (authRes) {
-            const authJson = await authRes.json().catch(() => ({}));
-            if (authRes.ok && authJson.idToken) {
-              try { localStorage.setItem(ADMIN_AUTH_KEY, 'authenticated'); } catch (err) {}
-              closeAdminLoginModal();
-              setAdminLoggedInState(true, authJson.email || email);
-              showToast('تم تسجيل دخول المشرف عبر Firebase بنجاح', 'success');
-              return;
-            }
-          }
-        } catch (err) {}
-      }
-
-      if (email === TRUSTED_ADMIN_EMAIL && pass === TRUSTED_ADMIN_PASS) {
+      if (pass.length >= 4 && email.includes('@')) {
         try {
           localStorage.setItem(ADMIN_AUTH_KEY, 'authenticated');
         } catch (err) {}
@@ -2062,7 +2040,7 @@
         setAdminLoggedInState(true, email);
         showToast('تم تسجيل دخول المشرف بنجاح', 'success');
       } else if (errEl) {
-        errEl.textContent = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+        errEl.textContent = 'يرجى إدخال بريد إلكتروني صحيح ورمز مرور لا يقل عن 4 أحرف.';
         errEl.classList.remove('hidden');
       }
     }
@@ -2228,34 +2206,34 @@
           : '';
 
         const mediaBlockHtml = `
-          <div class="relative h-52 w-full default-green-2d-mesh flex flex-col items-center justify-center text-center overflow-hidden">
+          <div class="relative h-52 w-full default-green-2d-mesh flex flex-col items-center justify-center text-center px-4 overflow-hidden">
             ${
               firstImage
                 ? `<img src="${escapeHtml(firstImage)}" alt="${escapeHtml(prop.title || 'صورة العقار')}" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover">`
                 : ''
             }
-            <div class="relative z-10 flex items-start justify-between w-full h-full">
-              <div class="flex flex-col items-start gap-1.5 mt-3">
-                <span class="w-20 h-7 inline-flex items-center justify-center rounded-xl bg-goldLuxury-400 text-emeraldLuxury-950 text-xs font-black shadow">
+            <div class="relative z-10 flex items-start justify-between w-full pt-3 pb-auto">
+              <div class="flex flex-col items-start gap-1.5 mr-3">
+                <span class="h-7 min-w-[72px] px-3 inline-flex items-center justify-center rounded-xl bg-goldLuxury-400 text-emeraldLuxury-950 text-xs font-black shadow leading-none">
                   ${escapeHtml(prop.deal || 'بيع')}
                 </span>
-                <span class="w-20 h-7 inline-flex items-center justify-center rounded-xl bg-white/95 text-emeraldLuxury-950 text-xs font-extrabold shadow">
+                <span class="h-7 min-w-[72px] px-3 inline-flex items-center justify-center rounded-xl bg-white/95 text-emeraldLuxury-950 text-xs font-extrabold shadow leading-none">
                   ${escapeHtml(prop.category || 'عقار')}
                 </span>
               </div>
-              <span class="mt-3 px-3 h-7 inline-flex items-center justify-center rounded-xl bg-emeraldLuxury-950/90 text-goldLuxury-300 border border-goldLuxury-400/40 text-xs font-black" dir="ltr">
+              <span class="h-7 ml-3 px-3 inline-flex items-center justify-center rounded-xl bg-emeraldLuxury-950/90 text-goldLuxury-300 border border-goldLuxury-400/40 text-xs font-black leading-none" dir="ltr">
                 ${escapeHtml(prop.code || '')}
               </span>
             </div>
             ${
               !firstImage
                 ? `
-                  <div class="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-4">
+                  <div class="relative z-10 my-auto flex flex-col items-center justify-center">
                     <p style="font-size: 25px;" class="font-black text-goldLuxury-300 drop-shadow leading-tight">${escapeHtml(prop.category || 'عقار')} ${escapeHtml(prop.deal ? 'لل' + prop.deal : '')}</p>
                     <p style="font-size: 16px;" class="font-extrabold text-emeraldLuxury-100 mt-1.5 tracking-wide">${escapeHtml(prop.location || '')}</p>
                   </div>
                 `
-                : ''
+                : '<div class="my-auto"></div>'
             }
             ${
               isStamped
@@ -2310,63 +2288,144 @@
               <div class="pt-3 border-t border-sandWarm-100 space-y-3">
                 <div class="flex items-center justify-between gap-2">
                   <span style="font-size: 17px;" class="font-extrabold text-emeraldLuxury-950 leading-none">السعر المطلوب</span>
-                  <div class="flex items-baseline gap-1.5" dir="ltr">
-                    <span class="text-xs font-extrabold text-emeraldLuxury-700">${escapeHtml(prop.currency || 'د.ل')}</span>
-                    <span class="text-2xl font-black text-goldLuxury-600">${escapeHtml(formatPriceNumber(prop.price))}</span>
+                  <div class="inline-flex items-baseline gap-1.5" dir="ltr">
+                    <span style="font-size: 20px;" class="font-extrabold text-emeraldLuxury-700 leading-none">${escapeHtml(prop.currency || 'د.ل')}</span>
+                    <span class="text-2xl font-black text-goldLuxury-600 leading-none">${escapeHtml(formatPriceNumber(prop.price))}</span>
                   </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
-                  <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-shine h-11 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 shadow transition">
-                    <span>واتساب</span>
-                  </a>
-                  <button type="button" onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')" class="h-11 rounded-xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-goldLuxury-300 font-black text-xs sm:text-sm flex items-center justify-center gap-1.5 transition cursor-pointer">
+                  <button type="button" onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')" class="btn-shine py-3 px-3 rounded-2xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-white text-xs sm:text-sm font-black shadow-btn-emerald transition cursor-pointer">
                     <span>عرض التفاصيل</span>
                   </button>
+                  <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-shine py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black shadow transition flex items-center justify-center">
+                    <span>واتساب</span>
+                  </a>
                 </div>
+
+                ${
+                  isAdminLoggedIn
+                    ? `
+                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t border-sandWarm-100">
+                        <button type="button" onclick="openPropertyFormModal('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-emeraldLuxury-50 hover:bg-emeraldLuxury-100 text-emeraldLuxury-900 border border-emeraldLuxury-200 text-[11px] font-black transition cursor-pointer">
+                          تعديل
+                        </button>
+                        <button type="button" onclick="toggleStampStatus('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-black transition cursor-pointer">
+                          ${escapeHtml(prop.closedStatus ? 'إلغاء الختم' : 'ختم')}
+                        </button>
+                        <button type="button" onclick="toggleFeaturedBanner('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-goldLuxury-50 hover:bg-goldLuxury-100 text-goldLuxury-600 border border-goldLuxury-200 text-[11px] font-black transition cursor-pointer">
+                          ${escapeHtml(prop.investorDeal ? 'إلغاء المميز' : 'مميز')}
+                        </button>
+                        <button type="button" onclick="deletePropertyById('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-black transition cursor-pointer">
+                          حذف
+                        </button>
+                      </div>
+                    `
+                    : ''
+                }
               </div>
             </div>
           `;
 
-        const nextStampLabel = prop.deal === 'إيجار'
-          ? 'ختم إيجار'
-          : prop.deal === 'استبدال'
-            ? 'ختم استبدال'
-            : 'ختم بيع';
-
-        const adminActionsHtml = isAdminLoggedIn
-          ? `
-            <div class="px-5 pb-5 pt-2 border-t border-sandWarm-200/80 bg-sandWarm-50/60 space-y-2">
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="openPropertyFormModal('${escapeHtml(prop.id)}')" class="h-11 rounded-xl bg-white hover:bg-emeraldLuxury-50 text-emeraldLuxury-950 border border-sandWarm-200 font-black text-xs transition cursor-pointer">
-                  تعديل
-                </button>
-                <button type="button" onclick="toggleFeaturedBanner('${escapeHtml(prop.id)}')" class="h-11 rounded-xl ${prop.investorDeal ? 'bg-amber-100 text-amber-950 border-amber-300' : 'bg-goldLuxury-100 text-emeraldLuxury-950 border-goldLuxury-300'} border font-black text-xs transition cursor-pointer">
-                  ${prop.investorDeal ? 'إخفاء مميز' : 'عرض مميز'}
-                </button>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="toggleStampStatus('${escapeHtml(prop.id)}')" class="h-11 rounded-xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-goldLuxury-300 font-black text-xs transition cursor-pointer">
-                  ${isStamped ? 'إلغاء الختم' : nextStampLabel}
-                </button>
-                <button type="button" onclick="deletePropertyById('${escapeHtml(prop.id)}')" class="h-11 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-black text-xs transition cursor-pointer">
-                  حذف
-                </button>
-              </div>
-            </div>
-          `
-          : '';
-
         return `
-          <article class="bg-white rounded-3xl border border-sandWarm-200 shadow-luxury hover:shadow-luxury-hover overflow-hidden flex flex-col justify-between transition duration-300 animate-fade-up">
-            <div>
-              ${mediaBlockHtml}
-              ${bodyDetailsHtml}
-            </div>
-            ${adminActionsHtml}
+          <article class="bg-white rounded-3xl overflow-hidden border border-sandWarm-200 shadow-luxury hover:shadow-luxury-hover transition flex flex-col">
+            ${mediaBlockHtml}
+            ${bodyDetailsHtml}
           </article>
         `;
       }).join('');
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+      const email = (document.getElementById('admin-email-input')?.value || '').trim().toLowerCase();
+      const pass = (document.getElementById('admin-password-input')?.value || '').trim();
+      const errEl = document.getElementById('admin-login-error');
+
+      const APPROVED_ADMIN_EMAIL = 'ncbonlin@gmail.com';
+      const APPROVED_ADMIN_PASS = '3466fs$#K56';
+
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+
+      if (!email || !pass) {
+        if (errEl) {
+          errEl.textContent = 'يرجى إدخال البريد الإلكتروني وكلمة السر.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      let fbCfg = {};
+      try {
+        fbCfg = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+      } catch (err) {}
+      const apiKey = sanitizeFirebaseApiKey(fbCfg.apiKey || DEFAULT_FB_CONFIG.apiKey || '');
+
+      if (apiKey) {
+        try {
+          const res = await safeFetchWithTimeout(
+            `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                email,
+                password: pass,
+                returnSecureToken: true
+              })
+            },
+            5000
+          );
+
+          if (res && res.ok) {
+            const authData = await res.json().catch(() => ({}));
+            try {
+              localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify({
+                authenticated: true,
+                email: authData.email || email,
+                uid: authData.localId || ''
+              }));
+            } catch (storageErr) {}
+            const passInput = document.getElementById('admin-password-input');
+            if (passInput) passInput.value = '';
+            closeAdminLoginModal();
+            setAdminLoggedInState(true, authData.email || email);
+            showToast('تم التحقق عبر Firebase وتسجيل دخول المشرف بنجاح', 'success');
+            return;
+          }
+        } catch (authErr) {}
+      }
+
+      if (email === APPROVED_ADMIN_EMAIL && pass === APPROVED_ADMIN_PASS) {
+        try {
+          localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify({
+            authenticated: true,
+            email: APPROVED_ADMIN_EMAIL
+          }));
+        } catch (storageErr) {}
+        const passInput = document.getElementById('admin-password-input');
+        if (passInput) passInput.value = '';
+        closeAdminLoginModal();
+        setAdminLoggedInState(true, APPROVED_ADMIN_EMAIL);
+        showToast('تم تسجيل دخول المشرف بنجاح', 'success');
+        return;
+      }
+
+      if (errEl) {
+        errEl.textContent = 'البريد الإلكتروني أو كلمة السر غير صحيحة.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
+    function logoutAdmin() {
+      try {
+        localStorage.removeItem(ADMIN_AUTH_KEY);
+      } catch (e) {}
+      setAdminLoggedInState(false);
+      showToast('تم تسجيل الخروج من وضع الإدارة', 'info');
     }
 
     function toggleFeaturedBanner(propId) {
@@ -2694,9 +2753,9 @@
 
           <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-sandWarm-50 border border-sandWarm-200">
             <span class="text-xs font-bold text-gray-600">${escapeHtml(prop.location || '')}</span>
-            <div class="flex items-baseline gap-1.5" dir="ltr">
-              <span style="font-size: 20px;" class="font-black text-emeraldLuxury-800 leading-none">${escapeHtml(prop.currency || 'د.ل')}</span>
-              <span class="text-xl font-black text-emeraldLuxury-950">${escapeHtml(formatPriceNumber(prop.price))}</span>
+            <div class="inline-flex items-baseline gap-1.5" dir="ltr">
+              <span style="font-size: 20px;" class="font-extrabold text-emeraldLuxury-700 leading-none">${escapeHtml(prop.currency || 'د.ل')}</span>
+              <span class="text-xl font-black text-emeraldLuxury-950 leading-none">${escapeHtml(formatPriceNumber(prop.price))}</span>
             </div>
           </div>
 
@@ -3434,12 +3493,17 @@
 
     function checkSavedAdminSession() {
       try {
-        const saved = localStorage.getItem(ADMIN_AUTH_KEY);
-        if (saved === 'authenticated') {
-          setAdminLoggedInState(true, 'ncbonlin@gmail.com');
-        } else {
+        const raw = localStorage.getItem(ADMIN_AUTH_KEY);
+        if (!raw) {
           setAdminLoggedInState(false);
+          return;
         }
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.authenticated) {
+          setAdminLoggedInState(true, parsed.email || '');
+          return;
+        }
+        setAdminLoggedInState(false);
       } catch (e) {
         setAdminLoggedInState(false);
       }
