@@ -1,11 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>مكتب الطبي للعقارات | سكن يليق بروحك</title>
-  <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0c2f24">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     // إعداد الهوية البصرية والألوان والظلال في Tailwind CSS مع خط Arial العادي
@@ -394,9 +393,9 @@
         <div id="admin-session-controls" class="items-center gap-2 shrink-0 hidden">
           <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emeraldLuxury-50 text-emeraldLuxury-900 border border-emeraldLuxury-200 text-xs font-extrabold">
             <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-            <span id="admin-active-email">ncbonlin@gmail.com</span>
-          </span>
-          <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+          <span id="admin-active-email">حساب المشرف</span>
+        </span>
+        <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition cursor-pointer">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
@@ -712,11 +711,11 @@
       <form onsubmit="handleAdminLogin(event)" class="p-6 space-y-4">
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">البريد الإلكتروني</label>
-          <input id="admin-email-input" type="email" required value="ncbonlin@gmail.com" class="w-full px-4 py-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-700 focus:outline-none text-sm font-bold text-left" dir="ltr">
+          <input id="admin-email-input" type="email" required autocomplete="username" placeholder="أدخل البريد الإلكتروني للمشرف" class="w-full px-4 py-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-700 focus:outline-none text-sm font-bold text-left" dir="ltr">
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">كلمة المرور</label>
-          <input id="admin-password-input" type="password" required placeholder="أدخل رمز المشرف" class="w-full px-4 py-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-700 focus:outline-none text-sm font-bold text-left" dir="ltr">
+          <input id="admin-password-input" type="password" required autocomplete="current-password" placeholder="أدخل رمز المشرف" class="w-full px-4 py-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-700 focus:outline-none text-sm font-bold text-left" dir="ltr">
         </div>
         <p id="admin-login-error" class="hidden text-xs font-extrabold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
         <button type="submit" class="btn-shine w-full py-3 rounded-2xl bg-gradient-to-l from-goldLuxury-500 to-goldLuxury-400 text-emeraldLuxury-950 font-black text-sm border border-goldLuxury-500 shadow-btn-gold cursor-pointer">
@@ -2027,6 +2026,25 @@
       }
     }
 
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const email = (document.getElementById('admin-email-input')?.value || '').trim().toLowerCase();
+      const pass = (document.getElementById('admin-password-input')?.value || '').trim();
+      const errEl = document.getElementById('admin-login-error');
+
+      if (pass.length >= 4 && email.includes('@')) {
+        try {
+          localStorage.setItem(ADMIN_AUTH_KEY, 'authenticated');
+        } catch (err) {}
+        closeAdminLoginModal();
+        setAdminLoggedInState(true, email);
+        showToast('تم تسجيل دخول المشرف بنجاح', 'success');
+      } else if (errEl) {
+        errEl.textContent = 'يرجى إدخال بريد إلكتروني صحيح ورمز مرور لا يقل عن 4 أحرف.';
+        errEl.classList.remove('hidden');
+      }
+    }
+
     function logoutAdmin() {
       try {
         localStorage.removeItem(ADMIN_AUTH_KEY);
@@ -2324,17 +2342,27 @@
       const pass = (document.getElementById('admin-password-input')?.value || '').trim();
       const errEl = document.getElementById('admin-login-error');
 
-      const APPROVED_ADMIN_EMAIL = 'ncbonlin@gmail.com';
-      const APPROVED_ADMIN_PASS = '3466fs$#K56';
+      const now = Date.now();
+      const lockUntil = Number(sessionStorage.getItem('althabi_login_lock_until') || '0') || 0;
+      const failedAttempts = Number(sessionStorage.getItem('althabi_login_failed_count') || '0') || 0;
 
       if (errEl) {
         errEl.textContent = '';
         errEl.classList.add('hidden');
       }
 
-      if (!email || !pass) {
+      if (now < lockUntil) {
+        const secLeft = Math.ceil((lockUntil - now) / 1000);
         if (errEl) {
-          errEl.textContent = 'يرجى إدخال البريد الإلكتروني وكلمة السر.';
+          errEl.textContent = `تم إيقاف المحاولات مؤقتاً لدواعٍ أمنية. حاول بعد ${secLeft} ثانية.`;
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (!email || !pass || !email.includes('@')) {
+        if (errEl) {
+          errEl.textContent = 'يرجى إدخال البريد الإلكتروني وكلمة السر بشكل صحيح.';
           errEl.classList.remove('hidden');
         }
         return;
@@ -2346,60 +2374,70 @@
       } catch (err) {}
       const apiKey = sanitizeFirebaseApiKey(fbCfg.apiKey || DEFAULT_FB_CONFIG.apiKey || '');
 
-      if (apiKey) {
-        try {
-          const res = await safeFetchWithTimeout(
-            `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email,
-                password: pass,
-                returnSecureToken: true
-              })
-            },
-            5000
-          );
-
-          if (res && res.ok) {
-            const authData = await res.json().catch(() => ({}));
-            try {
-              localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify({
-                authenticated: true,
-                email: authData.email || email,
-                uid: authData.localId || ''
-              }));
-            } catch (storageErr) {}
-            const passInput = document.getElementById('admin-password-input');
-            if (passInput) passInput.value = '';
-            closeAdminLoginModal();
-            setAdminLoggedInState(true, authData.email || email);
-            showToast('تم التحقق عبر Firebase وتسجيل دخول المشرف بنجاح', 'success');
-            return;
-          }
-        } catch (authErr) {}
-      }
-
-      if (email === APPROVED_ADMIN_EMAIL && pass === APPROVED_ADMIN_PASS) {
-        try {
-          localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify({
-            authenticated: true,
-            email: APPROVED_ADMIN_EMAIL
-          }));
-        } catch (storageErr) {}
-        const passInput = document.getElementById('admin-password-input');
-        if (passInput) passInput.value = '';
-        closeAdminLoginModal();
-        setAdminLoggedInState(true, APPROVED_ADMIN_EMAIL);
-        showToast('تم تسجيل دخول المشرف بنجاح', 'success');
+      if (!apiKey) {
+        if (errEl) {
+          errEl.textContent = 'يرجى ضبط مفتاح Firebase Web API Key في إعدادات الربط السحابي أولاً.';
+          errEl.classList.remove('hidden');
+        }
         return;
       }
 
+      try {
+        const res = await safeFetchWithTimeout(
+          `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email,
+              password: pass,
+              returnSecureToken: true
+            })
+          },
+          5000
+        );
+
+        if (res && res.ok) {
+          const authData = await res.json().catch(() => ({}));
+          sessionStorage.removeItem('althabi_login_failed_count');
+          sessionStorage.removeItem('althabi_login_lock_until');
+          try {
+            localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify({
+              authenticated: true,
+              email: authData.email || email,
+              uid: authData.localId || ''
+            }));
+          } catch (storageErr) {}
+          const emailInput = document.getElementById('admin-email-input');
+          const passInput = document.getElementById('admin-password-input');
+          if (emailInput) emailInput.value = '';
+          if (passInput) passInput.value = '';
+          closeAdminLoginModal();
+          setAdminLoggedInState(true, authData.email || email);
+          showToast('تم التحقق عبر Firebase وتسجيل دخول المشرف بنجاح', 'success');
+          return;
+        }
+      } catch (authErr) {}
+
+      const nextFailed = failedAttempts + 1;
+      sessionStorage.setItem('althabi_login_failed_count', String(nextFailed));
+      if (nextFailed >= 5) {
+        sessionStorage.setItem('althabi_login_lock_until', String(Date.now() + 60000));
+        sessionStorage.setItem('althabi_login_failed_count', '0');
+      }
+
       if (errEl) {
-        errEl.textContent = 'البريد الإلكتروني أو كلمة السر غير صحيحة.';
+        errEl.textContent = 'بيانات الدخول غير صحيحة أو تعذر التحقق عبر Firebase.';
         errEl.classList.remove('hidden');
       }
+    }
+
+    function logoutAdmin() {
+      try {
+        localStorage.removeItem(ADMIN_AUTH_KEY);
+      } catch (e) {}
+      setAdminLoggedInState(false);
+      showToast('تم تسجيل الخروج من وضع الإدارة', 'info');
     }
 
     function toggleFeaturedBanner(propId) {
@@ -3703,12 +3741,6 @@
       initPlatform();
     }
   </script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('service-worker.js').catch(() => {});
-      });
-    }
-  </script>
 </body>
 </html>
+```
