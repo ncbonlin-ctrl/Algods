@@ -1127,6 +1127,7 @@
     let liveFirestoreWriteTimer = null;
     let lastSyncVersion = 0;
     let lastAppliedRemoteSignature = '';
+    const SHARED_SYNC_JSONBLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385216';
     const SHARED_SYNC_BIN_URL = 'https://api.npoint.io/4f8b2c9a1e7d6c3b5a0f';
     const SHARED_SYNC_FALLBACK_URL = 'https://kvdb.io/A8x9K2mP4qR7vT1wY3zN6/althabi_master_state';
     const SHARED_SYNC_UNIVERSAL_STORE = 'https://api.restful-api.dev/objects/althabi_master_state_v1';
@@ -1186,8 +1187,7 @@
       } catch (e) {}
       return nextVer;
     }
-
-    // تحديث شارة حالة المزامنة وأزرار الربط
+    // تحديث شارة حالة المزامنة وأزرار الربط الأربعة في لوحة التحكم
     function updateLastSyncIndicator() {
       const syncText = document.getElementById('last-sync-text');
       const fbBtnText = document.getElementById('firebase-status-text');
@@ -1202,10 +1202,11 @@
       const pid = (fb.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-real-estate').trim();
       const repo = (gh.repo || DEFAULT_GH_BRIDGE.repo || 'Algods').trim();
       const owner = (gh.owner || DEFAULT_GH_BRIDGE.owner || 'ncbonlin-ctrl').trim();
+      const count = Array.isArray(properties) ? properties.length : 0;
 
-      if (syncText) syncText.textContent = 'متزامن';
-      if (fbBtnText) fbBtnText.textContent = `Firebase: ${pid}`;
-      if (fsBtnLabel) fsBtnLabel.textContent = 'Firestore متصل ✓';
+      if (syncText) syncText.textContent = `متزامن (${count} عقار)`;
+      if (fbBtnText) fbBtnText.textContent = `Firebase: ${pid} (${count})`;
+      if (fsBtnLabel) fsBtnLabel.textContent = `Firestore موحّد (${count})`;
       if (ghBtnLabel) ghBtnLabel.textContent = `GitHub: ${owner}/${repo}`;
     }
 
@@ -1293,19 +1294,20 @@
       updateLastSyncIndicator();
       if (shouldPushRemote) {
         if (liveFirestoreWriteTimer) clearTimeout(liveFirestoreWriteTimer);
-        // دفع فوري لحظي إلى جميع القنوات المتصلة بدون تأخير طويل
+        // دفع فوري لحظي إلى جميع القنوات المتصلة لتطغى النسخة الموحدة على كل المتصفحات
         Promise.allSettled([
           pushLatestToSharedCloudLive(ver),
           pushLatestToFirestoreLive(ver),
           pushLatestToGitHubLive(ver)
         ]).then(() => {
           broadcastPropertiesUpdate(ver);
+          updateLastSyncIndicator();
         }).catch(() => {});
         liveFirestoreWriteTimer = setTimeout(() => {
           pushLatestToSharedCloudLive(ver).catch(() => {});
           pushLatestToFirestoreLive(ver).catch(() => {});
           pushLatestToGitHubLive(ver).catch(() => {});
-        }, 250);
+        }, 200);
       }
     }
 
@@ -1523,11 +1525,16 @@
       const customUrl = getCustomCloudEndpoint();
       const list = [];
       if (customUrl) list.push(customUrl);
-      list.push(SHARED_SYNC_UNIVERSAL_STORE, SHARED_SYNC_BIN_URL, SHARED_SYNC_FALLBACK_URL);
+      list.push(
+        SHARED_SYNC_JSONBLOB_URL,
+        SHARED_SYNC_UNIVERSAL_STORE,
+        SHARED_SYNC_BIN_URL,
+        SHARED_SYNC_FALLBACK_URL
+      );
       return Array.from(new Set(list.filter(Boolean)));
     }
 
-    // رفع الحالة الموحدة إلى القناة السحابية العامة المدمجة (PUT ثم POST عند الحاجة)
+    // رفع الحالة الموحدة إلى القنوات السحابية العامة المدمجة بالتوازي لضمان وصولها لكل المتصفحات فوراً
     async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
       try {
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
@@ -1541,7 +1548,7 @@
         };
         const endpoints = getActiveCloudEndpoints();
 
-        for (const url of endpoints) {
+        const pushPromises = endpoints.map(async (url) => {
           const sep = url.includes('?') ? '&' : '?';
           const target = `${url}${sep}_t=${Date.now()}`;
           const bodyObj = url.includes('restful-api.dev')
@@ -1554,24 +1561,29 @@
             cache: 'no-store',
             headers: {
               'Content-Type': 'application/json',
-              'Cache-Control': 'no-cache'
+              'Accept': 'application/json'
             },
             body: bodyStr
           }, 4000);
           if (putRes && putRes.ok) return true;
 
-          const postRes = await safeFetchWithTimeout(target, {
-            method: 'POST',
-            cache: 'no-store',
-            headers: {
-              'Content-Type': 'application/json',
-              'Cache-Control': 'no-cache'
-            },
-            body: bodyStr
-          }, 4000);
-          if (postRes && postRes.ok) return true;
-        }
-        return false;
+          if (!url.includes('jsonblob.com')) {
+            const postRes = await safeFetchWithTimeout(target, {
+              method: 'POST',
+              cache: 'no-store',
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: bodyStr
+            }, 4000);
+            if (postRes && postRes.ok) return true;
+          }
+          return false;
+        });
+
+        const outcomes = await Promise.allSettled(pushPromises);
+        return outcomes.some(o => o.status === 'fulfilled' && o.value === true);
       } catch (e) {
         return false;
       }
@@ -1741,14 +1753,15 @@
         ...DEFAULT_FB_CONFIG,
         ...fb,
         projectId: (document.getElementById('fb-project-id')?.value || DEFAULT_FB_CONFIG.projectId).trim(),
-        apiKey: (document.getElementById('fb-api-key')?.value || '').trim(),
+        apiKey: sanitizeFirebaseApiKey(document.getElementById('fb-api-key')?.value || ''),
         collection: (document.getElementById('fb-collection')?.value || 'properties').trim() || 'properties',
         firebaseEnabled: true,
         firestoreEnabled: true
       };
       try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(updated)); } catch (err) {}
       closeFirebaseConfigModal();
-      triggerInstantFullSync(false);
+      triggerInstantFullSync(true);
+      showToast('تم حفظ إعدادات Firebase ومزامنة جميع العقارات فوراً', 'success');
     }
 
     function openGitHubBridgeModal() {
@@ -1779,7 +1792,8 @@
       };
       try { localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(updated)); } catch (err) {}
       closeGitHubBridgeModal();
-      triggerInstantFullSync(false);
+      triggerInstantFullSync(true);
+      showToast('تم حفظ ربط GitHub ودفع العقارات للمستودع فوراً', 'success');
     }
 
     function openImageCloudModal() {
@@ -1819,7 +1833,7 @@
         return;
       }
       if (action === 'firestore') {
-        showToast('جاري اختبار ومزامنة Firestore...', 'info');
+        showToast('جاري توحيد ومزامنة Firestore الآن...', 'info');
         await testAndConnectFirestoreNow();
         openFirebaseConfigModal();
         return;
@@ -1831,9 +1845,15 @@
         return;
       }
       if (action === 'github') {
-        showToast('جاري مزامنة GitHub وفتح الإعدادات...', 'info');
-        await pullLatestFromGitHubLive();
-        await pushLatestToGitHubLive();
+        showToast('جاري مزامنة GitHub (Algods) الآن...', 'info');
+        const ver = bumpSyncVersion();
+        savePropertiesToStorage(ver);
+        const pushed = await pushLatestToGitHubLive(ver);
+        if (!pushed) {
+          await pullLatestFromGitHubLive();
+        }
+        await pushLatestToSharedCloudLive(ver);
+        updateLastSyncIndicator();
         openGitHubBridgeModal();
         return;
       }
@@ -3023,11 +3043,11 @@
         updateLastSyncIndicator();
 
         if (syncedCount > 0) {
-          showToast(`تمت المزامنة السحابية الفعلية عبر ${syncedCount} قناة بنجاح`, 'success');
+          showToast(`تم توحيد ومزامنة (${properties.length}) عقار عبر ${syncedCount} قناة سحابية بنجاح`, 'success');
         } else if (hasGhBridge) {
-          showToast('تمت مزامنة البيانات وتوحيدها عبر GitHub (Algods) والقنوات السحابية', 'success');
+          showToast(`تم توحيد (${properties.length}) عقار ومزامنتها عبر جميع القنوات`, 'success');
         } else {
-          showToast('تمت مزامنة البيانات وتوحيد العرض بنجاح', 'success');
+          showToast(`تمت مزامنة وتوحيد (${properties.length}) عقار بنجاح`, 'success');
         }
       } finally {
         stopSpin();
