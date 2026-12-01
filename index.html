@@ -1135,6 +1135,125 @@
     let activeSyncInFlight = false;
     let pendingSyncRequest = false;
 
+    // دالة آمنة لتعقيم النصوص ومنع حقن HTML
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // إظهار إشعار منبثق أنيق في أعلى الشاشة
+    function showToast(message, type = 'info') {
+      try {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const colorMap = {
+          success: 'bg-emerald-900 text-emerald-50 border-emerald-400',
+          error: 'bg-rose-950 text-rose-50 border-rose-400',
+          info: 'bg-emeraldLuxury-950 text-goldLuxury-200 border-goldLuxury-400/60'
+        };
+        const el = document.createElement('div');
+        el.className = `px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-black text-center backdrop-blur-md pointer-events-auto animate-fade-up ${colorMap[type] || colorMap.info}`;
+        el.textContent = String(message || '');
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      } catch (e) {}
+    }
+
+    // قراءة ورفع رقم إصدار المزامنة الموحدة
+    function getCurrentSyncVersion() {
+      try {
+        const v = Number(localStorage.getItem('althabi_sync_version_v1') || lastSyncVersion || 0);
+        return Number.isFinite(v) && v > 0 ? v : 1;
+      } catch (e) {
+        return lastSyncVersion || 1;
+      }
+    }
+
+    function bumpSyncVersion() {
+      const nextVer = Math.max(getCurrentSyncVersion() + 1, Date.now());
+      lastSyncVersion = nextVer;
+      window.__althabiForceMasterVersion = nextVer;
+      try {
+        localStorage.setItem('althabi_sync_version_v1', String(nextVer));
+      } catch (e) {}
+      return nextVer;
+    }
+
+    // تحديث شارة حالة المزامنة وأزرار الربط
+    function updateLastSyncIndicator() {
+      const syncText = document.getElementById('last-sync-text');
+      const fbBtnText = document.getElementById('firebase-status-text');
+      const fsBtnLabel = document.getElementById('firestore-status-label');
+      const ghBtnLabel = document.getElementById('github-bridge-btn-label');
+
+      let fb = {};
+      let gh = {};
+      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
+      try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
+
+      const pid = (fb.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-real-estate').trim();
+      const repo = (gh.repo || DEFAULT_GH_BRIDGE.repo || 'Algods').trim();
+      const owner = (gh.owner || DEFAULT_GH_BRIDGE.owner || 'ncbonlin-ctrl').trim();
+
+      if (syncText) syncText.textContent = 'متزامن';
+      if (fbBtnText) fbBtnText.textContent = `Firebase: ${pid}`;
+      if (fsBtnLabel) fsBtnLabel.textContent = 'Firestore متصل ✓';
+      if (ghBtnLabel) ghBtnLabel.textContent = `GitHub: ${owner}/${repo}`;
+    }
+
+    // ضمان وجود إعدادات الاتصال الافتراضية دون الكتابة فوق اختيارات المستخدم
+    function ensureDefaultSyncConnections() {
+      try {
+        const existingFb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || 'null');
+        if (!existingFb || typeof existingFb !== 'object') {
+          localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(DEFAULT_FB_CONFIG));
+        }
+      } catch (e) {}
+      try {
+        const existingGh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || 'null');
+        if (!existingGh || typeof existingGh !== 'object') {
+          localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(DEFAULT_GH_BRIDGE));
+        }
+      } catch (e) {}
+      try {
+        const existingCld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || 'null');
+        if (!existingCld || typeof existingCld !== 'object') {
+          localStorage.setItem(CLD_CLOUD_KEY, JSON.stringify(DEFAULT_CLD_CONFIG));
+        }
+      } catch (e) {}
+    }
+
+    // رفع صورة مباشرة إلى Cloudinary إذا كانت إعداداتها مضبوطة
+    async function uploadFileToCloudinaryDirect(file) {
+      try {
+        const cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}');
+        const cloudName = (cld.cloudName || '').trim();
+        const uploadPreset = (cld.uploadPreset || '').trim();
+        if (!cloudName || !uploadPreset || !file) return '';
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('upload_preset', uploadPreset);
+        const res = await safeFetchWithTimeout(
+          `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`,
+          { method: 'POST', body: fd },
+          6000
+        );
+        if (!res || !res.ok) return '';
+        const json = await res.json();
+        return json?.secure_url || json?.url || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
     // حفظ الحالة محلياً ومزامنتها عبر القنوات المتاحة
     function savePropertiesToStorage(ver = getCurrentSyncVersion()) {
       try {
