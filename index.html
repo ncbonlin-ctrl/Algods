@@ -1507,20 +1507,30 @@
       if (!Array.isArray(remoteList)) return;
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
-      // حماية تعديلات المشرف الجارية من الاستبدال بنسخة سحابية أقدم أثناء الدفع
+      // حماية تعديلات المشرف الجارية من الاستبدال بنسخة سحابية أقدم أثناء الدفع أو بعد الحذف
       if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer < currentVer) return;
       const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
       if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer) return;
 
-      // اعتماد قائمة المحذوفات القادمة من السحابة مباشرة حتى لا تعود إعلانات قديمة مختلفة بين المتصفحات
-      const mergedDeleted = Array.from(new Set(Array.isArray(remoteDeleted) ? remoteDeleted : []));
-      // اعتبار النسخة السحابية المحدثة هي الحالة المرجعية الطاغية على جميع المتصفحات
+      // دمج المحذوفات المحلية والمحذوفات القادمة من السحابة/المستودع حتى لا يرجع إعلان محذوف أبداً
+      const mergedDeleted = Array.from(new Set([
+        ...(Array.isArray(deletedPropertyIds) ? deletedPropertyIds : []),
+        ...(Array.isArray(remoteDeleted) ? remoteDeleted : []),
+        ...EXTRACTED_BACKUP_BUNDLE.deletedIds
+      ]));
+
+      // إذا كان الإصدار القادم أقل من أو يساوي إصدار المشرف الحالي، نحتفظ بحالة المشرف ولا نرجع عناصر محذوفة
+      if (currentVer > 0 && incomingVer > 0 && incomingVer < currentVer) {
+        return;
+      }
+
       const filtered = remoteList
         .map(normalizeBackupPropertyRecord)
         .filter(p => p && p.id && !mergedDeleted.includes(p.id));
 
-      const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, x.investorDeal, (x.images || []).join('|')]));
-      const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, x.investorDeal, (x.images || []).join('|')]));
+      // إذا كانت القائمة القادمة تحتوي على عقارات محذوفة محلياً وأحدثيتها ليست أعلى من إصدار المشرف، نستبعد المحذوفات
+      const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), (x.images || []).join('|')]));
+      const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), (x.images || []).join('|')]));
       const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}`;
 
       const effectiveVer = incomingVer > 0 ? Math.max(incomingVer, currentVer) : currentVer;
@@ -2214,10 +2224,56 @@
     function toggleFeaturedBanner(propId) {
       const idx = properties.findIndex(p => p.id === propId);
       if (idx === -1) return;
-      properties[idx].investorDeal = !Boolean(properties[idx].investorDeal);
+      const nextVal = !Boolean(properties[idx].investorDeal);
+      properties[idx] = {
+        ...properties[idx],
+        investorDeal: nextVal
+      };
+      const ver = bumpSyncVersion();
+      masterAdminAuthoritativeLockUntil = Date.now() + 20000;
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
       triggerInstantFullSync(true).catch(() => {});
       renderProperties();
-      showToast(properties[idx].investorDeal ? 'تم إظهار شريط العرض المميز' : 'تم إخفاء شريط العرض المميز', 'success');
+      showToast(nextVal ? 'تم تثبيت شريط العرض المميز على البطاقة' : 'تم إخفاء شريط العرض المميز من البطاقة', 'success');
+    }
+
+    function toggleStampStatus(propId) {
+      const idx = properties.findIndex(p => p.id === propId);
+      if (idx === -1) return;
+      const current = properties[idx];
+      if (current.closedStatus) {
+        current.closedStatus = '';
+        showToast('تم إلغاء الختم وإظهار بيانات العقار', 'success');
+      } else {
+        current.closedStatus = current.deal === 'إيجار'
+          ? 'تم الإيجار'
+          : current.deal === 'استبدال'
+            ? 'تم الاستبدال'
+            : 'تم البيع';
+        showToast(`تم تطبيق ${current.closedStatus} وحفظ البيانات`, 'success');
+      }
+      const ver = bumpSyncVersion();
+      masterAdminAuthoritativeLockUntil = Date.now() + 20000;
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+      triggerInstantFullSync(true).catch(() => {});
+      renderProperties();
+    }
+
+    function deletePropertyById(propId) {
+      const target = properties.find(p => p.id === propId);
+      if (!target) return;
+      const cleanId = String(propId).trim();
+      deletedPropertyIds = Array.from(new Set([...deletedPropertyIds, cleanId]));
+      properties = properties.filter(p => p && String(p.id).trim() !== cleanId);
+      const ver = bumpSyncVersion();
+      masterAdminAuthoritativeLockUntil = Date.now() + 25000;
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+      triggerInstantFullSync(true).catch(() => {});
+      renderProperties();
+      showToast('تم حذف العقار نهائياً وتحديث السحابة', 'success');
     }
 
     function toggleStampStatus(propId) {
