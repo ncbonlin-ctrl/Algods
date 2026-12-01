@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796126891301,
-  "updatedAt": "2026-12-01T12:08:11.310Z",
+  "syncVersion": 1796126908760,
+  "updatedAt": "2026-12-01T12:08:28.767Z",
   "properties": [
     {
       "id": "prop-voice-1796126891298-u93a",
@@ -17,7 +17,7 @@
       "description": "شقه للبيع في عمارات الطبي الدور الخامس في الفورناج طرابلس اسم صاحب بالعقار 09 اسم صاحب العقار ناجي رقم هاتف صاحب العقار 09225666 السعر المطلوب 500,000 دينار",
       "images": [],
       "closedStatus": "",
-      "investorDeal": false,
+      "investorDeal": true,
       "createdAt": "2026-12-01T12:08:11.297Z",
       "displayDate": "2026-12-01",
       "displayTime": "02:08 PM"
