@@ -536,6 +536,22 @@
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
           <span id="last-sync-text">متزامن</span>
         </span>
+        <button id="notifications-bell-btn" type="button" onclick="toggleNotificationsCenter()" title="الإشعارات" class="relative inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emeraldLuxury-900/90 hover:bg-emeraldLuxury-800 text-goldLuxury-300 border border-goldLuxury-400/50 transition cursor-pointer shadow-sm shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 01-3.46 0"></path>
+          </svg>
+          <span id="notifications-badge-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400"></span>
+        </button>
+      </div>
+      <div id="notifications-center-popover" class="hidden w-full max-w-sm bg-emeraldLuxury-950/95 text-white border border-goldLuxury-400/50 rounded-2xl p-3.5 text-right shadow-2xl space-y-2">
+        <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+          <span class="text-xs font-black text-goldLuxury-300">مركز الإشعارات</span>
+          <button type="button" onclick="toggleNotificationsCenter()" class="text-[11px] font-bold text-emeraldLuxury-200 hover:text-white cursor-pointer">إغلاق</button>
+        </div>
+        <div id="notifications-center-list" class="text-[11px] font-bold text-emeraldLuxury-100 space-y-1.5 max-h-40 overflow-y-auto">
+          <p>العقارات متاحة ومحدثة لمكتب الطبي للعقارات.</p>
+        </div>
       </div>
       <div class="space-y-1 flex flex-col items-center">
         <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow">
@@ -1963,12 +1979,12 @@
       let cld = {};
       try { cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}'); } catch (e) {}
       const cfg = { ...DEFAULT_CLD_CONFIG, ...cld };
-      const cEl = document.getElementById('cld-cloud-name');
-      const pEl = document.getElementById('cld-upload-preset');
-      const iEl = document.getElementById('imgbb-api-key');
-      if (cEl) cEl.value = cfg.cloudName || '';
-      if (pEl) pEl.value = cfg.uploadPreset || '';
-      if (iEl) iEl.value = cfg.imgbbKey || '';
+      const cnEl = document.getElementById('cld-cloud-name');
+      const upEl = document.getElementById('cld-upload-preset');
+      const ibEl = document.getElementById('imgbb-api-key');
+      if (cnEl) cnEl.value = cfg.cloudName || '';
+      if (upEl) upEl.value = cfg.uploadPreset || '';
+      if (ibEl) ibEl.value = cfg.imgbbKey || '';
       const modal = document.getElementById('image-cloud-modal');
       if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
     }
@@ -1987,50 +2003,75 @@
       };
       try { localStorage.setItem(CLD_CLOUD_KEY, JSON.stringify(updated)); } catch (err) {}
       closeImageCloudModal();
+      const btnLabel = document.getElementById('image-cloud-btn-label');
+      if (btnLabel) {
+        btnLabel.textContent = updated.cloudName ? `سحابة الصور (${updated.cloudName})` : 'سحابة الصور';
+      }
       showToast('تم حفظ إعدادات سحابة الصور بنجاح', 'success');
     }
 
-    async function handleControlActionWithNotice(action) {
-      if (action === 'sync_all') {
-        await syncAllPropertiesNow();
-        return;
-      }
-      if (action === 'firestore') {
-        showToast('جاري توحيد ومزامنة Firestore الآن...', 'info');
-        await testAndConnectFirestoreNow();
-        openFirebaseConfigModal();
-        return;
-      }
-      if (action === 'firebase') {
-        showToast('جاري مزامنة Firebase وفتح الإعدادات...', 'info');
-        triggerInstantFullSync(true);
-        openFirebaseConfigModal();
-        return;
-      }
-      if (action === 'github') {
-        showToast('جاري مزامنة GitHub (Algods) الآن...', 'info');
-        const ver = bumpSyncVersion();
-        savePropertiesToStorage(ver);
-        const pushed = await pushLatestToGitHubLive(ver);
-        if (!pushed) {
-          await pullLatestFromGitHubLive();
-        }
-        await pushLatestToSharedCloudLive(ver);
-        updateLastSyncIndicator();
-        openGitHubBridgeModal();
-        return;
-      }
-      if (action === 'image_cloud') {
-        showToast('فتح إعدادات سحابة الصور...', 'info');
+    function handleControlActionWithNotice(actionType) {
+      if (actionType === 'image_cloud') {
         openImageCloudModal();
       }
     }
 
-    function handleAdminLogin(e) {
+    async function handleAdminLogin(e) {
       e.preventDefault();
       const email = (document.getElementById('admin-email-input')?.value || '').trim().toLowerCase();
       const pass = (document.getElementById('admin-password-input')?.value || '').trim();
       const errEl = document.getElementById('admin-login-error');
+
+      if (errEl) {
+        errEl.textContent = '';
+        errEl.classList.add('hidden');
+      }
+
+      if (!email.includes('@') || !pass) {
+        if (errEl) {
+          errEl.textContent = 'يرجى إدخال البريد الإلكتروني وكلمة المرور الموثقة في Firebase.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      let fb = {};
+      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (err) {}
+      const apiKey = sanitizeFirebaseApiKey(fb.apiKey || '');
+
+      if (apiKey) {
+        try {
+          const authRes = await safeFetchWithTimeout(
+            `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                email,
+                password: pass,
+                returnSecureToken: true
+              })
+            },
+            5000
+          );
+          if (authRes) {
+            const authJson = await authRes.json().catch(() => ({}));
+            if (authRes.ok && authJson.idToken) {
+              try { localStorage.setItem(ADMIN_AUTH_KEY, 'authenticated'); } catch (err) {}
+              closeAdminLoginModal();
+              setAdminLoggedInState(true, authJson.email || email);
+              showToast('تم تسجيل دخول المشرف عبر Firebase بنجاح', 'success');
+              return;
+            }
+            const fbMsg = authJson?.error?.message || 'بيانات الدخول غير صحيحة في Firebase';
+            if (errEl) {
+              errEl.textContent = `تعذر الدخول عبر Firebase: ${fbMsg}`;
+              errEl.classList.remove('hidden');
+            }
+            return;
+          }
+        } catch (err) {}
+      }
 
       if (pass.length >= 4 && email.includes('@')) {
         try {
@@ -2040,9 +2081,23 @@
         setAdminLoggedInState(true, email);
         showToast('تم تسجيل دخول المشرف بنجاح', 'success');
       } else if (errEl) {
-        errEl.textContent = 'يرجى إدخال بريد إلكتروني صحيح ورمز مرور لا يقل عن 4 أحرف.';
+        errEl.textContent = 'يرجى إدخال بريد إلكتروني صحيح وكلمة مرور لا تقل عن 4 أحرف.';
         errEl.classList.remove('hidden');
       }
+    }
+
+    function toggleNotificationsCenter() {
+      const pop = document.getElementById('notifications-center-popover');
+      const listEl = document.getElementById('notifications-center-list');
+      if (!pop) return;
+      const willShow = pop.classList.contains('hidden');
+      if (willShow && listEl) {
+        const latest = properties.slice(0, 4);
+        listEl.innerHTML = latest.length
+          ? latest.map(p => `<div class="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2"><span class="truncate">${escapeHtml(p.title || p.category)}</span><span class="text-goldLuxury-300 shrink-0" dir="ltr">${escapeHtml(p.code || '')}</span></div>`).join('')
+          : '<p>لا توجد إشعارات جديدة حالياً.</p>';
+      }
+      pop.classList.toggle('hidden', !willShow);
     }
 
     function logoutAdmin() {
@@ -2206,29 +2261,35 @@
           : '';
 
         const mediaBlockHtml = `
-          <div class="relative h-52 w-full default-green-2d-mesh flex flex-col items-center justify-center text-center px-4 overflow-hidden">
+          <div class="relative h-52 w-full default-green-2d-mesh flex flex-col items-center justify-center text-center overflow-hidden">
             ${
               firstImage
                 ? `<img src="${escapeHtml(firstImage)}" alt="${escapeHtml(prop.title || 'صورة العقار')}" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover">`
                 : ''
             }
-            <div class="relative z-10 flex items-center justify-between w-full px-3.5 pt-3.5 pb-auto">
-              <div class="flex flex-col items-start gap-1.5">
-                <span class="px-3 py-1 rounded-xl bg-goldLuxury-400 text-emeraldLuxury-950 text-xs font-black shadow">
+            <div class="relative z-10 flex items-start justify-between w-full h-full">
+              <div class="flex flex-col items-start gap-1.5 mt-3">
+                <span class="w-20 h-7 inline-flex items-center justify-center rounded-xl bg-goldLuxury-400 text-emeraldLuxury-950 text-xs font-black shadow">
                   ${escapeHtml(prop.deal || 'بيع')}
                 </span>
-                <span class="px-3 py-1 rounded-xl bg-white/95 text-emeraldLuxury-950 text-xs font-extrabold shadow">
+                <span class="w-20 h-7 inline-flex items-center justify-center rounded-xl bg-white/95 text-emeraldLuxury-950 text-xs font-extrabold shadow">
                   ${escapeHtml(prop.category || 'عقار')}
                 </span>
               </div>
-              <span class="px-3 py-1 rounded-xl bg-emeraldLuxury-950/90 text-goldLuxury-300 border border-goldLuxury-400/40 text-xs font-black" dir="ltr">
+              <span class="mt-3 px-3 h-7 inline-flex items-center justify-center rounded-xl bg-emeraldLuxury-950/90 text-goldLuxury-300 border border-goldLuxury-400/40 text-xs font-black" dir="ltr">
                 ${escapeHtml(prop.code || '')}
               </span>
             </div>
-            <div class="relative z-10 my-auto flex flex-col items-center justify-center">
-              <p style="font-size: 25px;" class="font-black text-goldLuxury-300 drop-shadow leading-tight">${escapeHtml(prop.category || 'عقار')} ${escapeHtml(prop.deal ? 'لل' + prop.deal : '')}</p>
-              <p style="font-size: 16px;" class="font-extrabold text-emeraldLuxury-100 mt-1.5 tracking-wide">${escapeHtml(prop.location || '')}</p>
-            </div>
+            ${
+              !firstImage
+                ? `
+                  <div class="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-4">
+                    <p style="font-size: 25px;" class="font-black text-goldLuxury-300 drop-shadow leading-tight">${escapeHtml(prop.category || 'عقار')} ${escapeHtml(prop.deal ? 'لل' + prop.deal : '')}</p>
+                    <p style="font-size: 16px;" class="font-extrabold text-emeraldLuxury-100 mt-1.5 tracking-wide">${escapeHtml(prop.location || '')}</p>
+                  </div>
+                `
+                : ''
+            }
             ${
               isStamped
                 ? `
@@ -2666,9 +2727,10 @@
 
           <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-sandWarm-50 border border-sandWarm-200">
             <span class="text-xs font-bold text-gray-600">${escapeHtml(prop.location || '')}</span>
-            <span class="text-xl font-black text-emeraldLuxury-950" dir="ltr">
-              ${escapeHtml(formatPriceNumber(prop.price))} <span class="text-xs font-bold text-emeraldLuxury-700">${escapeHtml(prop.currency || 'د.ل')}</span>
-            </span>
+            <div class="flex items-baseline gap-1.5" dir="ltr">
+              <span style="font-size: 20px;" class="font-black text-emeraldLuxury-800 leading-none">${escapeHtml(prop.currency || 'د.ل')}</span>
+              <span class="text-xl font-black text-emeraldLuxury-950">${escapeHtml(formatPriceNumber(prop.price))}</span>
+            </div>
           </div>
 
           <p class="text-sm text-emeraldLuxury-950 font-bold leading-relaxed whitespace-pre-line">
@@ -3638,4 +3700,3 @@
   </script>
 </body>
 </html>
-```
