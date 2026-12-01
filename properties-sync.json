@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796132222007,
-  "updatedAt": "2026-12-01T13:37:02.778Z",
+  "syncVersion": 1796132298478,
+  "updatedAt": "2026-12-01T13:38:18.492Z",
   "properties": [
     {
       "id": "prop-1795897731774-68bp",
@@ -156,7 +156,18 @@
       "ownerName": "محمد",
       "ownerPhone": "092971122",
       "description": "شقه للبيع في زاويه الدهماني بها شهاده عقاريه الدور السادس العماره مطله على الرئيسي بها غرفتان وصاله واثنين حمامات ومطبخ المصعد يعمل بها شهاده عقاريه قطعيه السعر 450,000 دينار اسم صاحب العقار محمد رقم صاحب العقار 09 092971122",
-      "images": [],
+      "images": [
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796132284/p8yp19edvqvlnbrjqsvr.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796132275/vvzgaazk7bi0uenq9loz.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796132276/alhun5htmypq71stmzkc.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796132277/qx5ikcwexa8gzyssud9g.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796132278/p6lkgrsemxalzupsn61u.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796132279/rq41qzuquazlo9tkmtwa.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796132280/ul5edywqwyetcrc37dm1.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796132281/rzsoi9kszcjsvqkuliqc.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796132282/c1nc0yumv9cqktgqxqke.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796132285/zifoglbnczodcpzuxczp.jpg"
+      ],
       "closedStatus": "",
       "investorDeal": true,
       "createdAt": "2026-11-30T14:03:54.057Z",
