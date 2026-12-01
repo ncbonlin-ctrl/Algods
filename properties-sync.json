@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796151411635,
-  "updatedAt": "2026-12-01T18:56:52.601Z",
+  "syncVersion": 1796151428818,
+  "updatedAt": "2026-12-01T18:57:08.829Z",
   "properties": [
     {
       "id": "prop-1795897731774-68bp",
@@ -169,7 +169,7 @@
         "https://res.cloudinary.com/gccyljpr/image/upload/v1796132285/zifoglbnczodcpzuxczp.jpg"
       ],
       "closedStatus": "",
-      "investorDeal": true,
+      "investorDeal": false,
       "createdAt": "2026-11-30T14:03:54.057Z",
       "displayDate": "2026-11-30",
       "displayTime": "04:03 PM"
