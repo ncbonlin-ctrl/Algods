@@ -1385,7 +1385,7 @@
     // مع عزل تام لبيئة المعاينة عن البيئة الحقيقية على الاستضافة
     async function triggerInstantFullSync(shouldPushRemote = true) {
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 25000;
+      masterAdminAuthoritativeLockUntil = Date.now() + 30000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
@@ -3237,17 +3237,17 @@
       if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
       liveSharedCloudPollTimer = setInterval(() => {
         pullLatestFromSharedCloudLive().catch(() => {});
-      }, 2000);
+      }, 1500);
 
       if (liveFirestorePollTimer) clearInterval(liveFirestorePollTimer);
       liveFirestorePollTimer = setInterval(() => {
         pullLatestFromFirestoreLive(false).catch(() => {});
-      }, 3500);
+      }, 2500);
 
       if (liveGitHubPollTimer) clearInterval(liveGitHubPollTimer);
       liveGitHubPollTimer = setInterval(() => {
         pullLatestFromGitHubLive().catch(() => {});
-      }, 6000);
+      }, 5000);
 
       window.addEventListener('focus', () => {
         pullLatestFromSharedCloudLive().catch(() => {});
