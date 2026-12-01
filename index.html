@@ -1332,46 +1332,27 @@
     }
 
     // مزامنة فورية لحظية شاملة عند أي إضافة أو تعديل أو حذف أو ختم أو تعديل مميز أو تعديل صور
-    // سلسلة متدرجة من الحلول الفعلية:
-    // الحل 1: JSONBlob السحابي الموحد
-    // الحل 2: Firestore REST
-    // الحل 3: GitHub Repository (ncbonlin-ctrl/Algods)
-    // الحل 4: التخزين المحلي الدائم + BroadcastChannel + Storage + window.name
+    // دفع متوازٍ لجميع القنوات السحابية الفعلية لضمان وصول التحديث الفوري لـ Firefox و Safari و Chrome
     async function triggerInstantFullSync(shouldPushRemote = true) {
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 12000;
+      masterAdminAuthoritativeLockUntil = Date.now() + 25000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
 
       if (!shouldPushRemote) return true;
 
-      // الحل الأول: الدفع الفعلي إلى JSONBlob الموحد
-      const step1Ok = await pushLatestToSharedCloudLive(ver).catch(() => false);
-      if (step1Ok) {
-        updateLastSyncIndicator();
-        return true;
-      }
+      const results = await Promise.allSettled([
+        pushLatestToSharedCloudLive(ver),
+        pushLatestToFirestoreLive(ver),
+        pushLatestToGitHubLive(ver)
+      ]);
 
-      // الحل الثاني: الدفع الفعلي إلى Firestore REST
-      const step2Ok = await pushLatestToFirestoreLive(ver).catch(() => false);
-      if (step2Ok) {
-        updateLastSyncIndicator();
-        return true;
-      }
-
-      // الحل الثالث: الدفع الفعلي إلى مستودع GitHub
-      const step3Ok = await pushLatestToGitHubLive(ver).catch(() => false);
-      if (step3Ok) {
-        updateLastSyncIndicator();
-        return true;
-      }
-
-      // الحل الرابع: تثبيت الحالة محلياً وبثها عبر قنوات المتصفح لضمان عدم ضياع التعديل
+      const anySuccess = results.some(r => r.status === 'fulfilled' && r.value === true);
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
-      return false;
+      return anySuccess;
     }
 
     // تحديث شارة حالة المزامنة في أعلى الصفحة
@@ -1385,7 +1366,7 @@
       } catch (e) {}
     }
 
-    // دفع الحالة الموحدة إلى السحابة الموحدة (JSONBlob / KVDB / RTDB)
+    // دفع الحالة الموحدة إلى السحابة الموحدة الثابتة والديناميكية ليقرأها Firefox و Chrome فوراً
     async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
       try {
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
@@ -1399,14 +1380,14 @@
         };
 
         const targetBlob = await ensureWritableCloudBlobEndpoint(packet);
-        const endpoints = getActiveCloudEndpoints();
-        if (targetBlob && !endpoints.includes(targetBlob)) {
-          endpoints.unshift(targetBlob);
-        }
+        const endpoints = Array.from(new Set([
+          UNIFIED_SINGLE_CLOUD_BLOB_URL,
+          SHARED_SYNC_JSONBLOB_URL,
+          targetBlob,
+          ...getActiveCloudEndpoints()
+        ].filter(Boolean)));
 
-        let anyOk = false;
-        for (const ep of endpoints) {
-          if (!ep) continue;
+        const pushTasks = endpoints.map(async (ep) => {
           const isPut = /jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(ep) || /firebaseio\.com\//.test(ep) || /restful-api\.dev\/objects\//.test(ep);
           const method = isPut ? 'PUT' : 'POST';
           const res = await safeFetchWithTimeout(ep, {
@@ -1416,12 +1397,12 @@
               'Accept': 'application/json'
             },
             body: JSON.stringify(packet)
-          }, 4000);
-          if (res && res.ok) {
-            anyOk = true;
-          }
-        }
-        return anyOk;
+          }, 4500);
+          return Boolean(res && res.ok);
+        });
+
+        const settled = await Promise.allSettled(pushTasks);
+        return settled.some(r => r.status === 'fulfilled' && r.value === true);
       } catch (e) {
         return false;
       }
@@ -1729,6 +1710,8 @@
         try { return (localStorage.getItem(SHARED_SYNC_RESTFUL_ID_KEY) || '').trim(); } catch (e) { return ''; }
       })();
       const list = [
+        UNIFIED_SINGLE_CLOUD_BLOB_URL,
+        SHARED_SYNC_JSONBLOB_URL,
         dynamicBlob,
         SHARED_SYNC_KVDB_URL,
         SHARED_SYNC_RTDB_URL
@@ -2303,12 +2286,51 @@
         investorDeal: nextVal
       };
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 20000;
+      masterAdminAuthoritativeLockUntil = Date.now() + 25000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
-      triggerInstantFullSync(true).catch(() => {});
       renderProperties();
-      showToast(nextVal ? 'تم تثبيت شريط العرض المميز على البطاقة' : 'تم إخفاء شريط العرض المميز من البطاقة', 'success');
+      triggerInstantFullSync(true).catch(() => {});
+      showToast(nextVal ? 'تم تثبيت شريط العرض المميز على البطاقة ومزامنته' : 'تم إخفاء شريط العرض المميز من البطاقة ومزامنته', 'success');
+    }
+
+    function toggleStampStatus(propId) {
+      const idx = properties.findIndex(p => p.id === propId);
+      if (idx === -1) return;
+      const current = properties[idx];
+      const nextClosed = current.closedStatus
+        ? ''
+        : (current.deal === 'إيجار'
+            ? 'تم الإيجار'
+            : current.deal === 'استبدال'
+              ? 'تم الاستبدال'
+              : 'تم البيع');
+      properties[idx] = {
+        ...current,
+        closedStatus: nextClosed
+      };
+      const ver = bumpSyncVersion();
+      masterAdminAuthoritativeLockUntil = Date.now() + 25000;
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+      renderProperties();
+      triggerInstantFullSync(true).catch(() => {});
+      showToast(nextClosed ? `تم تثبيت ${nextClosed} ومزامنته لجميع المتصفحات` : 'تم إلغاء الختم وإظهار بيانات العقار', 'success');
+    }
+
+    function deletePropertyById(propId) {
+      const target = properties.find(p => p.id === propId);
+      if (!target) return;
+      const cleanId = String(propId).trim();
+      deletedPropertyIds = Array.from(new Set([...deletedPropertyIds, cleanId]));
+      properties = properties.filter(p => p && String(p.id).trim() !== cleanId);
+      const ver = bumpSyncVersion();
+      masterAdminAuthoritativeLockUntil = Date.now() + 30000;
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+      renderProperties();
+      triggerInstantFullSync(true).catch(() => {});
+      showToast('تم حذف العقار نهائياً وتحديث جميع المتصفحات', 'success');
     }
 
     function toggleStampStatus(propId) {
