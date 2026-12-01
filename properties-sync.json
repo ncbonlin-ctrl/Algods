@@ -1,7 +1,27 @@
 {
-  "syncVersion": 1796160434334,
-  "updatedAt": "2026-12-01T21:27:14.388Z",
+  "syncVersion": 1796160500118,
+  "updatedAt": "2026-12-01T21:28:20.173Z",
   "properties": [
+    {
+      "id": "prop-voice-1796160500116-l0rs",
+      "code": "TAB-0035",
+      "title": "شقه للبيع في عمارات الطبي الدور الارضي مكوناتها ثلاث غرف وصاله صغيره وحمام ومطبخ وبلكون...",
+      "deal": "بيع",
+      "category": "أرض",
+      "location": "عمارات الطبي",
+      "price": 200,
+      "currency": "د.ل",
+      "phone": "0914664430",
+      "ownerName": "غير محدد",
+      "ownerPhone": "غير محدد",
+      "description": "شقه للبيع في عمارات الطبي الدور الارضي مكوناتها ثلاث غرف وصاله صغيره وحمام ومطبخ وبلكونه السعر 200,000 دينار",
+      "images": [],
+      "closedStatus": "",
+      "investorDeal": false,
+      "createdAt": "2026-12-01T21:28:20.116Z",
+      "displayDate": "2026-12-01",
+      "displayTime": "11:28 PM"
+    },
     {
       "id": "prop-voice-1796160368278-n86z",
       "code": "TAB-0034",
