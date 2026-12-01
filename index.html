@@ -1229,8 +1229,8 @@
 
     // نقطة الربط السحابية الموحدة الافتراضية لكل المتصفحات على الاستضافة الحقيقية
     const UNIFIED_SINGLE_CLOUD_BLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385216';
-
-    // استخراج أو تثبيت رابط الحاوية السحابية الموحدة لكل المتصفحات (Chrome / Firefox / Safari / Edge)
+    const UNIFIED_RTDB_FALLBACK_URL = 'https://althabi-sync-2026-default-rtdb.firebaseio.com/althabi_master_state.json';
+    const UNIFIED_FIRESTORE_PROJECT = 'althabi-sync-2026';
     function extractSyncEndpointFromUrlHash() {
       try {
         const hashStr = String(window.location.hash || '');
@@ -1414,6 +1414,7 @@
         const targetBlob = await ensureWritableCloudBlobEndpoint(packet);
         const endpoints = Array.from(new Set([
           UNIFIED_SINGLE_CLOUD_BLOB_URL,
+          UNIFIED_RTDB_FALLBACK_URL,
           SHARED_SYNC_JSONBLOB_URL,
           targetBlob,
           ...getActiveCloudEndpoints()
@@ -1743,6 +1744,7 @@
       })();
       const list = [
         UNIFIED_SINGLE_CLOUD_BLOB_URL,
+        UNIFIED_RTDB_FALLBACK_URL,
         SHARED_SYNC_JSONBLOB_URL,
         dynamicBlob,
         SHARED_SYNC_KVDB_URL,
@@ -2320,7 +2322,7 @@
         investorDeal: nextVal
       };
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 25000;
+      masterAdminAuthoritativeLockUntil = Date.now() + 35000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       renderProperties();
@@ -2344,7 +2346,7 @@
         closedStatus: nextClosed
       };
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 25000;
+      masterAdminAuthoritativeLockUntil = Date.now() + 35000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       renderProperties();
@@ -2359,81 +2361,12 @@
       deletedPropertyIds = Array.from(new Set([...deletedPropertyIds, cleanId]));
       properties = properties.filter(p => p && String(p.id).trim() !== cleanId);
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 30000;
+      masterAdminAuthoritativeLockUntil = Date.now() + 35000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       renderProperties();
       triggerInstantFullSync(true).catch(() => {});
       showToast('تم حذف العقار نهائياً وتحديث جميع المتصفحات', 'success');
-    }
-
-    function toggleStampStatus(propId) {
-      const idx = properties.findIndex(p => p.id === propId);
-      if (idx === -1) return;
-      const current = properties[idx];
-      if (current.closedStatus) {
-        current.closedStatus = '';
-        showToast('تم إلغاء الختم وإظهار بيانات العقار', 'success');
-      } else {
-        current.closedStatus = current.deal === 'إيجار'
-          ? 'تم الإيجار'
-          : current.deal === 'استبدال'
-            ? 'تم الاستبدال'
-            : 'تم البيع';
-        showToast(`تم تطبيق ${current.closedStatus} وحفظ البيانات`, 'success');
-      }
-      const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 20000;
-      savePropertiesToStorage(ver);
-      broadcastPropertiesUpdate(ver);
-      triggerInstantFullSync(true).catch(() => {});
-      renderProperties();
-    }
-
-    function deletePropertyById(propId) {
-      const target = properties.find(p => p.id === propId);
-      if (!target) return;
-      const cleanId = String(propId).trim();
-      deletedPropertyIds = Array.from(new Set([...deletedPropertyIds, cleanId]));
-      properties = properties.filter(p => p && String(p.id).trim() !== cleanId);
-      const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 25000;
-      savePropertiesToStorage(ver);
-      broadcastPropertiesUpdate(ver);
-      triggerInstantFullSync(true).catch(() => {});
-      renderProperties();
-      showToast('تم حذف العقار نهائياً وتحديث السحابة', 'success');
-    }
-
-    function toggleStampStatus(propId) {
-      const idx = properties.findIndex(p => p.id === propId);
-      if (idx === -1) return;
-      const current = properties[idx];
-      if (current.closedStatus) {
-        current.closedStatus = '';
-        showToast('تم إلغاء الختم وإظهار بيانات العقار', 'success');
-      } else {
-        current.closedStatus = current.deal === 'إيجار'
-          ? 'تم الإيجار'
-          : current.deal === 'استبدال'
-            ? 'تم الاستبدال'
-            : 'تم البيع';
-        showToast(`تم تطبيق ${current.closedStatus} وحفظ البيانات`, 'success');
-      }
-      triggerInstantFullSync(true).catch(() => {});
-      renderProperties();
-    }
-
-    function deletePropertyById(propId) {
-      const target = properties.find(p => p.id === propId);
-      if (!target) return;
-      if (!deletedPropertyIds.includes(propId)) {
-        deletedPropertyIds.push(propId);
-      }
-      properties = properties.filter(p => p.id !== propId);
-      triggerInstantFullSync(true).catch(() => {});
-      renderProperties();
-      showToast('تم حذف العقار وتثبيت الحذف نهائياً', 'success');
     }
 
     function openPropertyFormModal(editId = '') {
