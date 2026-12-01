@@ -419,28 +419,18 @@
       </div>
 
       <div class="w-full max-w-[260px] flex flex-col items-stretch justify-center gap-2.5">
-        <button id="firebase-status-btn" type="button" onclick="openFirebaseConfigModal()" title="إعدادات ربط قاعدة بيانات Firebase و Firestore" class="w-full h-11 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+        <button id="unified-sync-connect-btn" type="button" onclick="openUnifiedSyncSettingsModal()" title="إعدادات Firebase و Firestore و GitHub لقاعدة althabi-sync-2026" class="w-full h-11 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
           <span id="firebase-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-          <span id="firebase-status-text">متصل بـ Firebase</span>
-        </button>
-        <button id="firestore-connect-btn" type="button" onclick="handleControlActionWithNotice('firestore')" title="اختبار وتفعيل الاتصال المباشر والمزامنة مع قاعدة بيانات Firestore" class="w-full h-11 rounded-2xl bg-emerald-600/25 hover:bg-emerald-600/35 text-goldLuxury-200 border border-goldLuxury-400/40 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
-          <span id="firestore-status-label">ربط Firestore</span>
+          <span id="firebase-status-text">Firebase (althabi-sync-2026)</span>
         </button>
 
-        <button id="github-bridge-btn" type="button" onclick="handleControlActionWithNotice('github')" title="إعدادات ومزامنة مستودع GitHub" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-goldLuxury-200 border border-goldLuxury-400/35 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
-          <svg class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"></path>
-          </svg>
-          <span id="github-bridge-btn-label">ربط GitHub</span>
-        </button>
-
-        <button id="firebase-sync-now-btn" type="button" onclick="handleControlActionWithNotice('sync_all')" title="مزامنة جميع العروض والصور والتفاصيل فورياً عبر المتصفحات" class="w-full h-11 rounded-2xl bg-emerald-600/35 hover:bg-emerald-600/45 text-white border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+        <button id="firebase-sync-now-btn" type="button" onclick="handleUnifiedSyncAndAuditAction()" title="مزامنة جميع العروض وفحص الاتصال السحابي الفعلي الآن" class="w-full h-11 rounded-2xl bg-emerald-600/35 hover:bg-emerald-600/45 text-white border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
           <svg id="firebase-sync-icon" class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"></polyline>
             <polyline points="1 20 1 14 7 14"></polyline>
             <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"></path>
           </svg>
-          <span>مزامنة الكل</span>
+          <span>مزامنة وفحص السحابة</span>
         </button>
 
         <button id="image-cloud-btn" type="button" onclick="handleControlActionWithNotice('image_cloud')" title="إعدادات سحابة الصور Cloudinary / ImgBB ومزامنتها" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-emeraldLuxury-50 border border-white/15 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
@@ -464,11 +454,6 @@
             <line x1="12" y1="3" x2="12" y2="15"></line>
           </svg>
           <span>نسخ احتياطي واستعادة</span>
-        </button>
-
-        <button id="run-full-sync-audit-btn" type="button" onclick="runComprehensiveSyncDiagnostic(true)" title="فحص فعلي مباشر لإرسال واستقبال البيانات مع Firestore و Firebase و GitHub والسحابة" class="w-full h-11 rounded-2xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-emerald-200 border border-emerald-400/50 text-xs font-black transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
-          <span>فحص المزامنة الفعلي الآن</span>
         </button>
       </div>
 
@@ -1035,11 +1020,11 @@
     };
 
     const DEFAULT_FB_CONFIG = {
-      projectId: 'althabi-real-estate',
-      projectNumber: '89223007835',
-      messagingSenderId: '89223007835',
-      authDomain: 'althabi-real-estate.firebaseapp.com',
-      storageBucket: 'althabi-real-estate.firebasestorage.app',
+      projectId: 'althabi-sync-2026',
+      projectNumber: '637077981903',
+      messagingSenderId: '637077981903',
+      authDomain: 'althabi-sync-2026.firebaseapp.com',
+      storageBucket: 'althabi-sync-2026.firebasestorage.app',
       apiKey: '',
       collection: 'properties',
       firebaseEnabled: true,
@@ -1055,55 +1040,89 @@
     // حزمة النسخة الاحتياطية المستخلصة (bkp-1795897962543-glr1)
     const EXTRACTED_BACKUP_BUNDLE = {
       id: 'bkp-1795897962543-glr1',
-      label: 'تصدير ملف للمشرف',
-      createdAt: '2026-11-28T20:32:42.543Z',
-      revision: 1795897888313,
-      deletedIds: [
-        'prop-tab-0001', 'tab-0001', 'prop-tab-0005', 'tab-0005',
-        'prop-tab-0007', 'tab-0007', 'prop-tab-0008', 'tab-0008',
-        'prop-1795862612461-xigo', 'prop-1795862646665-vael', 'prop-1795862991747-hfjo',
-        'prop-al-tabi-furnaj-6th', 'prop-furnaj-awdat-al-hayah-clinic-600m',
-        'prop-al-tabi-mid-apartments-6th-kitchen', 'prop-1795864796787-9ymq',
-        'prop-1795864957889-4k34', 'prop-1795865041510-4000', 'prop-1795865132944-mw5j',
-        'prop-1795865224089-mkad', 'prop-1795865299359-nm15', 'prop-1795865371357-q65d',
-        'prop-1795865438949-038c', 'prop-1795872619587-dkqt', 'prop-1795872721368-camu',
-        'prop-1795872838705-c82w', 'prop-1795872913508-93qg', 'prop-1795874869162-23p3',
-        'prop-1795875025119-7a98', 'prop-1795877408620-hthv', 'prop-1795879431103-7tq7',
-        'prop-1795881382446-j9il'
-      ]
+      deletedIds: []
     };
 
+    // تطبيع بيانات سجل العقار وضمان سلامة الحقول ومنع أي خطأ عند العرض أو التعديل
     function normalizeBackupPropertyRecord(raw) {
       if (!raw || typeof raw !== 'object') return null;
+      const nowIso = new Date().toISOString();
       const dealVal = raw.deal || raw.dealType || 'بيع';
-      const closedVal = raw.closedStatus || raw.closedStamp || '';
-      const rawImgs = Array.isArray(raw.images) ? raw.images.filter(Boolean) : [];
-      const fallbackImg = raw.primaryImage || raw.img || '';
-      const images = rawImgs.length ? rawImgs : (fallbackImg ? [fallbackImg] : []);
-      const dt = raw.createdAt ? new Date(raw.createdAt) : new Date();
-      const validDate = Number.isNaN(dt.getTime()) ? new Date() : dt;
+      const createdAtVal = raw.createdAt || nowIso;
+      const parsedDate = new Date(createdAtVal);
+      const safeDate = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
       return {
-        ...raw,
         id: String(raw.id || `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
-        code: String(raw.code || generateNextTabCode()),
-        title: String(raw.title || '').trim(),
+        code: String(raw.code || 'TAB-0001'),
+        title: String(raw.title || 'عقار متاح'),
         deal: dealVal,
         dealType: dealVal,
-        category: String(raw.category || 'شقة').trim(),
-        location: String(raw.location || 'طرابلس').trim(),
+        category: String(raw.category || 'شقة'),
+        location: String(raw.location || 'طرابلس'),
         price: Number(raw.price) || 0,
-        currency: String(raw.currency || 'د.ل').trim(),
-        phone: String(raw.phone || '0914664430').trim(),
-        ownerName: String(raw.ownerName || 'غير محدد').trim(),
-        ownerPhone: String(raw.ownerPhone || 'غير محدد').trim(),
-        description: String(raw.description || raw.title || '').trim(),
-        images,
-        closedStatus: closedVal,
-        closedStamp: closedVal,
-        createdAt: validDate.toISOString(),
-        displayDate: raw.displayDate || validDate.toISOString().slice(0, 10),
-        displayTime: raw.displayTime || validDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
+        currency: String(raw.currency || 'د.ل'),
+        phone: String(raw.phone || '0914664430'),
+        ownerName: String(raw.ownerName || 'غير محدد'),
+        ownerPhone: String(raw.ownerPhone || 'غير محدد'),
+        description: String(raw.description || ''),
+        images: Array.isArray(raw.images) ? raw.images.filter(Boolean) : [],
+        closedStatus: String(raw.closedStatus || raw.closedStamp || ''),
+        investorDeal: Boolean(raw.investorDeal),
+        createdAt: safeDate.toISOString(),
+        displayDate: String(raw.displayDate || safeDate.toISOString().slice(0, 10)),
+        displayTime: String(raw.displayTime || safeDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }))
       };
+    }
+
+    // تحديث شارة حالة المزامنة وأزرار الربط في لوحة التحكم
+    function updateLastSyncIndicator() {
+      const syncText = document.getElementById('last-sync-text');
+      const fbText = document.getElementById('firebase-status-text');
+      const cldLabel = document.getElementById('image-cloud-btn-label');
+
+      let fb = {};
+      let gh = {};
+      let cld = {};
+      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
+      try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
+      try { cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}'); } catch (e) {}
+
+      // تصحيح اسم المشروع القديم تلقائياً إذا كان محفوظاً بصيغة خاطئة
+      let cleanProjectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-sync-2026').trim();
+      if (cleanProjectId === 'althabi_properties_preset' || cleanProjectId === 'althabi-real-estate') {
+        cleanProjectId = DEFAULT_FB_CONFIG.projectId;
+        fb.projectId = cleanProjectId;
+        try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ ...DEFAULT_FB_CONFIG, ...fb })); } catch (e) {}
+      }
+
+      const count = Array.isArray(properties) ? properties.length : 0;
+      const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      if (syncText) {
+        syncText.textContent = `متزامن (${count} عقار) • ${nowTime}`;
+      }
+      if (fbText) {
+        const activeLinks = [
+          fb.apiKey ? `Firestore (${cleanProjectId})` : '',
+          gh.token ? `GitHub (${gh.repo || 'Algods'})` : ''
+        ].filter(Boolean);
+        fbText.textContent = activeLinks.length
+          ? `ربط المزامنة (${activeLinks.join(' + ')}) ✓`
+          : 'ربط وإعداد المزامنة';
+      }
+      if (cldLabel) {
+        cldLabel.textContent = (cld.cloudName && cld.uploadPreset) ? 'سحابة الصور مفعّلة ✓' : 'سحابة الصور';
+      }
+    }
+
+    // الزر الموحد الأول: فتح إعدادات الربط السحابي (Firestore / Firebase / GitHub)
+    function openUnifiedSyncSettingsModal() {
+      openFirebaseConfigModal();
+    }
+
+    // الزر الموحد الثاني: مزامنة جميع البيانات وفحص الاتصال الفعلي معاً
+    async function handleUnifiedSyncAndAuditAction() {
+      await syncAllPropertiesNow();
+      await runComprehensiveSyncDiagnostic(true);
     }
 
     const INITIAL_PROPERTIES = [
@@ -1935,7 +1954,7 @@
       };
       try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(updated)); } catch (err) {}
       closeFirebaseConfigModal();
-      triggerInstantFullSync(true);
+      triggerInstantFullSync(true).catch(() => {});
       showToast('تم حفظ إعدادات Firebase ومزامنة جميع العقارات فوراً', 'success');
     }
 
@@ -1967,7 +1986,7 @@
       };
       try { localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(updated)); } catch (err) {}
       closeGitHubBridgeModal();
-      triggerInstantFullSync(true);
+      triggerInstantFullSync(true).catch(() => {});
       showToast('تم حفظ ربط GitHub ودفع العقارات للمستودع فوراً', 'success');
     }
 
@@ -2357,7 +2376,7 @@
       const idx = properties.findIndex(p => p.id === propId);
       if (idx === -1) return;
       properties[idx].investorDeal = !Boolean(properties[idx].investorDeal);
-      triggerInstantFullSync(true);
+      triggerInstantFullSync(true).catch(() => {});
       renderProperties();
       showToast(properties[idx].investorDeal ? 'تم إظهار شريط العرض المميز' : 'تم إخفاء شريط العرض المميز', 'success');
     }
@@ -2377,7 +2396,7 @@
             : 'تم البيع';
         showToast(`تم تطبيق ${current.closedStatus} وحفظ البيانات`, 'success');
       }
-      triggerInstantFullSync(true);
+      triggerInstantFullSync(true).catch(() => {});
       renderProperties();
     }
 
@@ -2388,7 +2407,7 @@
         deletedPropertyIds.push(propId);
       }
       properties = properties.filter(p => p.id !== propId);
-      triggerInstantFullSync(true);
+      triggerInstantFullSync(true).catch(() => {});
       renderProperties();
       showToast('تم حذف العقار وتثبيت الحذف نهائياً', 'success');
     }
@@ -2588,7 +2607,7 @@
       }
 
       closePropertyFormModal();
-      triggerInstantFullSync(true);
+      triggerInstantFullSync(true).catch(() => {});
       renderProperties();
     }
 
@@ -2888,7 +2907,7 @@
       if (ta) ta.value = '';
       voiceCommittedTranscript = '';
       updateVoiceLivePreview();
-      triggerInstantFullSync(true);
+      triggerInstantFullSync(true).catch(() => {});
       renderProperties();
       showToast('تم نشر العقار ومزامنته على جميع المتصفحات', 'success');
     }
@@ -3463,8 +3482,8 @@
       const snap = Array.isArray(list) ? list[idx] : null;
       if (!snap || !Array.isArray(snap.properties)) return;
       deletedPropertyIds = Array.isArray(snap.deletedPropertyIds) ? [...snap.deletedPropertyIds] : [];
-      properties = snap.properties.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-      triggerInstantFullSync(true);
+      properties = snap.properties.map(normalizeBackupPropertyRecord).filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+      triggerInstantFullSync(true).catch(() => {});
       renderProperties();
       renderBackupSnapshotsUi();
       showToast('تمت استعادة النسخة الاحتياطية بنجاح', 'success');
@@ -3551,7 +3570,7 @@
           properties = incomingList
             .map(normalizeBackupPropertyRecord)
             .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-          triggerInstantFullSync(true);
+          triggerInstantFullSync(true).catch(() => {});
           renderProperties();
           renderBackupSnapshotsUi();
           showToast('تم استيراد النسخة الاحتياطية ومزامنتها', 'success');
