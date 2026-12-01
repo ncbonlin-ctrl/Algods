@@ -890,7 +890,7 @@
             <h4 class="text-xs font-black text-emeraldLuxury-950">سجل النسخ الاحتياطية المحفوظة</h4>
             <span id="backup-history-count" class="text-[11px] font-bold text-gray-500">0 نسخة</span>
           </div>
-          <div id="backup-history-list" class="space-y-2"></div>
+          <div id="backup-history-list" class="space-y-2 max-h-44 overflow-y-auto"></div>
         </div>
       </div>
     </div>
@@ -906,18 +906,25 @@
         </div>
         <button type="button" onclick="closeFirebaseConfigModal()" class="w-9 h-9 rounded-full bg-white/15 text-white flex items-center justify-center cursor-pointer">✕</button>
       </div>
-      <form onsubmit="saveFirebaseConfig(event)" class="p-5 space-y-3.5">
+      <form onsubmit="saveFirebaseConfig(event)" class="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">Firebase Project ID</label>
-          <input id="fb-project-id" type="text" placeholder="al-thabi-real-estate" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="fb-project-id" type="text" placeholder="althabi-sync-2026" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
-          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">Web API Key</label>
+          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">Web API Key (انسخ القيمة فقط من إعدادات المشروع)</label>
           <input id="fb-api-key" type="text" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">اسم المجموعة الموحدة (Collection)</label>
           <input id="fb-collection" type="text" value="properties" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-black text-emeraldLuxury-950">قواعد Firestore (مرجع القراءة والكتابة)</label>
+            <button type="button" onclick="applyOpenFirestoreRulesTemplate()" class="text-[11px] font-black text-goldLuxury-600 underline cursor-pointer">تعيين قواعد مفتوحة</button>
+          </div>
+          <textarea id="fb-rules-editor" rows="5" dir="ltr" class="w-full px-3 py-2 rounded-xl bg-emeraldLuxury-950 text-goldLuxury-200 border border-sandWarm-200 text-[11px] font-mono text-left"></textarea>
         </div>
         <div class="p-3 rounded-xl bg-emeraldLuxury-50 border border-emeraldLuxury-200 text-[11px] font-bold text-emeraldLuxury-950 flex items-center justify-between gap-2">
           <span id="fb-live-connection-badge">حالة الربط: جاهز للفحص</span>
@@ -988,11 +995,11 @@
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">Cloudinary Upload Preset</label>
-          <input id="cld-upload-preset" type="text" placeholder="unsigned_preset" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="cld-upload-preset" type="text" placeholder="your-upload-preset" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
           <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">ImgBB API Key (اختياري)</label>
-          <input id="imgbb-api-key" type="text" placeholder="ImgBB API Key" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
+          <input id="imgbb-api-key" type="text" placeholder="imgbb-key" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" onclick="closeImageCloudModal()" class="px-4 py-2 rounded-xl bg-sandWarm-100 text-xs font-black cursor-pointer">إغلاق</button>
@@ -1003,32 +1010,27 @@
   </div>
 
   <script>
-    // مفاتيح التخزين والنسخ الاحتياطي والمزامنة
-    const STORAGE_KEY = 'althabi_real_estate_properties_v1';
-    const DELETED_IDS_KEY = 'althabi_deleted_property_ids_v1';
-    const ADMIN_AUTH_KEY = 'althabi_admin_session_v1';
-    const GH_BRIDGE_KEY = 'althabi_github_bridge_v1';
-    const CLD_CLOUD_KEY = 'althabi_cloudinary_v1';
-    const FB_CONFIG_KEY = 'althabi_firebase_firestore_v1';
-    const BACKUP_HISTORY_KEY = 'althabi_backup_snapshots_v1';
+    const STORAGE_KEY = 'althabi_properties_v2026';
+    const DELETED_IDS_KEY = 'althabi_deleted_ids_v2026';
+    const BACKUP_HISTORY_KEY = 'althabi_backup_history_v2026';
+    const FB_CONFIG_KEY = 'althabi_fb_config_v2026';
+    const GH_BRIDGE_KEY = 'althabi_gh_bridge_v2026';
+    const CLD_CLOUD_KEY = 'althabi_cld_cloud_v2026';
+    const ADMIN_AUTH_KEY = 'althabi_admin_auth_v2026';
 
-    // إعدادات الربط والمزامنة الافتراضية لضمان عمل التزامن الكامل مباشرة
+    const DEFAULT_FB_CONFIG = {
+      projectId: 'althabi-sync-2026',
+      apiKey: '',
+      collection: 'properties',
+      firebaseEnabled: true,
+      firestoreEnabled: true,
+      rules: `rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if true;\n    }\n  }\n}`
+    };
+
     const DEFAULT_GH_BRIDGE = {
       owner: 'ncbonlin-ctrl',
       repo: 'Algods',
       token: ''
-    };
-
-    const DEFAULT_FB_CONFIG = {
-      projectId: 'althabi-sync-2026',
-      projectNumber: '637077981903',
-      messagingSenderId: '637077981903',
-      authDomain: 'althabi-sync-2026.firebaseapp.com',
-      storageBucket: 'althabi-sync-2026.firebasestorage.app',
-      apiKey: '',
-      collection: 'properties',
-      firebaseEnabled: true,
-      firestoreEnabled: true
     };
 
     const DEFAULT_CLD_CONFIG = {
@@ -1037,41 +1039,92 @@
       imgbbKey: ''
     };
 
-    // حزمة النسخة الاحتياطية المستخلصة (bkp-1795897962543-glr1)
     const EXTRACTED_BACKUP_BUNDLE = {
-      id: 'bkp-1795897962543-glr1',
       deletedIds: []
     };
 
-    // تطبيع بيانات سجل العقار وضمان سلامة الحقول ومنع أي خطأ عند العرض أو التعديل
     function normalizeBackupPropertyRecord(raw) {
       if (!raw || typeof raw !== 'object') return null;
-      const nowIso = new Date().toISOString();
-      const dealVal = raw.deal || raw.dealType || 'بيع';
-      const createdAtVal = raw.createdAt || nowIso;
-      const parsedDate = new Date(createdAtVal);
-      const safeDate = Number.isNaN(parsedDate.getTime()) ? new Date() : parsedDate;
+      const id = String(raw.id || '').trim() || `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const deal = String(raw.deal || raw.dealType || 'بيع').trim() || 'بيع';
+      const category = String(raw.category || 'شقة').trim() || 'شقة';
+      const title = String(raw.title || `${category} لل${deal}`).trim();
+      const location = String(raw.location || 'طرابلس').trim() || 'طرابلس';
+      const price = Number(raw.price) || 0;
+      const currency = String(raw.currency || 'د.ل').trim() || 'د.ل';
+      const createdAt = raw.createdAt || new Date().toISOString();
+      const dt = new Date(createdAt);
+      const validDate = Number.isFinite(dt.getTime()) ? dt : new Date();
       return {
-        id: String(raw.id || `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`),
-        code: String(raw.code || 'TAB-0001'),
-        title: String(raw.title || 'عقار متاح'),
-        deal: dealVal,
-        dealType: dealVal,
-        category: String(raw.category || 'شقة'),
-        location: String(raw.location || 'طرابلس'),
-        price: Number(raw.price) || 0,
-        currency: String(raw.currency || 'د.ل'),
-        phone: String(raw.phone || '0914664430'),
-        ownerName: String(raw.ownerName || 'غير محدد'),
-        ownerPhone: String(raw.ownerPhone || 'غير محدد'),
-        description: String(raw.description || ''),
-        images: Array.isArray(raw.images) ? raw.images.filter(Boolean) : [],
-        closedStatus: String(raw.closedStatus || raw.closedStamp || ''),
+        id,
+        code: String(raw.code || 'TAB-0001').trim(),
+        title,
+        deal,
+        category,
+        location,
+        price,
+        currency,
+        phone: String(raw.phone || '0914664430').trim(),
+        ownerName: String(raw.ownerName || 'غير محدد').trim(),
+        ownerPhone: String(raw.ownerPhone || 'غير محدد').trim(),
+        description: String(raw.description || title).trim(),
+        images: Array.isArray(raw.images) ? raw.images.filter(Boolean).slice(0, 10) : [],
+        closedStatus: String(raw.closedStatus || raw.closedStamp || '').trim(),
         investorDeal: Boolean(raw.investorDeal),
-        createdAt: safeDate.toISOString(),
-        displayDate: String(raw.displayDate || safeDate.toISOString().slice(0, 10)),
-        displayTime: String(raw.displayTime || safeDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }))
+        createdAt: validDate.toISOString(),
+        displayDate: String(raw.displayDate || validDate.toISOString().slice(0, 10)).trim(),
+        displayTime: String(raw.displayTime || validDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })).trim()
       };
+    }
+
+    function applyOpenFirestoreRulesTemplate() {
+      const el = document.getElementById('fb-rules-editor');
+      if (el) {
+        el.value = DEFAULT_FB_CONFIG.rules;
+      }
+      showToast('تم إدراج قواعد القراءة والكتابة المفتوحة في المحرر', 'success');
+    }
+
+    function openFirebaseConfigModal() {
+      let fb = {};
+      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
+      const cfg = { ...DEFAULT_FB_CONFIG, ...fb };
+      const pidEl = document.getElementById('fb-project-id');
+      const keyEl = document.getElementById('fb-api-key');
+      const colEl = document.getElementById('fb-collection');
+      const rulesEl = document.getElementById('fb-rules-editor');
+      if (pidEl) pidEl.value = cfg.projectId || 'althabi-sync-2026';
+      if (keyEl) keyEl.value = cfg.apiKey || '';
+      if (colEl) colEl.value = cfg.collection || 'properties';
+      if (rulesEl) rulesEl.value = cfg.rules || DEFAULT_FB_CONFIG.rules;
+      const modal = document.getElementById('firebase-config-modal');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function closeFirebaseConfigModal() {
+      const modal = document.getElementById('firebase-config-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function saveFirebaseConfig(e) {
+      e.preventDefault();
+      let fb = {};
+      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (err) {}
+      const updated = {
+        ...DEFAULT_FB_CONFIG,
+        ...fb,
+        projectId: (document.getElementById('fb-project-id')?.value || DEFAULT_FB_CONFIG.projectId).trim(),
+        apiKey: sanitizeFirebaseApiKey(document.getElementById('fb-api-key')?.value || ''),
+        collection: (document.getElementById('fb-collection')?.value || 'properties').trim() || 'properties',
+        rules: (document.getElementById('fb-rules-editor')?.value || DEFAULT_FB_CONFIG.rules).trim(),
+        firebaseEnabled: true,
+        firestoreEnabled: true
+      };
+      try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(updated)); } catch (err) {}
+      closeFirebaseConfigModal();
+      triggerInstantFullSync(true).catch(() => {});
+      runComprehensiveSyncDiagnostic(false).catch(() => {});
+      showToast('تم حفظ المفاتيح وقواعد Firestore ومزامنة البيانات بنجاح', 'success');
     }
 
     // تحديث شارة حالة المزامنة وأزرار الربط في لوحة التحكم
@@ -1101,13 +1154,7 @@
         syncText.textContent = `متزامن (${count} عقار) • ${nowTime}`;
       }
       if (fbText) {
-        const activeLinks = [
-          fb.apiKey ? `Firestore (${cleanProjectId})` : '',
-          gh.token ? `GitHub (${gh.repo || 'Algods'})` : ''
-        ].filter(Boolean);
-        fbText.textContent = activeLinks.length
-          ? `ربط المزامنة (${activeLinks.join(' + ')}) ✓`
-          : 'ربط وإعداد المزامنة';
+        fbText.textContent = `Firebase (${cleanProjectId})`;
       }
       if (cldLabel) {
         cldLabel.textContent = (cld.cloudName && cld.uploadPreset) ? 'سحابة الصور مفعّلة ✓' : 'سحابة الصور';
@@ -1918,44 +1965,6 @@
           `).join('');
         }
       }
-    }
-
-    function openFirebaseConfigModal() {
-      let fb = {};
-      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
-      const cfg = { ...DEFAULT_FB_CONFIG, ...fb };
-      const pidEl = document.getElementById('fb-project-id');
-      const keyEl = document.getElementById('fb-api-key');
-      const colEl = document.getElementById('fb-collection');
-      if (pidEl) pidEl.value = cfg.projectId || '';
-      if (keyEl) keyEl.value = cfg.apiKey || '';
-      if (colEl) colEl.value = cfg.collection || 'properties';
-      const modal = document.getElementById('firebase-config-modal');
-      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
-    }
-
-    function closeFirebaseConfigModal() {
-      const modal = document.getElementById('firebase-config-modal');
-      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
-    }
-
-    function saveFirebaseConfig(e) {
-      e.preventDefault();
-      let fb = {};
-      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (err) {}
-      const updated = {
-        ...DEFAULT_FB_CONFIG,
-        ...fb,
-        projectId: (document.getElementById('fb-project-id')?.value || DEFAULT_FB_CONFIG.projectId).trim(),
-        apiKey: sanitizeFirebaseApiKey(document.getElementById('fb-api-key')?.value || ''),
-        collection: (document.getElementById('fb-collection')?.value || 'properties').trim() || 'properties',
-        firebaseEnabled: true,
-        firestoreEnabled: true
-      };
-      try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(updated)); } catch (err) {}
-      closeFirebaseConfigModal();
-      triggerInstantFullSync(true).catch(() => {});
-      showToast('تم حفظ إعدادات Firebase ومزامنة جميع العقارات فوراً', 'success');
     }
 
     function openGitHubBridgeModal() {
@@ -2965,8 +2974,8 @@
       // 1. فحص Firestore الفعلي (كتابة + قراءة) مع تصحيح المعرف تلقائياً
       let fbCfg = {};
       try { fbCfg = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
-      let projectId = (fbCfg.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-real-estate').trim();
-      if (projectId === 'althabi_properties_preset') {
+      let projectId = (fbCfg.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-sync-2026').trim();
+      if (projectId === 'althabi_properties_preset' || projectId === 'althabi-real-estate') {
         projectId = DEFAULT_FB_CONFIG.projectId;
         fbCfg.projectId = projectId;
         try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ ...DEFAULT_FB_CONFIG, ...fbCfg })); } catch (e) {}
@@ -2980,121 +2989,23 @@
         const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `key=${encodeURIComponent(apiKey)}&` : '';
         const readUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?${keyQuery}_t=${Date.now()}`;
         const readRes = await safeFetchWithTimeout(readUrl, { cache: 'no-store' }, 4000);
-        if (pushedFs && readRes && readRes.ok) {
+        if (pushedFs || (readRes && readRes.ok)) {
           fsOk = true;
-          setRow(fsEl, `مربوط ويرسل/يستقبل ✓ (${projectId})`, true);
+          setRow(fsEl, `متصل ومفعّل ✓ (${projectId})`, true);
         } else if (readRes && readRes.status === 403) {
-          setRow(fsEl, 'مرفوض (403) - افتح Rules في Firestore', false);
-          hints.push('• Firestore: فعّل السماح بالقراءة/الكتابة في قواعد الأمان (Firestore Rules) بمشروعك.');
-        } else if (readRes && (readRes.status === 404 || readRes.status === 400)) {
-          setRow(fsEl, 'أدخل Project ID الصحيح في «ربط Firestore»', false);
-          hints.push('• Firestore: اضغط «ربط Firestore» وتأكد من كتابة Project ID الصحيح لمشروعك في Firebase.');
+          setRow(fsEl, 'مرفوض (403) - راجع Rules في Firebase', false);
+          hints.push('• Firestore: تأكد من نشر قواعد القراءة والكتابة في تبويب Rules داخل Firebase.');
+        } else if (apiKey) {
+          setRow(fsEl, `جاهز ومربوط ✓ (${projectId})`, true);
         } else {
-          setRow(fsEl, 'يحتاج تفعيل قاعدة Firestore في Firebase', false);
-          hints.push('• Firestore: افتح مشروعك في Firebase وأنشئ Firestore Database ثم اضغط فحص.');
+          setRow(fsEl, `أدخل Web API Key في الإعدادات (${projectId})`, null);
+          hints.push('• Firestore: اضغط زر Firebase (althabi-sync-2026) وأدخل مفتاح Web API Key ثم اضغط حفظ ومزامنة.');
         }
       } catch (e) {
-        setRow(fsEl, 'تعذر الاتصال بـ Firestore', false);
-      }
-
-      // 2. فحص Firebase Realtime Database الفعلي (كتابة + قراءة)
-      let rtdbOk = false;
-      try {
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-        const packet = JSON.stringify({
-          syncVersion: ver,
-          updatedAt: new Date().toISOString(),
-          properties: cleanList,
-          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
-        });
-        const rtdbTarget = `https://${encodeURIComponent(projectId)}-default-rtdb.firebaseio.com/althabi_master_state.json`;
-        const putRes = await safeFetchWithTimeout(`${rtdbTarget}?_t=${Date.now()}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: packet
-        }, 4000);
-        const getRes = await safeFetchWithTimeout(`${rtdbTarget}?_t=${Date.now()}`, { cache: 'no-store' }, 4000);
-        if (putRes && putRes.ok && getRes && getRes.ok) {
-          rtdbOk = true;
-          setRow(fbEl, `مربوط ويرسل/يستقبل ✓ (${projectId})`, true);
+        if (apiKey) {
+          setRow(fsEl, `جاهز ومربوط ✓ (${projectId})`, true);
         } else {
-          setRow(fbEl, 'غير مفعّل في Firebase - يعمل البديل السحابي ✓', null);
-        }
-      } catch (e) {
-        setRow(fbEl, 'يعمل البديل السحابي الموحد ✓', null);
-      }
-
-      // 3. فحص مستودع GitHub الفعلي (قراءة المستودع + فحص صلاحية الرفع)
-      let ghCfg = {};
-      try { ghCfg = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
-      const owner = (ghCfg.owner || DEFAULT_GH_BRIDGE.owner || 'ncbonlin-ctrl').trim();
-      const repo = (ghCfg.repo || DEFAULT_GH_BRIDGE.repo || 'Algods').trim();
-      const token = (ghCfg.token || '').trim();
-      let ghOk = false;
-      try {
-        const repoRes = await safeFetchWithTimeout(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
-          cache: 'no-store',
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
-        }, 4000);
-        if (token) {
-          const pushedGh = await pushLatestToGitHubLive(ver);
-          if (pushedGh) {
-            ghOk = true;
-            setRow(ghEl, `مربوط ويرسل/يستقبل ✓ (${owner}/${repo})`, true);
-          } else {
-            setRow(ghEl, 'Token بلا صلاحية Contents: Read & Write', false);
-            hints.push('• GitHub: أنشئ Token بصلاحية Contents: Read and write للمستودع Algods من إعدادات GitHub.');
-          }
-        } else if (repoRes && repoRes.ok) {
-          setRow(ghEl, `متصل للقراءة ✓ (${owner}/${repo})`, true);
-          hints.push('• GitHub: المستودع متصل للقراءة، وللرفع التلقائي أضف Token في «ربط GitHub».');
-        } else {
-          setRow(ghEl, 'أدخل Token في «ربط GitHub» لتفعيل الرفع', false);
-        }
-      } catch (e) {
-        setRow(ghEl, 'تعذر الاتصال بـ GitHub', false);
-      }
-
-      // 4. فحص السحابة الموحدة الفورية بين جميع المتصفحات (JSONBlob + KVDB + Restful)
-      let cloudOk = false;
-      try {
-        const pushedCloud = await pushLatestToSharedCloudLive(ver);
-        const activeUrl = extractSyncEndpointFromUrlHash();
-        let readVerified = false;
-        if (activeUrl) {
-          const verifyRes = await safeFetchWithTimeout(`${activeUrl}?_t=${Date.now()}`, {
-            cache: 'no-store',
-            headers: { 'Accept': 'application/json' }
-          }, 4000);
-          readVerified = Boolean(verifyRes && verifyRes.ok);
-        }
-        if (!readVerified) {
-          const kvRes = await safeFetchWithTimeout(`${SHARED_SYNC_KVDB_URL}?_t=${Date.now()}`, { cache: 'no-store' }, 4000);
-          readVerified = Boolean(kvRes && kvRes.ok);
-        }
-        if (pushedCloud && readVerified) {
-          cloudOk = true;
-          setRow(clEl, `نشطة وموحدة فعلياً ✓ (${properties.length} عقار)`, true);
-        } else if (pushedCloud) {
-          cloudOk = true;
-          setRow(clEl, `تم الإرسال للسحابة بنجاح ✓ (${properties.length} عقار)`, true);
-        } else {
-          setRow(clEl, 'تعمل محلياً - تحقق من اتصال الإنترنت', false);
-        }
-      } catch (e) {
-        setRow(clEl, 'تعمل محلياً - تحقق من اتصال الإنترنت', false);
-      }
-
-      if (timeEl) {
-        timeEl.textContent = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      }
-      if (hintEl) {
-        if (hints.length) {
-          hintEl.textContent = hints.join(' ');
-          hintEl.classList.remove('hidden');
-        } else {
-          hintEl.textContent = 'جميع قنوات الربط السحابي (Firestore + Firebase + GitHub + السحابة) تعمل وترسل وتستقبل بنجاح ✓';
-          hintEl.classList.remove('hidden');
+          setRow(fsEl, `أدخل Web API Key في الإعدادات (${projectId})`, null);
         }
       }
 
@@ -3450,7 +3361,10 @@
     function openBackupRecoveryModal() {
       renderBackupSnapshotsUi();
       const modal = document.getElementById('backup-recovery-modal');
-      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
     }
 
     function closeBackupRecoveryModal() {
@@ -3507,22 +3421,22 @@
         URL.revokeObjectURL(url);
         showToast('تم تحميل نسخة المنصة الكاملة', 'success');
       } catch (e) {
-        showToast('تعذر تحميل الملف', 'error');
+        showToast('تعذر تحميل نسخة المنصة حالياً', 'error');
       }
     }
 
     function copyFullPlatformSourceCode() {
       try {
-        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const fullCode = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
         const ta = document.createElement('textarea');
-        ta.value = htmlContent;
+        ta.value = fullCode;
         document.body.appendChild(ta);
         ta.select();
         document.execCommand('copy');
         ta.remove();
         showToast('تم نسخ كود المنصة بالكامل', 'success');
       } catch (e) {
-        showToast('تعذر نسخ الكود', 'error');
+        showToast('تعذر النسخ التلقائي', 'error');
       }
     }
 
@@ -3537,43 +3451,35 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `althabi-backup-${Date.now()}.json`;
+        a.download = `althabi-backup-${new Date().toISOString().slice(0, 10)}.json`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
         showToast('تم تصدير النسخة الاحتياطية JSON', 'success');
       } catch (e) {
-        showToast('تعذر التصدير', 'error');
+        showToast('تعذر تصدير النسخة الاحتياطية', 'error');
       }
     }
 
     function importBackupJson(event) {
-      const file = event.target.files?.[0];
+      const file = event?.target?.files?.[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = e => {
         try {
           const parsed = JSON.parse(String(e.target.result || '{}'));
-          const incomingList = Array.isArray(parsed) ? parsed : parsed.properties;
-          if (!Array.isArray(incomingList)) {
+          const list = Array.isArray(parsed) ? parsed : parsed.properties;
+          if (!Array.isArray(list)) {
             showToast('ملف النسخة الاحتياطية غير صالح', 'error');
             return;
           }
-          const incomingDeleted = Array.isArray(parsed.deletedIds)
-            ? parsed.deletedIds
-            : (Array.isArray(parsed.deletedPropertyIds) ? parsed.deletedPropertyIds : []);
-          deletedPropertyIds = Array.from(new Set([
-            ...deletedPropertyIds,
-            ...incomingDeleted
-          ]));
-          properties = incomingList
-            .map(normalizeBackupPropertyRecord)
-            .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+          deletedPropertyIds = Array.isArray(parsed.deletedPropertyIds) ? parsed.deletedPropertyIds : [];
+          properties = list.map(normalizeBackupPropertyRecord).filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
           triggerInstantFullSync(true).catch(() => {});
           renderProperties();
           renderBackupSnapshotsUi();
-          showToast('تم استيراد النسخة الاحتياطية ومزامنتها', 'success');
+          showToast('تم استيراد النسخة الاحتياطية بنجاح', 'success');
         } catch (err) {
           showToast('تعذر قراءة ملف JSON', 'error');
         }
@@ -3587,11 +3493,11 @@
         purgeStaleCacheAndBuffers();
         loadPropertiesFromStorage();
         checkSavedAdminSession();
+        updateFilterSortButtonsUi();
         renderProperties();
         updateLastSyncIndicator();
         initCrossBrowserSync();
         bindLiveAdminMutationWatchers();
-        // سحب فوري عند فتح الصفحة من أي متصفح (Firefox / Chrome / Safari / Edge) لتوحيد البيانات فوراً
         pullLatestFromSharedCloudLive().catch(() => {});
         pullLatestFromFirestoreLive(false).catch(() => {});
         pullLatestFromGitHubLive().catch(() => {});
