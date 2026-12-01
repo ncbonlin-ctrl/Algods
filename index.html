@@ -1228,30 +1228,13 @@
     }
 
     // مزامنة فورية لحظية شاملة عند أي إضافة أو تعديل أو حذف أو ختم أو تعديل مميز أو تعديل صور
-    function triggerInstantFullSync(shouldPushRemote = true) {
+    // في وضع المعاينة المستقلة يتم الحفظ محلياً فقط دون دفع أي تغييرات إلى السحابة الخارجية
+    function triggerInstantFullSync(shouldPushRemote = false) {
       const ver = bumpSyncVersion();
-      // منح نسخة المشرف الحالية أولوية مطلقة لمدة 12 ثانية لمنع ارتداد أي نسخة قديمة أثناء الدفع
       masterAdminAuthoritativeLockUntil = Date.now() + 12000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
-      if (shouldPushRemote) {
-        if (liveFirestoreWriteTimer) clearTimeout(liveFirestoreWriteTimer);
-        // دفع فوري لحظي دفعة واحدة إلى جميع القنوات المتصلة لتطغى النسخة الموحدة على كل المتصفحات
-        Promise.allSettled([
-          pushLatestToSharedCloudLive(ver),
-          pushLatestToFirestoreLive(ver),
-          pushLatestToGitHubLive(ver)
-        ]).then(() => {
-          broadcastPropertiesUpdate(ver);
-          updateLastSyncIndicator();
-        }).catch(() => {});
-        liveFirestoreWriteTimer = setTimeout(() => {
-          pushLatestToSharedCloudLive(ver).catch(() => {});
-          pushLatestToFirestoreLive(ver).catch(() => {});
-          pushLatestToGitHubLive(ver).catch(() => {});
-        }, 250);
-      }
     }
     // تحديث شارة حالة المزامنة وأزرار الربط الأربعة في لوحة التحكم
     function updateLastSyncIndicator() {
@@ -1260,42 +1243,28 @@
       const fsBtnLabel = document.getElementById('firestore-status-label');
       const ghBtnLabel = document.getElementById('github-bridge-btn-label');
 
-      let fb = {};
-      let gh = {};
-      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
-      try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
-
-      const pid = (fb.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-real-estate').trim();
-      const repo = (gh.repo || DEFAULT_GH_BRIDGE.repo || 'Algods').trim();
-      const owner = (gh.owner || DEFAULT_GH_BRIDGE.owner || 'ncbonlin-ctrl').trim();
       const count = Array.isArray(properties) ? properties.length : 0;
 
-      if (syncText) syncText.textContent = `متزامن (${count} عقار)`;
-      if (fbBtnText) fbBtnText.textContent = `Firebase: ${pid} (${count})`;
-      if (fsBtnLabel) fsBtnLabel.textContent = `Firestore موحّد (${count})`;
-      if (ghBtnLabel) ghBtnLabel.textContent = `GitHub: ${owner}/${repo}`;
+      if (syncText) syncText.textContent = `معاينة مستقلة (${count} عقار)`;
+      if (fbBtnText) fbBtnText.textContent = `Firebase (معاينة مستقلة) • ${count}`;
+      if (fsBtnLabel) fsBtnLabel.textContent = `Firestore (معاينة مستقلة) • ${count}`;
+      if (ghBtnLabel) ghBtnLabel.textContent = `GitHub (معاينة مستقلة)`;
+    }
+    // في البيئة المستقلة لا يتم الدفع إلى السحابة الخارجية لتجنب التأثير على موقعك الفعلي
+    async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
+      return false;
     }
 
-    // ضمان وجود إعدادات الاتصال الافتراضية دون الكتابة فوق اختيارات المستخدم
-    function ensureDefaultSyncConnections() {
-      try {
-        const existingFb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || 'null');
-        if (!existingFb || typeof existingFb !== 'object') {
-          localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(DEFAULT_FB_CONFIG));
-        }
-      } catch (e) {}
-      try {
-        const existingGh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || 'null');
-        if (!existingGh || typeof existingGh !== 'object') {
-          localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(DEFAULT_GH_BRIDGE));
-        }
-      } catch (e) {}
-      try {
-        const existingCld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || 'null');
-        if (!existingCld || typeof existingCld !== 'object') {
-          localStorage.setItem(CLD_CLOUD_KEY, JSON.stringify(DEFAULT_CLD_CONFIG));
-        }
-      } catch (e) {}
+    // تعطيل الدفع المباشر لـ Firestore من المعاينة المستقلة
+    async function pushLatestToFirestoreLive(ver = getCurrentSyncVersion()) {
+      return false;
+    }
+
+    async function pullLatestFromFirestoreLive(showFeedback = false) {
+      if (showFeedback) {
+        showToast('المعاينة تعمل في بيئة مستقلة معزولة عن السحابة الخارجية', 'info');
+      }
+      return true;
     }
 
     // رفع صورة مباشرة إلى Cloudinary إذا كانت إعداداتها مضبوطة
@@ -2861,10 +2830,9 @@
     }
 
     function initCrossBrowserSync() {
-      extractSyncEndpointFromUrlHash();
       try {
         if ('BroadcastChannel' in window) {
-          crossTabChannel = new BroadcastChannel('althabi_real_estate_channel_v1');
+          crossTabChannel = new BroadcastChannel('althabi_standalone_preview_channel_v1');
           crossTabChannel.onmessage = event => {
             const msg = event?.data;
             if (msg && msg.type === 'PROPERTIES_SYNC_UPDATE') {
@@ -2874,49 +2842,17 @@
         }
       } catch (e) {}
 
-      window.addEventListener('hashchange', () => {
-        if (extractSyncEndpointFromUrlHash()) {
-          pullLatestFromSharedCloudLive();
-        }
-      });
-
       window.addEventListener('storage', event => {
         if (
           event.key === STORAGE_KEY ||
           event.key === DELETED_IDS_KEY ||
-          event.key === 'althabi_sync_version_v1' ||
-          event.key === SHARED_SYNC_DYNAMIC_BLOB_KEY
+          event.key === 'althabi_sync_version_v1'
         ) {
           loadPropertiesFromStorage();
           renderProperties();
           updateLastSyncIndicator();
         }
       });
-
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) {
-          pullLatestFromSharedCloudLive();
-          pullLatestFromFirestoreLive();
-          pullLatestFromGitHubLive();
-        }
-      });
-
-      window.addEventListener('focus', () => {
-        if (!activeSyncInFlight) {
-          pullLatestFromSharedCloudLive();
-          pullLatestFromFirestoreLive(false);
-          pullLatestFromGitHubLive();
-        }
-      });
-
-      // فحص لحظي سريع كل 1.5 ثانية لتوحيد المتصفحات تلقائياً مع السحابة و Firestore و GitHub
-      if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
-      liveSharedCloudPollTimer = setInterval(() => {
-        if (document.hidden || activeSyncInFlight) return;
-        pullLatestFromSharedCloudLive();
-        pullLatestFromFirestoreLive(false);
-        pullLatestFromGitHubLive();
-      }, 1500);
     }
 
     function bindLiveAdminMutationWatchers() {
@@ -2927,51 +2863,14 @@
       });
     }
 
+    // في البيئة المستقلة لا يتم السحب من السحابة الخارجية
     async function pullLatestFromSharedCloudLive() {
-      try {
-        const fetchOpts = { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } };
-        const endpoints = getActiveCloudEndpoints();
-        const requests = endpoints.map(url => {
-          const sep = url.includes('?') ? '&' : '?';
-          return safeFetchWithTimeout(`${url}${sep}_t=${Date.now()}`, fetchOpts, 3500);
-        });
-        const settled = await Promise.allSettled(requests);
-        let bestData = null;
-        for (const r of settled) {
-          if (r.status === 'fulfilled' && r.value && r.value.ok) {
-            try {
-              const d = await r.value.json();
-              const candidate = d && Array.isArray(d.properties)
-                ? d
-                : (d?.data && Array.isArray(d.data.properties) ? d.data : null);
-              if (candidate) {
-                if (!bestData || (Number(candidate.syncVersion) || 0) >= (Number(bestData.syncVersion) || 0)) {
-                  bestData = candidate;
-                }
-              }
-            } catch (parseErr) {}
-          }
-        }
-        if (bestData) {
-          applyIncomingRemoteState(bestData.properties, bestData.deletedPropertyIds, bestData.syncVersion);
-        }
-      } catch (e) {}
+      return;
     }
 
+    // في البيئة المستقلة لا يتم السحب من مستودع GitHub الخارجي
     async function pullLatestFromGitHubLive() {
-      try {
-        const gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
-        const owner = (gh.owner || DEFAULT_GH_BRIDGE.owner || '').trim();
-        const repo = (gh.repo || DEFAULT_GH_BRIDGE.repo || '').trim();
-        if (!owner || !repo) return;
-        const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/main/properties-sync.json?_t=${Date.now()}`;
-        const res = await safeFetchWithTimeout(rawUrl, { cache: 'no-store' }, 2500);
-        if (!res || !res.ok) return;
-        const data = await res.json();
-        if (data && Array.isArray(data.properties)) {
-          applyIncomingRemoteState(data.properties, data.deletedPropertyIds, data.syncVersion);
-        }
-      } catch (e) {}
+      return;
     }
 
     // تحميل العقارات والمحذوفات من التخزين المحلي أو تهيئة القيم الافتراضية
@@ -3037,7 +2936,7 @@
       setAdminLoggedInState(false);
     }
 
-    // مزامنة يدوية فورية لجميع العقارات
+    // مزامنة محلية داخل المعاينة المستقلة فقط دون أي دفع خارجي
     async function syncAllPropertiesNow() {
       if (activeSyncInFlight) {
         pendingSyncRequest = true;
@@ -3046,30 +2945,10 @@
       activeSyncInFlight = true;
       const syncIcon = document.getElementById('firebase-sync-icon');
       const syncBtn = document.getElementById('firebase-sync-now-btn');
-      let spinStarted = false;
-
-      const startSpinIfActive = () => {
-        if (!spinStarted && activeSyncInFlight) {
-          spinStarted = true;
-          if (syncIcon) syncIcon.classList.add('animate-spin');
-          if (syncBtn) syncBtn.classList.add('ring-2', 'ring-goldLuxury-400');
-        }
-      };
-
-      const stopSpin = () => {
-        spinStarted = false;
-        if (syncIcon) syncIcon.classList.remove('animate-spin');
-        if (syncBtn) syncBtn.classList.remove('ring-2', 'ring-goldLuxury-400');
-      };
 
       try {
-        let fb = {};
-        let gh = {};
-        try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
-        try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
-
-        const hasFbKey = Boolean((fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim() && (fb.apiKey || '').trim());
-        const hasGhBridge = Boolean((gh.owner || DEFAULT_GH_BRIDGE.owner || '').trim() && (gh.repo || DEFAULT_GH_BRIDGE.repo || '').trim());
+        if (syncIcon) syncIcon.classList.add('animate-spin');
+        if (syncBtn) syncBtn.classList.add('ring-2', 'ring-goldLuxury-400');
 
         const ver = bumpSyncVersion();
         const canonicalOriginalSnapshot = JSON.parse(JSON.stringify(
@@ -3079,42 +2958,14 @@
         ));
         properties = canonicalOriginalSnapshot;
         savePropertiesToStorage(ver);
-        updateLastSyncIndicator();
-
-        const syncTasks = [
-          pushLatestToFirestoreLive(ver),
-          pushLatestToGitHubLive(ver),
-          pushLatestToSharedCloudLive(ver)
-        ];
-
-        // تفعيل الدوران أثناء محاولة الاتصال الفعلية بالخوادم السحابية
-        startSpinIfActive();
-
-        const results = await Promise.allSettled(syncTasks);
-        const syncedCount = results.filter(r => r.status === 'fulfilled' && r.value === true).length;
-
-        // إيقاف الدوران فوراً بمجرد انتهاء محاولة الاتصال
-        stopSpin();
-
-        // سحب أحدث نسخة وتوحيد البث على جميع المتصفحات والتبويبات
-        await pullLatestFromSharedCloudLive();
-        await pullLatestFromGitHubLive();
-        if (hasFbKey) {
-          await pullLatestFromFirestoreLive(false);
-        }
         broadcastPropertiesUpdate(ver);
         renderProperties();
         updateLastSyncIndicator();
 
-        if (syncedCount > 0) {
-          showToast(`تم توحيد ومزامنة (${properties.length}) عقار عبر ${syncedCount} قناة سحابية بنجاح`, 'success');
-        } else if (hasGhBridge) {
-          showToast(`تم توحيد (${properties.length}) عقار ومزامنتها عبر جميع القنوات`, 'success');
-        } else {
-          showToast(`تمت مزامنة وتوحيد (${properties.length}) عقار بنجاح`, 'success');
-        }
+        showToast(`تم تحديث المعاينة المستقلة محلياً (${properties.length} عقار) دون التأثير على موقعك الفعلي`, 'success');
       } finally {
-        stopSpin();
+        if (syncIcon) syncIcon.classList.remove('animate-spin');
+        if (syncBtn) syncBtn.classList.remove('ring-2', 'ring-goldLuxury-400');
         activeSyncInFlight = false;
         if (pendingSyncRequest) {
           pendingSyncRequest = false;
@@ -3261,18 +3112,12 @@
     function initPlatform() {
       try {
         purgeStaleCacheAndBuffers();
-        ensureDefaultSyncConnections();
         loadPropertiesFromStorage();
         checkSavedAdminSession();
         renderProperties();
         updateLastSyncIndicator();
         initCrossBrowserSync();
         bindLiveAdminMutationWatchers();
-        setTimeout(() => {
-          pullLatestFromSharedCloudLive();
-          pullLatestFromFirestoreLive();
-          pullLatestFromGitHubLive();
-        }, 400);
       } catch (err) {
         console.warn('استعادة آمنة أثناء تهيئة المنصة:', err);
         try {
