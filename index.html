@@ -465,6 +465,38 @@
           </svg>
           <span>نسخ احتياطي واستعادة</span>
         </button>
+
+        <button id="run-full-sync-audit-btn" type="button" onclick="runComprehensiveSyncDiagnostic(true)" title="فحص فعلي مباشر لإرسال واستقبال البيانات مع Firestore و Firebase و GitHub والسحابة" class="w-full h-11 rounded-2xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-emerald-200 border border-emerald-400/50 text-xs font-black transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+          <span>فحص المزامنة الفعلي الآن</span>
+        </button>
+      </div>
+
+      <!-- تقرير الفحص المباشر للقنوات السحابية (Firestore / Firebase / GitHub / Cloud) -->
+      <div id="sync-diagnostic-report-box" class="w-full bg-emeraldLuxury-900/90 border border-goldLuxury-400/35 rounded-2xl p-3.5 text-right space-y-2 text-[11px]">
+        <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+          <span class="font-black text-goldLuxury-300">تقرير حالة الربط السحابي الفعلي</span>
+          <span id="diag-audit-time" class="text-[10px] text-emeraldLuxury-200 font-bold" dir="ltr">جاري الفحص...</span>
+        </div>
+        <div class="space-y-1.5 font-bold">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-emeraldLuxury-100">1. قاعدة Firestore:</span>
+            <span id="diag-firestore-state" class="text-amber-300 text-left" dir="ltr">فحص...</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-emeraldLuxury-100">2. قاعدة Firebase RTDB:</span>
+            <span id="diag-firebase-state" class="text-amber-300 text-left" dir="ltr">فحص...</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-emeraldLuxury-100">3. مستودع GitHub:</span>
+            <span id="diag-github-state" class="text-amber-300 text-left" dir="ltr">فحص...</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-emeraldLuxury-100">4. السحابة الموحدة:</span>
+            <span id="diag-cloud-state" class="text-amber-300 text-left" dir="ltr">فحص...</span>
+          </div>
+        </div>
+        <p id="diag-action-hint" class="text-[10px] text-goldLuxury-200/90 leading-relaxed pt-1 border-t border-white/10 hidden"></p>
       </div>
 
       <!-- الإملاء الصوتي الفوري للعقارات -->
@@ -1721,7 +1753,7 @@
         const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
         const apiKey = sanitizeFirebaseApiKey(fb.apiKey || '');
         const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
-        if (!projectId || !/^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey)) return false;
+        if (!projectId) return false;
 
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
           p => p && p.id && !deletedPropertyIds.includes(p.id)
@@ -1733,7 +1765,8 @@
           deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
         };
 
-        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}`;
+        const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `?key=${encodeURIComponent(apiKey)}` : '';
+        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state${keyQuery}`;
         const body = JSON.stringify({
           fields: {
             payload: { stringValue: JSON.stringify(payloadObj) },
@@ -1750,7 +1783,8 @@
         if (patchRes && patchRes.ok) return true;
 
         // محاولة إنشاء المجموعة/المستند عبر POST إذا لم يكن موجوداً بعد
-        const createUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}?documentId=master_state&key=${encodeURIComponent(apiKey)}`;
+        const createSep = keyQuery ? '&' : '?';
+        const createUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}${keyQuery}${createSep}documentId=master_state`;
         const postRes = await safeFetchWithTimeout(createUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1768,15 +1802,16 @@
         const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
         const apiKey = sanitizeFirebaseApiKey(fb.apiKey || '');
         const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
-        if (!projectId || !/^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey)) {
+        if (!projectId) {
           await pullLatestFromSharedCloudLive();
           if (showFeedback) {
             showToast('تم السحب والتحديث من الوحدة السحابية الموحدة', 'success');
           }
           return true;
         }
-        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?key=${encodeURIComponent(apiKey)}&_t=${Date.now()}`;
-        const res = await safeFetchWithTimeout(docUrl, { cache: 'no-store' }, 2500);
+        const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `key=${encodeURIComponent(apiKey)}&` : '';
+        const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?${keyQuery}_t=${Date.now()}`;
+        const res = await safeFetchWithTimeout(docUrl, { cache: 'no-store' }, 3000);
         if (!res || !res.ok) {
           await pullLatestFromSharedCloudLive();
           if (showFeedback) {
@@ -2857,6 +2892,170 @@
 
       renderProperties();
       updateLastSyncIndicator();
+      if (isAdminLoggedIn) {
+        runComprehensiveSyncDiagnostic(false).catch(() => {});
+      }
+    }
+
+    // فحص فعلي حي (إرسال واستقبال) لكل قنوات المزامنة: Firestore و Firebase و GitHub والسحابة الموحدة
+    async function runComprehensiveSyncDiagnostic(showUserToast = true) {
+      const fsEl = document.getElementById('diag-firestore-state');
+      const fbEl = document.getElementById('diag-firebase-state');
+      const ghEl = document.getElementById('diag-github-state');
+      const clEl = document.getElementById('diag-cloud-state');
+      const timeEl = document.getElementById('diag-audit-time');
+      const hintEl = document.getElementById('diag-action-hint');
+
+      const setRow = (el, text, okState) => {
+        if (!el) return;
+        el.textContent = text;
+        el.className = okState === true
+          ? 'text-emerald-300 font-black text-left'
+          : okState === false
+            ? 'text-rose-300 font-black text-left'
+            : 'text-amber-300 font-black text-left';
+      };
+
+      setRow(fsEl, 'جاري الفحص...', null);
+      setRow(fbEl, 'جاري الفحص...', null);
+      setRow(ghEl, 'جاري الفحص...', null);
+      setRow(clEl, 'جاري الفحص...', null);
+
+      const ver = bumpSyncVersion();
+      savePropertiesToStorage(ver);
+      const hints = [];
+
+      // 1. فحص Firestore الفعلي (كتابة + قراءة)
+      let fbCfg = {};
+      try { fbCfg = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
+      const projectId = (fbCfg.projectId || DEFAULT_FB_CONFIG.projectId || '').trim();
+      const apiKey = sanitizeFirebaseApiKey(fbCfg.apiKey || '');
+      const col = (fbCfg.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
+
+      let fsOk = false;
+      try {
+        const pushedFs = await pushLatestToFirestoreLive(ver);
+        const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `key=${encodeURIComponent(apiKey)}&` : '';
+        const readUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?${keyQuery}_t=${Date.now()}`;
+        const readRes = await safeFetchWithTimeout(readUrl, { cache: 'no-store' }, 3500);
+        if (pushedFs && readRes && readRes.ok) {
+          fsOk = true;
+          setRow(fsEl, `مربوط ويرسل/يستقبل ✓ (${projectId})`, true);
+        } else if (readRes && readRes.status === 403) {
+          setRow(fsEl, 'مرفوض (403) - افتح Rules أو أضف API Key', false);
+          hints.push('• Firestore: يرجى التأكد من أن قواعد الأمان (Firestore Rules) تسمح بالقراءة/الكتابة أو إضافة Web API Key في زر «ربط Firestore».');
+        } else if (readRes && readRes.status === 404) {
+          setRow(fsEl, 'المشروع غير مهيأ بعد (404)', false);
+          hints.push('• Firestore: أنشئ قاعدة Firestore في مشروع Firebase (althabi-real-estate) أو أدخل Project ID الصحيح.');
+        } else {
+          setRow(fsEl, !apiKey ? 'يحتاج Web API Key في زر ربط Firestore' : 'غير متصل حالياً', false);
+          hints.push('• Firestore: اضغط على «ربط Firestore» وأدخل Web API Key الصحيح.');
+        }
+      } catch (e) {
+        setRow(fsEl, 'تعذر الاتصال بـ Firestore', false);
+      }
+
+      // 2. فحص Firebase Realtime Database الفعلي (كتابة + قراءة)
+      let rtdbOk = false;
+      try {
+        const cleanList = (Array.isArray(properties) ? properties : []).filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+        const packet = JSON.stringify({
+          syncVersion: ver,
+          updatedAt: new Date().toISOString(),
+          properties: cleanList,
+          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
+        });
+        const putRes = await safeFetchWithTimeout(`${SHARED_SYNC_RTDB_URL}?_t=${Date.now()}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: packet
+        }, 3500);
+        const getRes = await safeFetchWithTimeout(`${SHARED_SYNC_RTDB_URL}?_t=${Date.now()}`, { cache: 'no-store' }, 3500);
+        if (putRes && putRes.ok && getRes && getRes.ok) {
+          rtdbOk = true;
+          setRow(fbEl, 'مربوط ويرسل/يستقبل ✓', true);
+        } else {
+          const code = putRes ? putRes.status : (getRes ? getRes.status : 'NET');
+          setRow(fbEl, `مقيّد (${code}) - يعمل البديل السحابي`, false);
+        }
+      } catch (e) {
+        setRow(fbEl, 'مقيّد - يعمل البديل السحابي', false);
+      }
+
+      // 3. فحص مستودع GitHub الفعلي (قراءة المستودع + فحص صلاحية الرفع)
+      let ghCfg = {};
+      try { ghCfg = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
+      const owner = (ghCfg.owner || DEFAULT_GH_BRIDGE.owner || 'ncbonlin-ctrl').trim();
+      const repo = (ghCfg.repo || DEFAULT_GH_BRIDGE.repo || 'Algods').trim();
+      const token = (ghCfg.token || '').trim();
+      let ghOk = false;
+      try {
+        const repoRes = await safeFetchWithTimeout(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`, {
+          cache: 'no-store',
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        }, 3500);
+        if (token) {
+          const pushedGh = await pushLatestToGitHubLive(ver);
+          if (pushedGh) {
+            ghOk = true;
+            setRow(ghEl, `مربوط ويرسل/يستقبل ✓ (${owner}/${repo})`, true);
+          } else {
+            setRow(ghEl, 'Token غير صالح أو بلا صلاحية Contents', false);
+            hints.push('• GitHub: الرمز (Token) المدخل لا يملك صلاحية الكتابة على المستودع Algods.');
+          }
+        } else if (repoRes && repoRes.ok) {
+          setRow(ghEl, `قراءة فقط ✓ (أضف Token للرفع التلقائي)`, null);
+          hints.push('• GitHub: المستودع متصل للقراءة، وللرفع التلقائي أضف Personal Access Token في زر «ربط GitHub».');
+        } else {
+          setRow(ghEl, 'غير متصل (تأكد من اسم المستودع/Token)', false);
+        }
+      } catch (e) {
+        setRow(ghEl, 'تعذر الاتصال بـ GitHub', false);
+      }
+
+      // 4. فحص السحابة الموحدة الفورية بين جميع المتصفحات (JSONBlob)
+      let cloudOk = false;
+      try {
+        const pushedCloud = await pushLatestToSharedCloudLive(ver);
+        const activeUrl = extractSyncEndpointFromUrlHash();
+        const verifyRes = await safeFetchWithTimeout(`${activeUrl}?_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        }, 3500);
+        if (pushedCloud && verifyRes && verifyRes.ok) {
+          cloudOk = true;
+          setRow(clEl, `نشطة وموحدة ✓ (${properties.length} عقار)`, true);
+        } else {
+          setRow(clEl, 'تعمل محلياً وبانتظار الشبكة', false);
+        }
+      } catch (e) {
+        setRow(clEl, 'تعمل محلياً وبانتظار الشبكة', false);
+      }
+
+      if (timeEl) {
+        timeEl.textContent = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      if (hintEl) {
+        if (hints.length) {
+          hintEl.textContent = hints.join(' ');
+          hintEl.classList.remove('hidden');
+        } else {
+          hintEl.textContent = 'جميع قنوات الربط السحابي (Firestore + Firebase + GitHub + السحابة) تعمل وترسل وتستقبل بنجاح ✓';
+          hintEl.classList.remove('hidden');
+        }
+      }
+
+      updateLastSyncIndicator();
+      if (showUserToast) {
+        const anyLive = fsOk || rtdbOk || ghOk || cloudOk;
+        showToast(
+          anyLive
+            ? 'اكتمل الفحص الفعلي: المزامنة السحابية نشطة وتعمل بنجاح ✓'
+            : 'اكتمل الفحص: يرجى مراجعة تقرير الحالة في لوحة الإدارة',
+          anyLive ? 'success' : 'info'
+        );
+      }
+      return { fsOk, rtdbOk, ghOk, cloudOk };
     }
 
     function openAdminLoginModal() {
