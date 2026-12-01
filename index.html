@@ -238,4 +238,195 @@
       box-shadow: 0 0 10px rgba(239, 208, 133, 0.9), 0 0 20px rgba(221, 176, 77, 0.55);
     }
 
-    /* حركة توهج تنطلق من المنتصف إلى اليمين واليسار ثم تع
+    /* حركة توهج تنطلق من المنتصف إلى اليمين واليسار ثم تعود إلى المنتصف باستمرار */
+    @keyframes glowCenterSplitLeft {
+      0%, 100% {
+        transform: translateX(0%) scaleX(0.18);
+        opacity: 0.25;
+      }
+      45% {
+        transform: translateX(-115%) scaleX(1.25);
+        opacity: 1;
+      }
+      72% {
+        transform: translateX(0%) scaleX(0.35);
+        opacity: 0.45;
+      }
+      88% {
+        transform: translateX(-75%) scaleX(1.05);
+        opacity: 0.92;
+      }
+    }
+
+    @keyframes glowCenterSplitRight {
+      0%, 100% {
+        transform: translateX(0%) scaleX(0.18);
+        opacity: 0.25;
+      }
+      45% {
+        transform: translateX(115%) scaleX(1.25);
+        opacity: 1;
+      }
+      72% {
+        transform: translateX(0%) scaleX(0.35);
+        opacity: 0.45;
+      }
+      88% {
+        transform: translateX(75%) scaleX(1.05);
+        opacity: 0.92;
+      }
+    }
+
+    @keyframes glowSideSweepCycle {
+      0%, 48% {
+        transform: translateX(0%) scaleX(0.2);
+        opacity: 0;
+      }
+      65% {
+        transform: translateX(85%) scaleX(1.1);
+        opacity: 0.9;
+      }
+      82% {
+        transform: translateX(-85%) scaleX(1.1);
+        opacity: 0.9;
+      }
+      100% {
+        transform: translateX(0%) scaleX(0.2);
+        opacity: 0;
+      }
+    }
+
+    .discount-banner-glow-host {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(90deg, #facc15 0%, #fb923c 50%, #facc15 100%);
+      box-shadow: 0 0 16px rgba(250, 204, 21, 0.65), 0 0 26px rgba(249, 115, 22, 0.45);
+    }
+
+    .glow-beam-ltr {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 50%;
+      width: 48%;
+      background: linear-gradient(270deg, rgba(255, 255, 255, 0.98), rgba(254, 240, 138, 0.88), transparent);
+      animation: glowCenterSplitRight 3.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .glow-beam-rtl {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 48%;
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.98), rgba(254, 240, 138, 0.88), transparent);
+      animation: glowCenterSplitLeft 3.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .glow-beam-cycle-sweep {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 25%;
+      width: 50%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.92), transparent);
+      animation: glowSideSweepCycle 3.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #f4efe6;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #125c49;
+      border-radius: 9999px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #c29132;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-goldLuxury-300 selection:text-emeraldLuxury-950">
+  <!-- حاوية الإشعارات العائمة -->
+  <div id="toast-container" class="fixed top-24 left-1/2 -translate-x-1/2 z-[70] w-full max-w-md px-4 space-y-2 pointer-events-none"></div>
+
+  <!-- الشريط العلوي الثابت العصري -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-sandWarm-200/90 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
+      <!-- أيقونة الشعار في اليمين مع اسم المكتب والموقع -->
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <a href="#top" onclick="resetToHomeView()" aria-label="الرئيسية" class="flex items-center group shrink-0">
+          <div class="w-12 h-12 rounded-2xl luxury-pattern border border-goldLuxury-400/70 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform shrink-0">
+            <svg class="w-6 h-6 text-goldLuxury-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5"></path>
+              <path d="M5 9.5V20h14V9.5"></path>
+              <path d="M9.5 20v-6h5v6"></path>
+            </svg>
+          </div>
+        </a>
+        <div class="flex flex-col justify-center leading-tight min-w-0">
+          <span class="text-sm sm:text-base font-black text-emeraldLuxury-950 truncate">مكتب الطبي للعقارات</span>
+          <span class="text-[11px] sm:text-xs font-bold text-goldLuxury-600 truncate">الفرناج، طرابلس</span>
+        </div>
+      </div>
+
+      <!-- أدوات التحكم الثابتة في اليسار -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <button id="admin-login-trigger-btn" type="button" onclick="openAdminLoginModal()" class="admin-glow-btn btn-shine inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-l from-goldLuxury-400 via-goldLuxury-300 to-goldLuxury-400 text-emeraldLuxury-950 font-black text-xs sm:text-sm border border-goldLuxury-500 transition cursor-pointer active:scale-95 shrink-0">
+          <svg class="w-4 h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="15" r="4"></circle>
+            <path d="M10.85 12.15L19 4"></path>
+            <path d="M18 5l2 2"></path>
+            <path d="M15 8l2 2"></path>
+          </svg>
+          <span>دخول المشرف</span>
+        </button>
+
+        <div id="admin-session-controls" class="items-center gap-2 shrink-0 hidden">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emeraldLuxury-50 text-emeraldLuxury-900 border border-emeraldLuxury-200 text-xs font-extrabold">
+            <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+            <span id="admin-active-email">ncbonlin@gmail.com</span>
+          </span>
+          <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>خروج</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- لوحة تحكم المشرف -->
+  <section id="admin-dashboard-panel" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 hidden">
+    <div class="max-w-md mx-auto bg-emeraldLuxury-950 text-white rounded-3xl p-5 sm:p-6 border border-goldLuxury-400/35 shadow-luxury flex flex-col items-center justify-center gap-4 text-center">
+      <div class="flex flex-col items-center justify-center gap-1 text-center">
+        <span id="office-name-display" class="text-lg sm:text-xl font-black text-white block text-center">مكتب الطبي للعقارات</span>
+        <p id="office-slogan-display" class="text-xs sm:text-sm font-bold text-goldLuxury-300 text-center">
+          سكينة السكن وأمانة الاختيار
+        </p>
+      </div>
+
+      <div class="w-full max-w-[260px] flex flex-col items-stretch justify-center gap-2.5">
+        <button id="unified-sync-connect-btn" type="button" onclick="openUnifiedSyncSettingsModal()" title="إعدادات Firebase و Firestore و GitHub لقاعدة althabi-sync-2026" class="w-full h-11 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <span id="firebase-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span id="firebase-status-text">Firebase (althabi-sync-2026)</span>
+        </button>
+
+        <button id="github-quick-connect-btn" type="button" onclick="openGitHubBridgeModal()" title="إعدادات مزامنة مستودع GitHub ورمز Token" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-emeraldLuxury-50 border border-white/15 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <svg class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"></path>
+          </svg>
+          <span id="github-bridge-btn-label">إعدادات GitHub
