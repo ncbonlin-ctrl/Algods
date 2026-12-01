@@ -1374,6 +1374,79 @@
       return false;
     }
 
+    // تحديث شارة حالة المزامنة في أعلى الصفحة
+    function updateLastSyncIndicator() {
+      try {
+        const badgeText = document.getElementById('last-sync-text');
+        if (badgeText) {
+          const timeStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          badgeText.textContent = `متزامن (${timeStr})`;
+        }
+      } catch (e) {}
+    }
+
+    // دفع الحالة الموحدة إلى السحابة الموحدة (JSONBlob / KVDB / RTDB)
+    async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
+      try {
+        const cleanList = (Array.isArray(properties) ? properties : []).filter(
+          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        );
+        const packet = {
+          syncVersion: ver,
+          updatedAt: new Date().toISOString(),
+          properties: cleanList,
+          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
+        };
+
+        const targetBlob = await ensureWritableCloudBlobEndpoint(packet);
+        const endpoints = getActiveCloudEndpoints();
+        if (targetBlob && !endpoints.includes(targetBlob)) {
+          endpoints.unshift(targetBlob);
+        }
+
+        let anyOk = false;
+        for (const ep of endpoints) {
+          if (!ep) continue;
+          const isPut = /jsonblob\.com\/api\/jsonBlob\/[a-zA-Z0-9_-]+/.test(ep) || /firebaseio\.com\//.test(ep) || /restful-api\.dev\/objects\//.test(ep);
+          const method = isPut ? 'PUT' : 'POST';
+          const res = await safeFetchWithTimeout(ep, {
+            method,
+            headers: {
+              'Content-Type': 'application/json',
+              'Accept': 'application/json'
+            },
+            body: JSON.stringify(packet)
+          }, 4000);
+          if (res && res.ok) {
+            anyOk = true;
+          }
+        }
+        return anyOk;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // فتح نافذة إعدادات Firebase و Firestore عند الضغط على زر Firebase (althabi-sync-2026)
+    function openUnifiedSyncSettingsModal() {
+      openFirebaseConfigModal();
+    }
+
+    // تنفيذ المزامنة الشاملة والفحص الفعلي الفوري وتحديث التقرير
+    async function handleUnifiedSyncAndAuditAction() {
+      const btn = document.getElementById('firebase-sync-now-btn');
+      const icon = document.getElementById('firebase-sync-icon');
+      if (btn) btn.disabled = true;
+      if (icon) icon.classList.add('animate-spin');
+      try {
+        await syncAllPropertiesNow();
+        await runComprehensiveSyncDiagnostic(true);
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+        if (btn) btn.disabled = false;
+      }
+    }
+
     // رفع صورة مباشرة إلى Cloudinary إذا كانت إعداداتها مضبوطة
     async function uploadFileToCloudinaryDirect(file) {
       try {
@@ -2984,6 +3057,19 @@
           setRow(clEl, 'متصل عبر القنوات السحابية ✓', true);
         } else {
           setRow(clEl, 'يعمل محلياً - تحقق من اتصال الإنترنت', false);
+        }
+      }
+
+      if (timeEl) {
+        timeEl.textContent = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      if (hintEl) {
+        if (hints.length > 0) {
+          hintEl.innerHTML = hints.join('<br>');
+          hintEl.classList.remove('hidden');
+        } else {
+          hintEl.textContent = '';
+          hintEl.classList.add('hidden');
         }
       }
 
