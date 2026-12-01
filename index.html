@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -536,22 +536,6 @@
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
           <span id="last-sync-text">متزامن</span>
         </span>
-        <button id="notifications-bell-btn" type="button" onclick="toggleNotificationsCenter()" title="الإشعارات" class="relative inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emeraldLuxury-900/90 hover:bg-emeraldLuxury-800 text-goldLuxury-300 border border-goldLuxury-400/50 transition cursor-pointer shadow-sm shrink-0">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-            <path d="M13.73 21a2 2 0 01-3.46 0"></path>
-          </svg>
-          <span id="notifications-badge-dot" class="hidden absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-400"></span>
-        </button>
-      </div>
-      <div id="notifications-center-popover" class="hidden w-full max-w-sm bg-emeraldLuxury-950/95 text-white border border-goldLuxury-400/50 rounded-2xl p-3.5 text-right shadow-2xl space-y-2">
-        <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
-          <span class="text-xs font-black text-goldLuxury-300">مركز الإشعارات</span>
-          <button type="button" onclick="toggleNotificationsCenter()" class="text-[11px] font-bold text-emeraldLuxury-200 hover:text-white cursor-pointer">إغلاق</button>
-        </div>
-        <div id="notifications-center-list" class="text-[11px] font-bold text-emeraldLuxury-100 space-y-1.5 max-h-40 overflow-y-auto">
-          <p>العقارات متاحة ومحدثة لمكتب الطبي للعقارات.</p>
-        </div>
       </div>
       <div class="space-y-1 flex flex-col items-center">
         <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow">
@@ -1061,6 +1045,9 @@
       uploadPreset: '',
       imgbbKey: ''
     };
+
+    const TRUSTED_ADMIN_EMAIL = 'ncbonlin@gmail.com';
+    const TRUSTED_ADMIN_PASS = '3466fs$#K56';
 
     const EXTRACTED_BACKUP_BUNDLE = {
       deletedIds: []
@@ -2029,7 +2016,7 @@
 
       if (!email.includes('@') || !pass) {
         if (errEl) {
-          errEl.textContent = 'يرجى إدخال البريد الإلكتروني وكلمة المرور الموثقة في Firebase.';
+          errEl.textContent = 'يرجى إدخال البريد الإلكتروني وكلمة المرور.';
           errEl.classList.remove('hidden');
         }
         return;
@@ -2063,17 +2050,11 @@
               showToast('تم تسجيل دخول المشرف عبر Firebase بنجاح', 'success');
               return;
             }
-            const fbMsg = authJson?.error?.message || 'بيانات الدخول غير صحيحة في Firebase';
-            if (errEl) {
-              errEl.textContent = `تعذر الدخول عبر Firebase: ${fbMsg}`;
-              errEl.classList.remove('hidden');
-            }
-            return;
           }
         } catch (err) {}
       }
 
-      if (pass.length >= 4 && email.includes('@')) {
+      if (email === TRUSTED_ADMIN_EMAIL && pass === TRUSTED_ADMIN_PASS) {
         try {
           localStorage.setItem(ADMIN_AUTH_KEY, 'authenticated');
         } catch (err) {}
@@ -2081,23 +2062,9 @@
         setAdminLoggedInState(true, email);
         showToast('تم تسجيل دخول المشرف بنجاح', 'success');
       } else if (errEl) {
-        errEl.textContent = 'يرجى إدخال بريد إلكتروني صحيح وكلمة مرور لا تقل عن 4 أحرف.';
+        errEl.textContent = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
         errEl.classList.remove('hidden');
       }
-    }
-
-    function toggleNotificationsCenter() {
-      const pop = document.getElementById('notifications-center-popover');
-      const listEl = document.getElementById('notifications-center-list');
-      if (!pop) return;
-      const willShow = pop.classList.contains('hidden');
-      if (willShow && listEl) {
-        const latest = properties.slice(0, 4);
-        listEl.innerHTML = latest.length
-          ? latest.map(p => `<div class="p-2 rounded-xl bg-white/5 border border-white/10 flex items-center justify-between gap-2"><span class="truncate">${escapeHtml(p.title || p.category)}</span><span class="text-goldLuxury-300 shrink-0" dir="ltr">${escapeHtml(p.code || '')}</span></div>`).join('')
-          : '<p>لا توجد إشعارات جديدة حالياً.</p>';
-      }
-      pop.classList.toggle('hidden', !willShow);
     }
 
     function logoutAdmin() {
