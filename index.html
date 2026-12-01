@@ -424,6 +424,13 @@
           <span id="firebase-status-text">Firebase (althabi-sync-2026)</span>
         </button>
 
+        <button id="github-quick-connect-btn" type="button" onclick="openGitHubBridgeModal()" title="إعدادات مزامنة مستودع GitHub ورمز Token" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-emeraldLuxury-50 border border-white/15 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <svg class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"></path>
+          </svg>
+          <span id="github-bridge-btn-label">إعدادات GitHub (Algods)</span>
+        </button>
+
         <button id="firebase-sync-now-btn" type="button" onclick="handleUnifiedSyncAndAuditAction()" title="مزامنة جميع العروض وفحص الاتصال السحابي الفعلي الآن" class="w-full h-11 rounded-2xl bg-emerald-600/35 hover:bg-emerald-600/45 text-white border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
           <svg id="firebase-sync-icon" class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="23 4 23 10 17 10"></polyline>
@@ -1127,51 +1134,6 @@
       showToast('تم حفظ المفاتيح وقواعد Firestore ومزامنة البيانات بنجاح', 'success');
     }
 
-    // تحديث شارة حالة المزامنة وأزرار الربط في لوحة التحكم
-    function updateLastSyncIndicator() {
-      const syncText = document.getElementById('last-sync-text');
-      const fbText = document.getElementById('firebase-status-text');
-      const cldLabel = document.getElementById('image-cloud-btn-label');
-
-      let fb = {};
-      let gh = {};
-      let cld = {};
-      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
-      try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
-      try { cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}'); } catch (e) {}
-
-      // تصحيح اسم المشروع القديم تلقائياً إذا كان محفوظاً بصيغة خاطئة
-      let cleanProjectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-sync-2026').trim();
-      if (cleanProjectId === 'althabi_properties_preset' || cleanProjectId === 'althabi-real-estate') {
-        cleanProjectId = DEFAULT_FB_CONFIG.projectId;
-        fb.projectId = cleanProjectId;
-        try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ ...DEFAULT_FB_CONFIG, ...fb })); } catch (e) {}
-      }
-
-      const count = Array.isArray(properties) ? properties.length : 0;
-      const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-      if (syncText) {
-        syncText.textContent = `متزامن (${count} عقار) • ${nowTime}`;
-      }
-      if (fbText) {
-        fbText.textContent = `Firebase (${cleanProjectId})`;
-      }
-      if (cldLabel) {
-        cldLabel.textContent = (cld.cloudName && cld.uploadPreset) ? 'سحابة الصور مفعّلة ✓' : 'سحابة الصور';
-      }
-    }
-
-    // الزر الموحد الأول: فتح إعدادات الربط السحابي (Firestore / Firebase / GitHub)
-    function openUnifiedSyncSettingsModal() {
-      openFirebaseConfigModal();
-    }
-
-    // الزر الموحد الثاني: مزامنة جميع البيانات وفحص الاتصال الفعلي معاً
-    async function handleUnifiedSyncAndAuditAction() {
-      await syncAllPropertiesNow();
-      await runComprehensiveSyncDiagnostic(true);
-    }
-
     const INITIAL_PROPERTIES = [
       {
         id: 'prop-tab-0022',
@@ -1412,138 +1374,6 @@
       return false;
     }
 
-    // تحديث شارة حالة المزامنة وأزرار الربط الأربعة في لوحة التحكم
-    function updateLastSyncIndicator() {
-      const syncText = document.getElementById('last-sync-text');
-      const fbText = document.getElementById('firebase-status-text');
-      const fsLabel = document.getElementById('firestore-status-label');
-      const ghLabel = document.getElementById('github-bridge-btn-label');
-      const cldLabel = document.getElementById('image-cloud-btn-label');
-
-      let fb = {};
-      let gh = {};
-      let cld = {};
-      try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch (e) {}
-      try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
-      try { cld = JSON.parse(localStorage.getItem(CLD_CLOUD_KEY) || '{}'); } catch (e) {}
-
-      // تصحيح اسم المشروع القديم تلقائياً إذا كان محفوظاً بصيغة خاطئة
-      let cleanProjectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-real-estate').trim();
-      if (cleanProjectId === 'althabi_properties_preset') {
-        cleanProjectId = DEFAULT_FB_CONFIG.projectId;
-        fb.projectId = cleanProjectId;
-        try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify({ ...DEFAULT_FB_CONFIG, ...fb })); } catch (e) {}
-      }
-
-      const count = Array.isArray(properties) ? properties.length : 0;
-      const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-      if (syncText) {
-        syncText.textContent = `متزامن (${count} عقار) • ${nowTime}`;
-      }
-      if (fbText) {
-        fbText.textContent = `Firebase (${cleanProjectId})`;
-      }
-      if (fsLabel) {
-        fsLabel.textContent = fb.apiKey ? 'Firestore مفعّل ✓' : 'ربط Firestore';
-      }
-      if (ghLabel) {
-        ghLabel.textContent = gh.token ? `GitHub (${gh.repo || 'Algods'}) ✓` : 'ربط GitHub';
-      }
-      if (cldLabel) {
-        cldLabel.textContent = (cld.cloudName && cld.uploadPreset) ? 'سحابة الصور مفعّلة ✓' : 'سحابة الصور';
-      }
-    }
-
-    // رفع الحالة الموحدة دفعة واحدة إلى القنوات السحابية بالتوازي لضمان وصولها لكل المتصفحات فوراً (Firefox / Chrome / Safari)
-    async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
-      try {
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
-        );
-        const statePacket = {
-          syncVersion: ver,
-          updatedAt: new Date().toISOString(),
-          properties: cleanList,
-          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
-        };
-        const activeBlobUrl = await ensureWritableCloudBlobEndpoint(statePacket);
-        const bodyStr = JSON.stringify(statePacket);
-        const pushTasks = [];
-
-        // 1. التحديث المباشر على حاوية JSONBlob الموحدة
-        if (activeBlobUrl) {
-          pushTasks.push((async () => {
-            const res = await safeFetchWithTimeout(`${activeBlobUrl}?_t=${Date.now()}`, {
-              method: 'PUT',
-              cache: 'no-store',
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-              },
-              body: bodyStr
-            }, 4500);
-            return Boolean(res && res.ok);
-          })());
-        }
-
-        // 2. الدفع الفوري إلى مخزن KVDB السحابي المفتوح للمزامنة اللحظية بين المتصفحات
-        pushTasks.push((async () => {
-          const res = await safeFetchWithTimeout(SHARED_SYNC_KVDB_URL, {
-            method: 'POST',
-            cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: bodyStr
-          }, 4500);
-          return Boolean(res && res.ok);
-        })());
-
-        // 3. الدفع الفوري إلى قاعدة Firebase Realtime Database
-        pushTasks.push((async () => {
-          const res = await safeFetchWithTimeout(`${SHARED_SYNC_RTDB_URL}?_t=${Date.now()}`, {
-            method: 'PUT',
-            cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: bodyStr
-          }, 4500);
-          return Boolean(res && res.ok);
-        })());
-
-        // 4. قناة احتياطية على restful-api.dev
-        pushTasks.push((async () => {
-          const savedObjId = (localStorage.getItem(SHARED_SYNC_RESTFUL_ID_KEY) || '').trim();
-          const restfulPayload = JSON.stringify({ name: 'althabi_master_state_v1', data: statePacket });
-          if (savedObjId) {
-            const putRes = await safeFetchWithTimeout(`${SHARED_SYNC_UNIVERSAL_STORE}/${encodeURIComponent(savedObjId)}`, {
-              method: 'PUT',
-              cache: 'no-store',
-              headers: { 'Content-Type': 'application/json' },
-              body: restfulPayload
-            }, 4000);
-            if (putRes && putRes.ok) return true;
-          }
-          const postRes = await safeFetchWithTimeout(SHARED_SYNC_UNIVERSAL_STORE, {
-            method: 'POST',
-            cache: 'no-store',
-            headers: { 'Content-Type': 'application/json' },
-            body: restfulPayload
-          }, 4000);
-          if (postRes && postRes.ok) {
-            const created = await postRes.json().catch(() => null);
-            if (created && created.id) {
-              try { localStorage.setItem(SHARED_SYNC_RESTFUL_ID_KEY, String(created.id)); } catch (e) {}
-            }
-            return true;
-          }
-          return false;
-        })());
-
-        const outcomes = await Promise.allSettled(pushTasks);
-        return outcomes.some(o => o.status === 'fulfilled' && o.value === true);
-      } catch (e) {
-        return false;
-      }
-    }
-
     // رفع صورة مباشرة إلى Cloudinary إذا كانت إعداداتها مضبوطة
     async function uploadFileToCloudinaryDirect(file) {
       try {
@@ -1678,7 +1508,7 @@
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
       // حماية تعديلات المشرف الجارية من الاستبدال بنسخة سحابية أقدم أثناء الدفع
-      if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer <= currentVer) return;
+      if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer < currentVer) return;
       const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
       if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer) return;
 
@@ -1689,8 +1519,8 @@
         .map(normalizeBackupPropertyRecord)
         .filter(p => p && p.id && !mergedDeleted.includes(p.id));
 
-      const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, x.investorDeal, (x.images || []).length]));
-      const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, x.investorDeal, (x.images || []).length]));
+      const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, x.investorDeal, (x.images || []).join('|')]));
+      const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, x.investorDeal, (x.images || []).join('|')]));
       const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}`;
 
       const effectiveVer = incomingVer > 0 ? Math.max(incomingVer, currentVer) : currentVer;
@@ -2476,12 +2306,31 @@
       const box = document.getElementById('draft-images-preview');
       if (badge) badge.textContent = `${draftImages.length} / 10 صور`;
       if (!box) return;
-      box.innerHTML = draftImages.map((src, idx) => `
-        <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-sandWarm-200 bg-white">
-          <img src="${escapeHtml(src)}" alt="صورة ${idx + 1}" class="w-full h-full object-cover">
-          <button type="button" onclick="removeDraftImage(${idx})" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center cursor-pointer">✕</button>
-        </div>
-      `).join('');
+      box.innerHTML = draftImages.map((src, idx) => {
+        const isMain = idx === 0;
+        return `
+          <div class="relative w-20 rounded-xl overflow-hidden border ${isMain ? 'border-2 border-goldLuxury-500 ring-2 ring-goldLuxury-300' : 'border-sandWarm-200'} bg-white flex flex-col">
+            <div class="relative w-full h-16">
+              <img src="${escapeHtml(src)}" alt="صورة ${idx + 1}" class="w-full h-full object-cover">
+              ${isMain ? '<span class="absolute bottom-0.5 left-0.5 px-1.5 py-0.5 rounded bg-goldLuxury-400 text-emeraldLuxury-950 text-[9px] font-black shadow">رئيسية</span>' : ''}
+              <button type="button" onclick="removeDraftImage(${idx})" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-black flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+            ${
+              !isMain
+                ? `<button type="button" onclick="setDraftImageAsMain(${idx})" class="w-full py-1 bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-goldLuxury-300 text-[10px] font-black cursor-pointer transition">جعل رئيسية</button>`
+                : `<div class="w-full py-1 bg-goldLuxury-100 text-emeraldLuxury-950 text-[10px] font-black text-center">الصورة الأولى</div>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setDraftImageAsMain(index) {
+      if (index <= 0 || index >= draftImages.length) return;
+      const [chosen] = draftImages.splice(index, 1);
+      draftImages.unshift(chosen);
+      renderDraftImagesPreview();
+      showToast('تم تعيين الصورة كصورة رئيسية للعقار', 'success');
     }
 
     function removeDraftImage(index) {
@@ -3122,8 +2971,8 @@
         try {
           gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
         } catch (e) {}
-        const owner = (gh.owner || '').trim();
-        const repo = (gh.repo || '').trim();
+        const owner = (gh.owner || DEFAULT_GH_BRIDGE.owner || 'ncbonlin-ctrl').trim();
+        const repo = (gh.repo || DEFAULT_GH_BRIDGE.repo || 'Algods').trim();
         const token = (gh.token || '').trim();
         if (!owner || !repo || !token) return false;
 
@@ -3136,39 +2985,48 @@
           properties: cleanList,
           deletedPropertyIds: [...deletedPropertyIds]
         };
-        const apiPath = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/properties-sync.json`;
+        const encodedContent = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
+        const branches = ['main', 'master'];
 
-        let sha = '';
-        try {
-          const getRes = await safeFetchWithTimeout(apiPath, {
-            cache: 'no-store',
+        for (const branch of branches) {
+          const apiPath = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/properties-sync.json`;
+          let sha = '';
+          let targetBranch = branch;
+
+          try {
+            const getRes = await safeFetchWithTimeout(`${apiPath}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`, {
+              cache: 'no-store',
+              headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/vnd.github+json'
+              }
+            }, 3500);
+            if (getRes && getRes.ok) {
+              const getJson = await getRes.json();
+              sha = getJson?.sha || '';
+            }
+          } catch (getErr) {}
+
+          const putRes = await safeFetchWithTimeout(apiPath, {
+            method: 'PUT',
             headers: {
               Authorization: `Bearer ${token}`,
-              Accept: 'application/vnd.github+json'
-            }
-          }, 3500);
-          if (getRes && getRes.ok) {
-            const getJson = await getRes.json();
-            sha = getJson?.sha || '';
+              Accept: 'application/vnd.github+json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              message: `Sync properties v${ver}`,
+              content: encodedContent,
+              branch: targetBranch,
+              ...(sha ? { sha } : {})
+            })
+          }, 4000);
+
+          if (putRes && putRes.ok) {
+            return true;
           }
-        } catch (getErr) {}
-
-        const encodedContent = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
-        const putRes = await safeFetchWithTimeout(apiPath, {
-          method: 'PUT',
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: 'application/vnd.github+json',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            message: `Sync properties v${ver}`,
-            content: encodedContent,
-            ...(sha ? { sha } : {})
-          })
-        }, 4000);
-
-        return Boolean(putRes && putRes.ok);
+        }
+        return false;
       } catch (e) {
         return false;
       }
@@ -3298,15 +3156,18 @@
         const repo = (gh.repo || DEFAULT_GH_BRIDGE.repo || 'Algods').trim();
         if (!owner || !repo) return;
 
-        const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/main/properties-sync.json?_t=${Date.now()}`;
-        const res = await safeFetchWithTimeout(rawUrl, { cache: 'no-store' }, 3500);
-        if (!res || !res.ok) return;
-        const data = await res.json().catch(() => null);
-        if (data && Array.isArray(data.properties)) {
-          const normalized = data.properties
-            .map(normalizeBackupPropertyRecord)
-            .filter(Boolean);
-          applyIncomingRemoteState(normalized, data.deletedPropertyIds, data.syncVersion);
+        for (const branch of ['main', 'master']) {
+          const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${branch}/properties-sync.json?_t=${Date.now()}`;
+          const res = await safeFetchWithTimeout(rawUrl, { cache: 'no-store' }, 3500);
+          if (!res || !res.ok) continue;
+          const data = await res.json().catch(() => null);
+          if (data && Array.isArray(data.properties)) {
+            const normalized = data.properties
+              .map(normalizeBackupPropertyRecord)
+              .filter(Boolean);
+            applyIncomingRemoteState(normalized, data.deletedPropertyIds, data.syncVersion);
+            return;
+          }
         }
       } catch (e) {}
     }
@@ -3375,7 +3236,7 @@
       }
     }
 
-    // مزامنة شاملة فعلية متدرجة عند الضغط على زر «مزامنة الكل»
+    // مزامنة شاملة فعلية متدرجة عند الضغط على زر «مزامنة وفحص السحابة»
     async function syncAllPropertiesNow() {
       if (activeSyncInFlight) {
         pendingSyncRequest = true;
@@ -3390,6 +3251,7 @@
         if (syncBtn) syncBtn.classList.add('ring-2', 'ring-goldLuxury-400');
 
         const ver = bumpSyncVersion();
+        masterAdminAuthoritativeLockUntil = Date.now() + 15000;
         const canonicalSnapshot = JSON.parse(JSON.stringify(
           (Array.isArray(properties) ? properties : []).filter(
             p => p && p.id && !deletedPropertyIds.includes(p.id)
@@ -3402,15 +3264,12 @@
         // الحل 1: الدفع إلى السحابة الموحدة
         let synced = await pushLatestToSharedCloudLive(ver).catch(() => false);
         // الحل 2: الدفع إلى Firestore
-        if (!synced) {
-          synced = await pushLatestToFirestoreLive(ver).catch(() => false);
-        }
+        const fsPushed = await pushLatestToFirestoreLive(ver).catch(() => false);
+        synced = synced || fsPushed;
         // الحل 3: الدفع إلى GitHub
-        if (!synced) {
-          synced = await pushLatestToGitHubLive(ver).catch(() => false);
-        }
-        // الحل 4: سحب وتوحيد أحدث حالة متاحة ثم عرضها
-        await pullLatestFromSharedCloudLive().catch(() => {});
+        const ghPushed = await pushLatestToGitHubLive(ver).catch(() => false);
+        synced = synced || ghPushed;
+
         renderProperties();
         updateLastSyncIndicator();
 
