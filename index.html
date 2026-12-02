@@ -1102,14 +1102,10 @@
     function togglePropertyLike(propId) {
       const cleanId = String(propId || '').trim();
       if (!cleanId) return;
-      const alreadyLiked = userLikedIds.includes(cleanId);
       const currentCount = Math.max(0, Number(cardLikesMap[cleanId]) || 0);
-      if (alreadyLiked) {
-        userLikedIds = userLikedIds.filter(id => id !== cleanId);
-        cardLikesMap[cleanId] = Math.max(0, currentCount - 1);
-      } else {
+      cardLikesMap[cleanId] = currentCount + 1;
+      if (!userLikedIds.includes(cleanId)) {
         userLikedIds.push(cleanId);
-        cardLikesMap[cleanId] = currentCount + 1;
       }
       saveCardEngagementStats();
       renderProperties();
@@ -1119,7 +1115,7 @@
     function recordDetailButtonClick(propId) {
       const cleanId = String(propId || '').trim();
       if (!cleanId) return 0;
-      const nextCount = (Number(detailClicksMap[cleanId]) || 0) + 1;
+      const nextCount = Math.max(0, Number(detailClicksMap[cleanId]) || 0) + 1;
       detailClicksMap[cleanId] = nextCount;
       saveCardEngagementStats();
       triggerInstantFullSync(true).catch(() => {});
@@ -2257,8 +2253,8 @@
         );
         const waUrl = `https://wa.me/218914664430?text=${waText}`;
         const propIdStr = String(prop.id || '');
-        const isLiked = userLikedIds.includes(propIdStr);
         const likesCount = Math.max(0, Number(cardLikesMap[propIdStr]) || 0);
+        const isLiked = likesCount > 0 || userLikedIds.includes(propIdStr);
         const detailClicksCount = Math.max(0, Number(detailClicksMap[propIdStr]) || 0);
 
         const featuredBannerHtml = prop.investorDeal
@@ -2342,7 +2338,7 @@
                 <div class="flex items-center justify-between gap-2">
                   <p class="text-[13px] font-bold text-gray-500">${escapeHtml(prop.location || '')}</p>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" onclick="togglePropertyLike('${escapeHtml(prop.id)}')" aria-label="إعجاب بالعقار" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-black transition cursor-pointer ${isLiked ? 'bg-rose-50 text-rose-600 border-rose-300' : 'bg-sandWarm-50 text-emeraldLuxury-950 border-sandWarm-200 hover:bg-rose-50/60'}">
+                    <button type="button" onclick="togglePropertyLike('${escapeHtml(prop.id)}')" aria-label="إعجاب بالعقار" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-black transition cursor-pointer active:scale-95 ${isLiked ? 'bg-rose-50 text-rose-600 border-rose-300' : 'bg-sandWarm-50 text-emeraldLuxury-950 border-sandWarm-200 hover:bg-rose-50/60'}">
                       <svg class="w-3.5 h-3.5 ${isLiked ? 'fill-rose-600 text-rose-600' : 'text-rose-500'}" viewBox="0 0 24 24" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
                       </svg>
