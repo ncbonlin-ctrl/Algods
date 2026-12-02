@@ -1030,6 +1030,7 @@
     let cardLikesMap = {};
     let userLikedIds = [];
     let detailClicksMap = {};
+    let lastVisitorInteractionAt = 0;
 
     function loadCardEngagementStats() {
       try {
@@ -1071,14 +1072,17 @@
     }
 
     function applyIncomingEngagementStats(packet) {
-      if (!packet || typeof packet !== 'object') return;
+      if (!packet || typeof packet !== 'object') return false;
       let changed = false;
+      const gracePeriodActive = (Date.now() - lastVisitorInteractionAt) < 2500;
+
       if (packet.cardLikesMap && typeof packet.cardLikesMap === 'object') {
         Object.keys(packet.cardLikesMap).forEach(k => {
           const remoteVal = Math.max(0, Number(packet.cardLikesMap[k]) || 0);
           const localVal = Math.max(0, Number(cardLikesMap[k]) || 0);
-          if (remoteVal !== localVal) {
-            cardLikesMap[k] = remoteVal;
+          const mergedVal = gracePeriodActive ? Math.max(remoteVal, localVal) : Math.max(remoteVal, localVal);
+          if (mergedVal !== localVal) {
+            cardLikesMap[k] = mergedVal;
             changed = true;
           }
         });
@@ -1087,8 +1091,9 @@
         Object.keys(packet.detailClicksMap).forEach(k => {
           const remoteVal = Math.max(0, Number(packet.detailClicksMap[k]) || 0);
           const localVal = Math.max(0, Number(detailClicksMap[k]) || 0);
-          if (remoteVal !== localVal) {
-            detailClicksMap[k] = remoteVal;
+          const mergedVal = gracePeriodActive ? Math.max(remoteVal, localVal) : Math.max(remoteVal, localVal);
+          if (mergedVal !== localVal) {
+            detailClicksMap[k] = mergedVal;
             changed = true;
           }
         });
@@ -1096,6 +1101,37 @@
       if (changed) {
         saveCardEngagementStats();
         renderProperties();
+      }
+      return changed;
+    }
+
+    function emitInstantVisitorInteraction(propId, kind) {
+      lastVisitorInteractionAt = Date.now();
+      const ver = bumpSyncVersion();
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+
+      if (crossTabChannel && typeof crossTabChannel.postMessage === 'function') {
+        try {
+          crossTabChannel.postMessage({
+            type: 'VISITOR_INTERACTION_EVENT',
+            propId: String(propId || ''),
+            kind: String(kind || ''),
+            syncVersion: ver,
+            updatedAt: new Date().toISOString(),
+            ...buildEngagementPacketFields()
+          });
+        } catch (e) {}
+      }
+
+      if (!IS_ISOLATED_PREVIEW_MODE) {
+        Promise.allSettled([
+          pushLatestToSharedCloudLive(ver),
+          pushLatestToFirestoreLive(ver),
+          pushLatestToGitHubLive(ver)
+        ]).then(() => {
+          updateLastSyncIndicator();
+        }).catch(() => {});
       }
     }
 
@@ -1109,7 +1145,7 @@
       }
       saveCardEngagementStats();
       renderProperties();
-      triggerInstantFullSync(true).catch(() => {});
+      emitInstantVisitorInteraction(cleanId, 'like');
     }
 
     function recordDetailButtonClick(propId) {
@@ -1118,7 +1154,7 @@
       const nextCount = Math.max(0, Number(detailClicksMap[cleanId]) || 0) + 1;
       detailClicksMap[cleanId] = nextCount;
       saveCardEngagementStats();
-      triggerInstantFullSync(true).catch(() => {});
+      emitInstantVisitorInteraction(cleanId, 'detail_click');
       return nextCount;
     }
 
@@ -1474,7 +1510,6 @@
 
     async function triggerInstantFullSync(shouldPushRemote = true) {
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 30000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
@@ -3415,7 +3450,12 @@
           crossTabChannel = new BroadcastChannel('althabi_cross_browser_sync_v1');
           crossTabChannel.onmessage = event => {
             const msg = event?.data;
-            if (msg && msg.type === 'PROPERTIES_SYNC_UPDATE') {
+            if (!msg) return;
+            if (msg.type === 'VISITOR_INTERACTION_EVENT') {
+              applyIncomingEngagementStats(msg);
+              return;
+            }
+            if (msg.type === 'PROPERTIES_SYNC_UPDATE') {
               applyIncomingRemoteState(msg.properties, msg.deletedPropertyIds, msg.syncVersion, msg);
             }
           };
@@ -3487,7 +3527,6 @@
     async function pullLatestFromSharedCloudLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
-        if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         const endpoints = getActiveCloudEndpoints();
         let bestPacket = null;
 
@@ -3501,7 +3540,7 @@
           const json = await res.json().catch(() => null);
           if (!json) return null;
           const candidate = json.data && Array.isArray(json.data.properties) ? json.data : json;
-          if (candidate && Array.isArray(candidate.properties)) {
+          if (candidate && (Array.isArray(candidate.properties) || candidate.cardLikesMap || candidate.detailClicksMap)) {
             return candidate;
           }
           return null;
@@ -3509,7 +3548,7 @@
 
         const results = await Promise.allSettled(pullTasks);
         results.forEach(r => {
-          if (r.status === 'fulfilled' && r.value && Array.isArray(r.value.properties)) {
+          if (r.status === 'fulfilled' && r.value) {
             const ver = Number(r.value.syncVersion) || 0;
             if (!bestPacket || ver >= (Number(bestPacket.syncVersion) || 0)) {
               bestPacket = r.value;
@@ -3517,11 +3556,14 @@
           }
         });
 
-        if (bestPacket && Array.isArray(bestPacket.properties)) {
-          const normalized = bestPacket.properties
-            .map(normalizeBackupPropertyRecord)
-            .filter(Boolean);
-          applyIncomingRemoteState(normalized, bestPacket.deletedPropertyIds, bestPacket.syncVersion, bestPacket);
+        if (bestPacket) {
+          applyIncomingEngagementStats(bestPacket);
+          if (Array.isArray(bestPacket.properties)) {
+            const normalized = bestPacket.properties
+              .map(normalizeBackupPropertyRecord)
+              .filter(Boolean);
+            applyIncomingRemoteState(normalized, bestPacket.deletedPropertyIds, bestPacket.syncVersion, bestPacket);
+          }
         }
       } catch (e) {}
     }
@@ -3529,7 +3571,6 @@
     async function pullLatestFromGitHubLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
-        if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         let gh = {};
         try {
           gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
@@ -3543,12 +3584,15 @@
           const res = await safeFetchWithTimeout(rawUrl, { cache: 'no-store' }, 3500);
           if (!res || !res.ok) continue;
           const data = await res.json().catch(() => null);
-          if (data && Array.isArray(data.properties)) {
-            const normalized = data.properties
-              .map(normalizeBackupPropertyRecord)
-              .filter(Boolean);
-            applyIncomingRemoteState(normalized, data.deletedPropertyIds, data.syncVersion, data);
-            return;
+          if (data) {
+            applyIncomingEngagementStats(data);
+            if (Array.isArray(data.properties)) {
+              const normalized = data.properties
+                .map(normalizeBackupPropertyRecord)
+                .filter(Boolean);
+              applyIncomingRemoteState(normalized, data.deletedPropertyIds, data.syncVersion, data);
+              return;
+            }
           }
         }
       } catch (e) {}
