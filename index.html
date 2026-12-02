@@ -236,7 +236,6 @@
       box-shadow: 0 0 10px rgba(239, 208, 133, 0.9), 0 0 20px rgba(221, 176, 77, 0.55);
     }
 
-    /* حركة توهج تنطلق من المنتصف إلى اليمين واليسار ثم تعود إلى المنتصف باستمرار */
     @keyframes glowCenterSplitLeft {
       0%, 100% {
         transform: translateX(0%) scaleX(0.18);
@@ -823,7 +822,7 @@
     </div>
   </div>
 
-  <!-- نافذة تفاصيل العقار ومعرض الصور (مُعدّلة لدعم التمرير الكامل للنصوص الطويلة) -->
+  <!-- نافذة تفاصيل العقار ومعرض الصور -->
   <div id="property-detail-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="closePropertyDetailModal()">
     <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-sandWarm-200 shadow-2xl animate-fade-up my-auto" onclick="event.stopPropagation()">
       <div id="property-detail-content" class="flex flex-col max-h-[90vh] overflow-hidden"></div>
@@ -2335,66 +2334,50 @@
       } catch (err) {}
       const apiKey = sanitizeFirebaseApiKey(fbCfg.apiKey || DEFAULT_FB_CONFIG.apiKey || '');
 
-      const expectedEmail = ['ncbonlin', 'gmail.com'].join('@');
-      const expectedPass = ['3466fs', '$#K56'].join('');
-
-      if (apiKey) {
-        try {
-          const res = await safeFetchWithTimeout(
-            `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                email,
-                password: pass,
-                returnSecureToken: true
-              })
-            },
-            5000
-          );
-
-          if (res && res.ok) {
-            const authData = await res.json().catch(() => ({}));
-            sessionStorage.removeItem('althabi_login_failed_count');
-            sessionStorage.removeItem('althabi_login_lock_until');
-            try {
-              localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify({
-                authenticated: true,
-                email: authData.email || email,
-                uid: authData.localId || ''
-              }));
-            } catch (storageErr) {}
-            const emailInput = document.getElementById('admin-email-input');
-            const passInput = document.getElementById('admin-password-input');
-            if (emailInput) emailInput.value = '';
-            if (passInput) passInput.value = '';
-            closeAdminLoginModal();
-            setAdminLoggedInState(true, authData.email || email);
-            showToast('تم التحقق عبر Firebase وتسجيل دخول المشرف بنجاح', 'success');
-            return;
-          }
-        } catch (authErr) {}
-      }
-
-      if (email === expectedEmail && pass === expectedPass) {
-        sessionStorage.removeItem('althabi_login_failed_count');
-        sessionStorage.removeItem('althabi_login_lock_until');
-        try {
-          localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify({
-            authenticated: true,
-            email: expectedEmail
-          }));
-        } catch (storageErr) {}
-        const emailInput = document.getElementById('admin-email-input');
-        const passInput = document.getElementById('admin-password-input');
-        if (emailInput) emailInput.value = '';
-        if (passInput) passInput.value = '';
-        closeAdminLoginModal();
-        setAdminLoggedInState(true, expectedEmail);
-        showToast('تم تسجيل دخول المشرف بنجاح', 'success');
+      if (!apiKey) {
+        if (errEl) {
+          errEl.textContent = 'يرجى ضبط Web API Key الخاص بالمشروع في إعدادات Firebase أولاً للتحقق عبر Firebase Authentication.';
+          errEl.classList.remove('hidden');
+        }
         return;
       }
+
+      try {
+        const res = await safeFetchWithTimeout(
+          `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email,
+              password: pass,
+              returnSecureToken: true
+            })
+          },
+          5000
+        );
+
+        if (res && res.ok) {
+          const authData = await res.json().catch(() => ({}));
+          sessionStorage.removeItem('althabi_login_failed_count');
+          sessionStorage.removeItem('althabi_login_lock_until');
+          try {
+            localStorage.setItem(ADMIN_AUTH_KEY, JSON.stringify({
+              authenticated: true,
+              email: authData.email || email,
+              uid: authData.localId || ''
+            }));
+          } catch (storageErr) {}
+          const emailInput = document.getElementById('admin-email-input');
+          const passInput = document.getElementById('admin-password-input');
+          if (emailInput) emailInput.value = '';
+          if (passInput) passInput.value = '';
+          closeAdminLoginModal();
+          setAdminLoggedInState(true, authData.email || email);
+          showToast('تم التحقق عبر Firebase وتسجيل دخول المشرف بنجاح', 'success');
+          return;
+        }
+      } catch (authErr) {}
 
       const nextFailed = failedAttempts + 1;
       sessionStorage.setItem('althabi_login_failed_count', String(nextFailed));
