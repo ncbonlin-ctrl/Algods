@@ -1030,6 +1030,7 @@
     let cardLikesMap = {};
     let userLikedIds = [];
     let detailClicksMap = {};
+    let lastVisitorInteractionAt = 0;
 
     function loadCardEngagementStats() {
       try {
@@ -1070,15 +1071,19 @@
       };
     }
 
+    // --- بداية كود تزامن تفاعل الزوار (الإعجاب ونقرات التفاصيل) ---
     function applyIncomingEngagementStats(packet) {
-      if (!packet || typeof packet !== 'object') return;
+      if (!packet || typeof packet !== 'object') return false;
       let changed = false;
+      const gracePeriodActive = (Date.now() - lastVisitorInteractionAt) < 2500;
+
       if (packet.cardLikesMap && typeof packet.cardLikesMap === 'object') {
         Object.keys(packet.cardLikesMap).forEach(k => {
           const remoteVal = Math.max(0, Number(packet.cardLikesMap[k]) || 0);
           const localVal = Math.max(0, Number(cardLikesMap[k]) || 0);
-          if (remoteVal !== localVal) {
-            cardLikesMap[k] = remoteVal;
+          const mergedVal = gracePeriodActive ? Math.max(remoteVal, localVal) : Math.max(remoteVal, localVal);
+          if (mergedVal !== localVal) {
+            cardLikesMap[k] = mergedVal;
             changed = true;
           }
         });
@@ -1087,8 +1092,9 @@
         Object.keys(packet.detailClicksMap).forEach(k => {
           const remoteVal = Math.max(0, Number(packet.detailClicksMap[k]) || 0);
           const localVal = Math.max(0, Number(detailClicksMap[k]) || 0);
-          if (remoteVal !== localVal) {
-            detailClicksMap[k] = remoteVal;
+          const mergedVal = gracePeriodActive ? Math.max(remoteVal, localVal) : Math.max(remoteVal, localVal);
+          if (mergedVal !== localVal) {
+            detailClicksMap[k] = mergedVal;
             changed = true;
           }
         });
@@ -1096,6 +1102,37 @@
       if (changed) {
         saveCardEngagementStats();
         renderProperties();
+      }
+      return changed;
+    }
+
+    function emitInstantVisitorInteraction(propId, kind) {
+      lastVisitorInteractionAt = Date.now();
+      const ver = bumpSyncVersion();
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+
+      if (crossTabChannel && typeof crossTabChannel.postMessage === 'function') {
+        try {
+          crossTabChannel.postMessage({
+            type: 'VISITOR_INTERACTION_EVENT',
+            propId: String(propId || ''),
+            kind: String(kind || ''),
+            syncVersion: ver,
+            updatedAt: new Date().toISOString(),
+            ...buildEngagementPacketFields()
+          });
+        } catch (e) {}
+      }
+
+      if (!IS_ISOLATED_PREVIEW_MODE) {
+        Promise.allSettled([
+          pushLatestToSharedCloudLive(ver),
+          pushLatestToFirestoreLive(ver),
+          pushLatestToGitHubLive(ver)
+        ]).then(() => {
+          updateLastSyncIndicator();
+        }).catch(() => {});
       }
     }
 
@@ -1109,7 +1146,7 @@
       }
       saveCardEngagementStats();
       renderProperties();
-      triggerInstantFullSync(true).catch(() => {});
+      emitInstantVisitorInteraction(cleanId, 'like');
     }
 
     function recordDetailButtonClick(propId) {
@@ -1118,9 +1155,10 @@
       const nextCount = Math.max(0, Number(detailClicksMap[cleanId]) || 0) + 1;
       detailClicksMap[cleanId] = nextCount;
       saveCardEngagementStats();
-      triggerInstantFullSync(true).catch(() => {});
+      emitInstantVisitorInteraction(cleanId, 'detail_click');
       return nextCount;
     }
+    // --- نهاية كود تفاعل الزوار ---
 
     const DEFAULT_FB_CONFIG = {
       projectId: 'althabi-sync-2026',
@@ -1474,7 +1512,6 @@
 
     async function triggerInstantFullSync(shouldPushRemote = true) {
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 30000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
@@ -3409,13 +3446,19 @@
       }
     }
 
+    // --- بداية كود الاستقبال والتحديث الدوري بين المتصفحات ---
     function initCrossBrowserSync() {
       try {
         if ('BroadcastChannel' in window) {
           crossTabChannel = new BroadcastChannel('althabi_cross_browser_sync_v1');
           crossTabChannel.onmessage = event => {
             const msg = event?.data;
-            if (msg && msg.type === 'PROPERTIES_SYNC_UPDATE') {
+            if (!msg) return;
+            if (msg.type === 'VISITOR_INTERACTION_EVENT') {
+              applyIncomingEngagementStats(msg);
+              return;
+            }
+            if (msg.type === 'PROPERTIES_SYNC_UPDATE') {
               applyIncomingRemoteState(msg.properties, msg.deletedPropertyIds, msg.syncVersion, msg);
             }
           };
@@ -3468,6 +3511,7 @@
         }
       });
     }
+    // --- نهاية كود الاستقبال والتحديث الدوري بين المتصفحات ---
 
     function bindLiveAdminMutationWatchers() {
       document.addEventListener('keydown', (e) => {
@@ -3487,7 +3531,6 @@
     async function pullLatestFromSharedCloudLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
-        if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         const endpoints = getActiveCloudEndpoints();
         let bestPacket = null;
 
@@ -3501,7 +3544,7 @@
           const json = await res.json().catch(() => null);
           if (!json) return null;
           const candidate = json.data && Array.isArray(json.data.properties) ? json.data : json;
-          if (candidate && Array.isArray(candidate.properties)) {
+          if (candidate && (Array.isArray(candidate.properties) || candidate.cardLikesMap || candidate.detailClicksMap)) {
             return candidate;
           }
           return null;
@@ -3509,7 +3552,7 @@
 
         const results = await Promise.allSettled(pullTasks);
         results.forEach(r => {
-          if (r.status === 'fulfilled' && r.value && Array.isArray(r.value.properties)) {
+          if (r.status === 'fulfilled' && r.value) {
             const ver = Number(r.value.syncVersion) || 0;
             if (!bestPacket || ver >= (Number(bestPacket.syncVersion) || 0)) {
               bestPacket = r.value;
@@ -3517,11 +3560,14 @@
           }
         });
 
-        if (bestPacket && Array.isArray(bestPacket.properties)) {
-          const normalized = bestPacket.properties
-            .map(normalizeBackupPropertyRecord)
-            .filter(Boolean);
-          applyIncomingRemoteState(normalized, bestPacket.deletedPropertyIds, bestPacket.syncVersion, bestPacket);
+        if (bestPacket) {
+          applyIncomingEngagementStats(bestPacket);
+          if (Array.isArray(bestPacket.properties)) {
+            const normalized = bestPacket.properties
+              .map(normalizeBackupPropertyRecord)
+              .filter(Boolean);
+            applyIncomingRemoteState(normalized, bestPacket.deletedPropertyIds, bestPacket.syncVersion, bestPacket);
+          }
         }
       } catch (e) {}
     }
@@ -3529,7 +3575,6 @@
     async function pullLatestFromGitHubLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
-        if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         let gh = {};
         try {
           gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
@@ -3543,12 +3588,15 @@
           const res = await safeFetchWithTimeout(rawUrl, { cache: 'no-store' }, 3500);
           if (!res || !res.ok) continue;
           const data = await res.json().catch(() => null);
-          if (data && Array.isArray(data.properties)) {
-            const normalized = data.properties
-              .map(normalizeBackupPropertyRecord)
-              .filter(Boolean);
-            applyIncomingRemoteState(normalized, data.deletedPropertyIds, data.syncVersion, data);
-            return;
+          if (data) {
+            applyIncomingEngagementStats(data);
+            if (Array.isArray(data.properties)) {
+              const normalized = data.properties
+                .map(normalizeBackupPropertyRecord)
+                .filter(Boolean);
+              applyIncomingRemoteState(normalized, data.deletedPropertyIds, data.syncVersion, data);
+              return;
+            }
           }
         }
       } catch (e) {}
@@ -3557,294 +3605,4 @@
     function loadPropertiesFromStorage() {
       try {
         const rawDeleted = localStorage.getItem(DELETED_IDS_KEY);
-        const parsedDeleted = rawDeleted ? JSON.parse(rawDeleted) : [];
-        deletedPropertyIds = Array.from(new Set([
-          ...(Array.isArray(parsedDeleted) ? parsedDeleted : []),
-          ...EXTRACTED_BACKUP_BUNDLE.deletedIds
-        ]));
-      } catch (e) {
-        deletedPropertyIds = [...EXTRACTED_BACKUP_BUNDLE.deletedIds];
-      }
-
-      const winState = readUnifiedWindowState();
-      const storedVer = Number(localStorage.getItem('althabi_sync_version_v1') || '0') || 0;
-      if (winState && Array.isArray(winState.properties) && (Number(winState.syncVersion) || 0) >= storedVer) {
-        applyIncomingEngagementStats(winState);
-        deletedPropertyIds = Array.from(new Set([
-          ...deletedPropertyIds,
-          ...(Array.isArray(winState.deletedPropertyIds) ? winState.deletedPropertyIds : [])
-        ]));
-        properties = winState.properties
-          .map(normalizeBackupPropertyRecord)
-          .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-        if (Number(winState.syncVersion) > 0) {
-          lastSyncVersion = Number(winState.syncVersion);
-          window.__althabiForceMasterVersion = lastSyncVersion;
-          try { localStorage.setItem('althabi_sync_version_v1', String(lastSyncVersion)); } catch (e) {}
-        }
-        savePropertiesToStorage(getCurrentSyncVersion());
-        return;
-      }
-
-      try {
-        const rawProps = localStorage.getItem(STORAGE_KEY);
-        if (rawProps) {
-          const parsed = JSON.parse(rawProps);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            properties = parsed
-              .map(normalizeBackupPropertyRecord)
-              .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-            return;
-          }
-        }
-      } catch (e) {}
-
-      properties = INITIAL_PROPERTIES
-        .map(normalizeBackupPropertyRecord)
-        .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-      savePropertiesToStorage(getCurrentSyncVersion());
-    }
-
-    function checkSavedAdminSession() {
-      try {
-        const raw = localStorage.getItem(ADMIN_AUTH_KEY);
-        if (!raw) {
-          setAdminLoggedInState(false);
-          return;
-        }
-        const parsed = JSON.parse(raw);
-        if (parsed && parsed.authenticated) {
-          setAdminLoggedInState(true, parsed.email || '');
-          return;
-        }
-        setAdminLoggedInState(false);
-      } catch (e) {
-        setAdminLoggedInState(false);
-      }
-    }
-
-    async function syncAllPropertiesNow() {
-      if (IS_ISOLATED_PREVIEW_MODE) {
-        showToast('وضع المعاينة معزول تماماً عن موقعك الحقيقي ولا يؤثر على المتصفحات', 'info');
-        return;
-      }
-      if (activeSyncInFlight) {
-        pendingSyncRequest = true;
-        return;
-      }
-      activeSyncInFlight = true;
-      const syncIcon = document.getElementById('firebase-sync-icon');
-      const syncBtn = document.getElementById('firebase-sync-now-btn');
-
-      try {
-        if (syncIcon) syncIcon.classList.add('animate-spin');
-        if (syncBtn) syncBtn.classList.add('ring-2', 'ring-goldLuxury-400');
-
-        const ver = bumpSyncVersion();
-        masterAdminAuthoritativeLockUntil = Date.now() + 15000;
-        const canonicalSnapshot = JSON.parse(JSON.stringify(
-          (Array.isArray(properties) ? properties : []).filter(
-            p => p && p.id && !deletedPropertyIds.includes(p.id)
-          )
-        ));
-        properties = canonicalSnapshot;
-        savePropertiesToStorage(ver);
-        broadcastPropertiesUpdate(ver);
-
-        let synced = await pushLatestToSharedCloudLive(ver).catch(() => false);
-        const fsPushed = await pushLatestToFirestoreLive(ver).catch(() => false);
-        synced = synced || fsPushed;
-        const ghPushed = await pushLatestToGitHubLive(ver).catch(() => false);
-        synced = synced || ghPushed;
-
-        renderProperties();
-        updateLastSyncIndicator();
-
-        showToast(
-          synced
-            ? `تمت المزامنة السحابية الفعلية وتوحيد ${properties.length} عقار بنجاح`
-            : `تم حفظ وتوحيد ${properties.length} عقار وتحديث المزامنة بنجاح`,
-          'success'
-        );
-      } finally {
-        if (syncIcon) syncIcon.classList.remove('animate-spin');
-        if (syncBtn) syncBtn.classList.remove('ring-2', 'ring-goldLuxury-400');
-        activeSyncInFlight = false;
-        if (pendingSyncRequest) {
-          pendingSyncRequest = false;
-          syncAllPropertiesNow();
-        }
-      }
-    }
-
-    function openBackupRecoveryModal() {
-      renderBackupSnapshotsUi();
-      const modal = document.getElementById('backup-recovery-modal');
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-    }
-
-    function closeBackupRecoveryModal() {
-      const modal = document.getElementById('backup-recovery-modal');
-      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
-    }
-
-    function createManualBackupSnapshot(label = 'حفظ يدوي', silent = false) {
-      let list = [];
-      try { list = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || '[]'); } catch (e) {}
-      if (!Array.isArray(list)) list = [];
-      const nowLabel = `${label} (${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })})`;
-      list.unshift({
-        label: nowLabel,
-        createdAt: new Date().toISOString(),
-        count: properties.length,
-        properties: JSON.parse(JSON.stringify(properties)),
-        deletedPropertyIds: [...deletedPropertyIds]
-      });
-      list = list.slice(0, 10);
-      try { localStorage.setItem(BACKUP_HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
-      renderBackupSnapshotsUi();
-      if (!silent) showToast('تم حفظ النسخة الاحتياطية بنجاح', 'success');
-    }
-
-    function restoreBackupByIndex(idx) {
-      let list = [];
-      try { list = JSON.parse(localStorage.getItem(BACKUP_HISTORY_KEY) || '[]'); } catch (e) {}
-      const snap = Array.isArray(list) ? list[idx] : null;
-      if (!snap || !Array.isArray(snap.properties)) return;
-      deletedPropertyIds = Array.isArray(snap.deletedPropertyIds) ? [...snap.deletedPropertyIds] : [];
-      properties = snap.properties.map(normalizeBackupPropertyRecord).filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-      triggerInstantFullSync(true).catch(() => {});
-      renderProperties();
-      renderBackupSnapshotsUi();
-      showToast('تمت استعادة النسخة الاحتياطية بنجاح', 'success');
-    }
-
-    function restoreLatestBackupSnapshot() {
-      restoreBackupByIndex(0);
-    }
-
-    function downloadFullHtmlPlatform() {
-      try {
-        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'althabi-real-estate-platform.html';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast('تم تحميل نسخة المنصة الكاملة', 'success');
-      } catch (e) {
-        showToast('تعذر تحميل نسخة المنصة حالياً', 'error');
-      }
-    }
-
-    function copyFullPlatformSourceCode() {
-      try {
-        const fullCode = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
-        const ta = document.createElement('textarea');
-        ta.value = fullCode;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        showToast('تم نسخ كود المنصة بالكامل', 'success');
-      } catch (e) {
-        showToast('تعذر النسخ التلقائي', 'error');
-      }
-    }
-
-    function exportBackupJson() {
-      try {
-        const payload = JSON.stringify({
-          exportedAt: new Date().toISOString(),
-          properties,
-          deletedPropertyIds
-        }, null, 2);
-        const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `althabi-backup-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-        showToast('تم تصدير النسخة الاحتياطية JSON', 'success');
-      } catch (e) {
-        showToast('تعذر تصدير النسخة الاحتياطية', 'error');
-      }
-    }
-
-    function importBackupJson(event) {
-      const file = event?.target?.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const parsed = JSON.parse(String(e.target.result || '{}'));
-          const list = Array.isArray(parsed) ? parsed : parsed.properties;
-          if (!Array.isArray(list)) {
-            showToast('ملف النسخة الاحتياطية غير صالح', 'error');
-            return;
-          }
-          deletedPropertyIds = Array.isArray(parsed.deletedPropertyIds) ? parsed.deletedPropertyIds : [];
-          properties = list.map(normalizeBackupPropertyRecord).filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-          triggerInstantFullSync(true).catch(() => {});
-          renderProperties();
-          renderBackupSnapshotsUi();
-          showToast('تم استيراد النسخة الاحتياطية بنجاح', 'success');
-        } catch (err) {
-          showToast('تعذر قراءة ملف JSON', 'error');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    function initPlatform() {
-      try {
-        const emailInput = document.getElementById('admin-email-input');
-        const passInput = document.getElementById('admin-password-input');
-        if (emailInput) emailInput.value = '';
-        if (passInput) passInput.value = '';
-
-        purgeStaleCacheAndBuffers();
-        loadCardEngagementStats();
-        loadPropertiesFromStorage();
-        checkSavedAdminSession();
-        updateFilterSortButtonsUi();
-        renderProperties();
-        updateLastSyncIndicator();
-        initCrossBrowserSync();
-        bindLiveAdminMutationWatchers();
-        if (!IS_ISOLATED_PREVIEW_MODE) {
-          pullLatestFromSharedCloudLive().catch(() => {});
-          pullLatestFromFirestoreLive(false).catch(() => {});
-          pullLatestFromGitHubLive().catch(() => {});
-        }
-      } catch (err) {
-        console.warn('استعادة آمنة أثناء تهيئة المنصة:', err);
-        try {
-          if (!Array.isArray(properties) || properties.length === 0) {
-            properties = INITIAL_PROPERTIES.map(normalizeBackupPropertyRecord).filter(Boolean);
-          }
-          renderProperties();
-        } catch (e) {}
-      }
-    }
-
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initPlatform);
-    } else {
-      initPlatform();
-    }
-  </script>
-</body>
-</html>
- 
+        const parsedDeleted = rawDeleted ? JSON.parse(rawDeleted)
