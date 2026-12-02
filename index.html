@@ -1017,8 +1017,6 @@
   <script>
     const STORAGE_KEY = 'althabi_properties_v2026';
     const DELETED_IDS_KEY = 'althabi_deleted_ids_v2026';
-    const TOP_PINNED_IDS_KEY = 'althabi_top_pinned_ids_v2026';
-    const MAX_TOP_PINNED = 5;
     const BACKUP_HISTORY_KEY = 'althabi_backup_history_v2026';
     const FB_CONFIG_KEY = 'althabi_fb_config_v2026';
     const GH_BRIDGE_KEY = 'althabi_gh_bridge_v2026';
@@ -1049,20 +1047,6 @@
     const EXTRACTED_BACKUP_BUNDLE = {
       deletedIds: []
     };
-
-    function sanitizeTopPinnedIds(rawIds) {
-      if (!Array.isArray(rawIds)) return [];
-      const seen = new Set();
-      const out = [];
-      for (const item of rawIds) {
-        const cleanId = String(item || '').trim();
-        if (!cleanId || seen.has(cleanId)) continue;
-        seen.add(cleanId);
-        out.push(cleanId);
-        if (out.length >= MAX_TOP_PINNED) break;
-      }
-      return out;
-    }
 
     function normalizeBackupPropertyRecord(raw) {
       if (!raw || typeof raw !== 'object') return null;
@@ -1187,7 +1171,6 @@
 
     let properties = [];
     let deletedPropertyIds = [];
-    let topPinnedIds = [];
     let activeDealFilter = '';
     let sortMode = 'newest';
     let isAdminLoggedIn = false;
@@ -1303,7 +1286,7 @@
             'Content-Type': 'application/json',
             'Accept': 'application/json'
           },
-          body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [], topPinnedIds: [] })
+          body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [] })
         }, 4500);
         if (createRes && createRes.ok) {
           const loc = createRes.headers.get('Location') || createRes.headers.get('location') || '';
@@ -1326,7 +1309,7 @@
             'Content-Type': 'application/json',
             'Accept': 'application/json'
           },
-          body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [], topPinnedIds: [] })
+          body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [] })
         }, 4500);
         if (npRes && npRes.ok) {
           const npJson = await npRes.json().catch(() => null);
@@ -1432,15 +1415,11 @@
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
           p => p && p.id && !deletedPropertyIds.includes(p.id)
         );
-        const cleanPinned = sanitizeTopPinnedIds(topPinnedIds).filter(
-          id => !deletedPropertyIds.includes(id) && cleanList.some(p => String(p.id) === id)
-        );
         const packet = {
           syncVersion: ver,
           updatedAt: new Date().toISOString(),
           properties: cleanList,
-          deletedPropertyIds: Array.from(new Set(deletedPropertyIds)),
-          topPinnedIds: cleanPinned
+          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
         };
 
         const targetBlob = await ensureWritableCloudBlobEndpoint(packet);
@@ -1518,13 +1497,8 @@
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
           p => p && p.id && !deletedPropertyIds.includes(p.id)
         );
-        const cleanPinned = sanitizeTopPinnedIds(topPinnedIds).filter(
-          id => !deletedPropertyIds.includes(id) && cleanList.some(p => String(p.id) === id)
-        );
-        topPinnedIds = cleanPinned;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanList));
         localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(new Set(deletedPropertyIds))));
-        localStorage.setItem(TOP_PINNED_IDS_KEY, JSON.stringify(cleanPinned));
         localStorage.setItem('althabi_sync_version_v1', String(ver));
         persistUnifiedWindowState(ver);
       } catch (e) {}
@@ -1535,17 +1509,13 @@
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
           p => p && p.id && !deletedPropertyIds.includes(p.id)
         );
-        const cleanPinned = sanitizeTopPinnedIds(topPinnedIds).filter(
-          id => !deletedPropertyIds.includes(id) && cleanList.some(p => String(p.id) === id)
-        );
         if (crossTabChannel && typeof crossTabChannel.postMessage === 'function') {
           crossTabChannel.postMessage({
             type: 'PROPERTIES_SYNC_UPDATE',
             syncVersion: ver,
             updatedAt: new Date().toISOString(),
             properties: cleanList,
-            deletedPropertyIds: Array.from(new Set(deletedPropertyIds)),
-            topPinnedIds: cleanPinned
+            deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
           });
         }
       } catch (e) {}
@@ -1583,15 +1553,11 @@
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
           p => p && p.id && !deletedPropertyIds.includes(p.id)
         );
-        const cleanPinned = sanitizeTopPinnedIds(topPinnedIds).filter(
-          id => !deletedPropertyIds.includes(id) && cleanList.some(p => String(p.id) === id)
-        );
         const packet = JSON.stringify({
           syncVersion: ver,
           updatedAt: new Date().toISOString(),
           properties: cleanList,
-          deletedPropertyIds: Array.from(new Set(deletedPropertyIds)),
-          topPinnedIds: cleanPinned
+          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
         });
         if (typeof window.name === 'string' && packet.length < 2500000) {
           const prevName = window.name.startsWith(WINDOW_NAME_STATE_PREFIX) ? '' : window.name;
@@ -1627,7 +1593,7 @@
       } catch (e) {}
     }
 
-    function applyIncomingRemoteState(remoteList, remoteDeleted, remoteVersion, remotePinnedIds = undefined) {
+    function applyIncomingRemoteState(remoteList, remoteDeleted, remoteVersion) {
       if (!Array.isArray(remoteList)) return;
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
@@ -1649,21 +1615,13 @@
         .map(normalizeBackupPropertyRecord)
         .filter(p => p && p.id && !mergedDeleted.includes(p.id));
 
-      const nextPinnedSource = Array.isArray(remotePinnedIds) ? remotePinnedIds : topPinnedIds;
-      const nextPinned = sanitizeTopPinnedIds(nextPinnedSource).filter(
-        id => !mergedDeleted.includes(id) && filtered.some(p => String(p.id) === id)
-      );
-
-      const prevPinnedSig = topPinnedIds.join(',');
-      const nextPinnedSig = nextPinned.join(',');
       const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), (x.images || []).join('|')]));
       const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), (x.images || []).join('|')]));
-      const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}:${nextPinnedSig}`;
+      const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}`;
 
       const effectiveVer = incomingVer > 0 ? Math.max(incomingVer, currentVer) : currentVer;
       deletedPropertyIds = mergedDeleted;
       properties = filtered;
-      topPinnedIds = nextPinned;
       lastSyncVersion = effectiveVer;
       window.__althabiForceMasterVersion = effectiveVer;
 
@@ -1671,11 +1629,10 @@
         localStorage.setItem('althabi_sync_version_v1', String(effectiveVer));
         localStorage.setItem(STORAGE_KEY, JSON.stringify(properties));
         localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(deletedPropertyIds));
-        localStorage.setItem(TOP_PINNED_IDS_KEY, JSON.stringify(topPinnedIds));
       } catch (e) {}
       persistUnifiedWindowState(effectiveVer);
 
-      if (prevJson !== nextJson || prevPinnedSig !== nextPinnedSig || stateSig !== lastAppliedRemoteSignature) {
+      if (prevJson !== nextJson || stateSig !== lastAppliedRemoteSignature) {
         lastAppliedRemoteSignature = stateSig;
         renderProperties();
       } else {
@@ -1817,15 +1774,11 @@
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
           p => p && p.id && !deletedPropertyIds.includes(p.id)
         );
-        const cleanPinned = sanitizeTopPinnedIds(topPinnedIds).filter(
-          id => !deletedPropertyIds.includes(id) && cleanList.some(p => String(p.id) === id)
-        );
         const payloadObj = {
           syncVersion: ver,
           updatedAt: new Date().toISOString(),
           properties: cleanList,
-          deletedPropertyIds: Array.from(new Set(deletedPropertyIds)),
-          topPinnedIds: cleanPinned
+          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
         };
 
         const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `?key=${encodeURIComponent(apiKey)}` : '';
@@ -1896,7 +1849,7 @@
           const normalized = parsed.properties
             .map(normalizeBackupPropertyRecord)
             .filter(Boolean);
-          applyIncomingRemoteState(normalized, parsed.deletedPropertyIds, parsed.syncVersion, parsed.topPinnedIds);
+          applyIncomingRemoteState(normalized, parsed.deletedPropertyIds, parsed.syncVersion);
           if (showFeedback) {
             showToast('تم سحب وتحديث البيانات مباشرة من Firestore', 'success');
           }
@@ -2136,51 +2089,6 @@
       if (elPhotos) elPhotos.textContent = String(photosCount);
     }
 
-    function promoteCardToTopOrder(propId) {
-      if (!isAdminLoggedIn) return;
-      const cleanId = String(propId || '').trim();
-      if (!cleanId) return;
-      const exists = properties.some(p => String(p.id) === cleanId && !deletedPropertyIds.includes(p.id));
-      if (!exists) return;
-
-      let nextPinned = sanitizeTopPinnedIds(topPinnedIds);
-      const existingIdx = nextPinned.indexOf(cleanId);
-
-      if (existingIdx !== -1) {
-        nextPinned.splice(existingIdx, 1);
-        nextPinned.push(cleanId);
-      } else {
-        if (nextPinned.length >= MAX_TOP_PINNED) {
-          showToast(`الحد الأقصى ${MAX_TOP_PINNED} عروض في الواجهة الأولى`, 'error');
-          return;
-        }
-        nextPinned.push(cleanId);
-      }
-
-      topPinnedIds = nextPinned;
-      const newRank = topPinnedIds.indexOf(cleanId) + 1;
-      const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 60000;
-      savePropertiesToStorage(ver);
-      broadcastPropertiesUpdate(ver);
-      renderProperties();
-      triggerInstantFullSync(true).catch(() => {});
-      showToast(`تم وضع البطاقة في المرتبة #${newRank} بالأعلى (${topPinnedIds.length}/${MAX_TOP_PINNED}) ومزامنتها`, 'success');
-    }
-
-    function unpinCardFromTopOrder(propId) {
-      if (!isAdminLoggedIn) return;
-      const cleanId = String(propId || '').trim();
-      topPinnedIds = sanitizeTopPinnedIds(topPinnedIds).filter(id => id !== cleanId);
-      const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 60000;
-      savePropertiesToStorage(ver);
-      broadcastPropertiesUpdate(ver);
-      renderProperties();
-      triggerInstantFullSync(true).catch(() => {});
-      showToast('تمت إزالة البطاقة من الواجهة الأولى ومزامنتها', 'info');
-    }
-
     function renderProperties() {
       updateStatisticsUi();
 
@@ -2193,9 +2101,6 @@
       const cat = document.getElementById('category-filter')?.value || 'all';
 
       const visibleAll = properties.filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-      topPinnedIds = sanitizeTopPinnedIds(topPinnedIds).filter(
-        id => visibleAll.some(p => String(p.id) === id)
-      );
 
       let filtered = visibleAll.filter(p => {
         if (activeDealFilter && p.deal !== activeDealFilter) return false;
@@ -2222,18 +2127,11 @@
         filtered.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
       }
 
-      const topCardsOrdered = topPinnedIds
-        .slice(0, MAX_TOP_PINNED)
-        .map(id => filtered.find(p => String(p.id) === id))
-        .filter(Boolean);
-      const topIdSet = new Set(topCardsOrdered.map(p => String(p.id)));
-      const orderedList = [...topCardsOrdered, ...filtered.filter(p => !topIdSet.has(String(p.id)))];
-
       if (resultsCount) {
-        resultsCount.textContent = `عرض ${orderedList.length} من أصل ${visibleAll.length} عقار`;
+        resultsCount.textContent = `عرض ${filtered.length} من أصل ${visibleAll.length} عقار`;
       }
 
-      if (orderedList.length === 0) {
+      if (filtered.length === 0) {
         grid.innerHTML = '';
         if (emptyState) emptyState.classList.remove('hidden');
         return;
@@ -2241,10 +2139,8 @@
 
       if (emptyState) emptyState.classList.add('hidden');
 
-      grid.innerHTML = orderedList.map(prop => {
+      grid.innerHTML = filtered.map(prop => {
         const isStamped = Boolean(prop.closedStatus);
-        const topRankIdx = topPinnedIds.slice(0, MAX_TOP_PINNED).indexOf(String(prop.id));
-        const isTopPinned = topRankIdx !== -1;
         const firstImage = Array.isArray(prop.images) && prop.images.length > 0 ? prop.images[0] : '';
         const waText = encodeURIComponent(
           `مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code || ''}): ${prop.title || ''}`
@@ -2278,16 +2174,9 @@
                   ${escapeHtml(prop.category || 'عقار')}
                 </span>
               </div>
-              <div class="flex flex-col items-end gap-1.5 ml-3">
-                <span class="h-7 px-3 inline-flex items-center justify-center rounded-xl bg-emeraldLuxury-950/90 text-goldLuxury-300 border border-goldLuxury-400/40 text-xs font-black leading-none" dir="ltr">
-                  ${escapeHtml(prop.code || '')}
-                </span>
-                ${
-                  isTopPinned
-                    ? `<span class="h-6 px-2.5 inline-flex items-center justify-center rounded-lg bg-goldLuxury-400 text-emeraldLuxury-950 text-[11px] font-black shadow leading-none">الأعلى #${topRankIdx + 1}</span>`
-                    : ''
-                }
-              </div>
+              <span class="h-7 ml-3 px-3 inline-flex items-center justify-center rounded-xl bg-emeraldLuxury-950/90 text-goldLuxury-300 border border-goldLuxury-400/40 text-xs font-black leading-none" dir="ltr">
+                ${escapeHtml(prop.code || '')}
+              </span>
             </div>
             ${
               !firstImage
@@ -2377,10 +2266,7 @@
                 ${
                   isAdminLoggedIn
                     ? `
-                      <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 pt-2 border-t border-sandWarm-100">
-                        <button type="button" onclick="promoteCardToTopOrder('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-goldLuxury-300 border border-goldLuxury-400/50 text-[11px] font-black transition cursor-pointer">
-                          ${isTopPinned ? `وضع في الأعلى (#${topRankIdx + 1})` : 'وضع في الأعلى'}
-                        </button>
+                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t border-sandWarm-100">
                         <button type="button" onclick="openPropertyFormModal('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-emeraldLuxury-50 hover:bg-emeraldLuxury-100 text-emeraldLuxury-900 border border-emeraldLuxury-200 text-[11px] font-black transition cursor-pointer">
                           تعديل
                         </button>
@@ -2394,17 +2280,6 @@
                           حذف
                         </button>
                       </div>
-                      ${
-                        isTopPinned
-                          ? `
-                            <div class="flex justify-end">
-                              <button type="button" onclick="unpinCardFromTopOrder('${escapeHtml(prop.id)}')" class="text-[11px] font-black text-amber-800 hover:text-amber-950 underline cursor-pointer">
-                                إلغاء تثبيت الواجهة الأولى
-                              </button>
-                            </div>
-                          `
-                          : ''
-                      }
                     `
                     : ''
                 }
@@ -2563,7 +2438,6 @@
       if (!target) return;
       const cleanId = String(propId).trim();
       deletedPropertyIds = Array.from(new Set([...deletedPropertyIds, cleanId]));
-      topPinnedIds = topPinnedIds.filter(id => id !== cleanId);
       properties = properties.filter(p => p && String(p.id).trim() !== cleanId);
       const ver = bumpSyncVersion();
       masterAdminAuthoritativeLockUntil = Date.now() + 35000;
@@ -3340,15 +3214,11 @@
         const cleanList = (Array.isArray(properties) ? properties : []).filter(
           p => p && p.id && !deletedPropertyIds.includes(p.id)
         );
-        const cleanPinned = sanitizeTopPinnedIds(topPinnedIds).filter(
-          id => !deletedPropertyIds.includes(id) && cleanList.some(p => String(p.id) === id)
-        );
         const payload = {
           syncVersion: ver,
           updatedAt: new Date().toISOString(),
           properties: cleanList,
-          deletedPropertyIds: [...deletedPropertyIds],
-          topPinnedIds: cleanPinned
+          deletedPropertyIds: [...deletedPropertyIds]
         };
         const encodedContent = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
         const branches = ['main', 'master'];
@@ -3404,7 +3274,7 @@
           crossTabChannel.onmessage = event => {
             const msg = event?.data;
             if (msg && msg.type === 'PROPERTIES_SYNC_UPDATE') {
-              applyIncomingRemoteState(msg.properties, msg.deletedPropertyIds, msg.syncVersion, msg.topPinnedIds);
+              applyIncomingRemoteState(msg.properties, msg.deletedPropertyIds, msg.syncVersion);
             }
           };
         }
@@ -3414,7 +3284,6 @@
         if (
           event.key === STORAGE_KEY ||
           event.key === DELETED_IDS_KEY ||
-          event.key === TOP_PINNED_IDS_KEY ||
           event.key === 'althabi_sync_version_v1'
         ) {
           loadPropertiesFromStorage();
@@ -3507,7 +3376,7 @@
           const normalized = bestPacket.properties
             .map(normalizeBackupPropertyRecord)
             .filter(Boolean);
-          applyIncomingRemoteState(normalized, bestPacket.deletedPropertyIds, bestPacket.syncVersion, bestPacket.topPinnedIds);
+          applyIncomingRemoteState(normalized, bestPacket.deletedPropertyIds, bestPacket.syncVersion);
         }
       } catch (e) {}
     }
@@ -3533,7 +3402,7 @@
             const normalized = data.properties
               .map(normalizeBackupPropertyRecord)
               .filter(Boolean);
-            applyIncomingRemoteState(normalized, data.deletedPropertyIds, data.syncVersion, data.topPinnedIds);
+            applyIncomingRemoteState(normalized, data.deletedPropertyIds, data.syncVersion);
             return;
           }
         }
@@ -3552,13 +3421,6 @@
         deletedPropertyIds = [...EXTRACTED_BACKUP_BUNDLE.deletedIds];
       }
 
-      try {
-        const rawPinned = localStorage.getItem(TOP_PINNED_IDS_KEY);
-        topPinnedIds = sanitizeTopPinnedIds(rawPinned ? JSON.parse(rawPinned) : []);
-      } catch (e) {
-        topPinnedIds = [];
-      }
-
       const winState = readUnifiedWindowState();
       const storedVer = Number(localStorage.getItem('althabi_sync_version_v1') || '0') || 0;
       if (winState && Array.isArray(winState.properties) && (Number(winState.syncVersion) || 0) >= storedVer) {
@@ -3569,11 +3431,6 @@
         properties = winState.properties
           .map(normalizeBackupPropertyRecord)
           .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-        if (Array.isArray(winState.topPinnedIds)) {
-          topPinnedIds = sanitizeTopPinnedIds(winState.topPinnedIds).filter(
-            id => !deletedPropertyIds.includes(id) && properties.some(p => String(p.id) === id)
-          );
-        }
         if (Number(winState.syncVersion) > 0) {
           lastSyncVersion = Number(winState.syncVersion);
           window.__althabiForceMasterVersion = lastSyncVersion;
@@ -3591,9 +3448,6 @@
             properties = parsed
               .map(normalizeBackupPropertyRecord)
               .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-            topPinnedIds = topPinnedIds.filter(
-              id => !deletedPropertyIds.includes(id) && properties.some(p => String(p.id) === id)
-            );
             return;
           }
         }
@@ -3602,9 +3456,6 @@
       properties = INITIAL_PROPERTIES
         .map(normalizeBackupPropertyRecord)
         .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-      topPinnedIds = topPinnedIds.filter(
-        id => !deletedPropertyIds.includes(id) && properties.some(p => String(p.id) === id)
-      );
       savePropertiesToStorage(getCurrentSyncVersion());
     }
 
@@ -3704,8 +3555,7 @@
         createdAt: new Date().toISOString(),
         count: properties.length,
         properties: JSON.parse(JSON.stringify(properties)),
-        deletedPropertyIds: [...deletedPropertyIds],
-        topPinnedIds: [...topPinnedIds]
+        deletedPropertyIds: [...deletedPropertyIds]
       });
       list = list.slice(0, 10);
       try { localStorage.setItem(BACKUP_HISTORY_KEY, JSON.stringify(list)); } catch (e) {}
@@ -3720,9 +3570,6 @@
       if (!snap || !Array.isArray(snap.properties)) return;
       deletedPropertyIds = Array.isArray(snap.deletedPropertyIds) ? [...snap.deletedPropertyIds] : [];
       properties = snap.properties.map(normalizeBackupPropertyRecord).filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-      topPinnedIds = sanitizeTopPinnedIds(snap.topPinnedIds || []).filter(
-        id => !deletedPropertyIds.includes(id) && properties.some(p => String(p.id) === id)
-      );
       triggerInstantFullSync(true).catch(() => {});
       renderProperties();
       renderBackupSnapshotsUi();
@@ -3771,8 +3618,7 @@
         const payload = JSON.stringify({
           exportedAt: new Date().toISOString(),
           properties,
-          deletedPropertyIds,
-          topPinnedIds
+          deletedPropertyIds
         }, null, 2);
         const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -3803,9 +3649,6 @@
           }
           deletedPropertyIds = Array.isArray(parsed.deletedPropertyIds) ? parsed.deletedPropertyIds : [];
           properties = list.map(normalizeBackupPropertyRecord).filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
-          topPinnedIds = sanitizeTopPinnedIds(parsed.topPinnedIds || []).filter(
-            id => !deletedPropertyIds.includes(id) && properties.some(p => String(p.id) === id)
-          );
           triggerInstantFullSync(true).catch(() => {});
           renderProperties();
           renderBackupSnapshotsUi();
