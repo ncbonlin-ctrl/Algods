@@ -1023,6 +1023,70 @@
     const GH_BRIDGE_KEY = 'althabi_gh_bridge_v2026';
     const CLD_CLOUD_KEY = 'althabi_cld_cloud_v2026';
     const ADMIN_AUTH_KEY = 'althabi_admin_auth_v2026';
+    const CARD_LIKES_KEY = 'althabi_card_likes_v2026';
+    const CARD_USER_LIKED_KEY = 'althabi_card_user_liked_v2026';
+    const DETAIL_CLICKS_KEY = 'althabi_detail_clicks_v2026';
+
+    let cardLikesMap = {};
+    let userLikedIds = [];
+    let detailClicksMap = {};
+
+    function loadCardEngagementStats() {
+      try {
+        const rawLikes = localStorage.getItem(CARD_LIKES_KEY);
+        const parsedLikes = rawLikes ? JSON.parse(rawLikes) : {};
+        cardLikesMap = (parsedLikes && typeof parsedLikes === 'object') ? parsedLikes : {};
+      } catch (e) {
+        cardLikesMap = {};
+      }
+      try {
+        const rawLiked = localStorage.getItem(CARD_USER_LIKED_KEY);
+        const parsedLiked = rawLiked ? JSON.parse(rawLiked) : [];
+        userLikedIds = Array.isArray(parsedLiked) ? parsedLiked.map(String) : [];
+      } catch (e) {
+        userLikedIds = [];
+      }
+      try {
+        const rawClicks = localStorage.getItem(DETAIL_CLICKS_KEY);
+        const parsedClicks = rawClicks ? JSON.parse(rawClicks) : {};
+        detailClicksMap = (parsedClicks && typeof parsedClicks === 'object') ? parsedClicks : {};
+      } catch (e) {
+        detailClicksMap = {};
+      }
+    }
+
+    function saveCardEngagementStats() {
+      try {
+        localStorage.setItem(CARD_LIKES_KEY, JSON.stringify(cardLikesMap));
+        localStorage.setItem(CARD_USER_LIKED_KEY, JSON.stringify(Array.from(new Set(userLikedIds))));
+        localStorage.setItem(DETAIL_CLICKS_KEY, JSON.stringify(detailClicksMap));
+      } catch (e) {}
+    }
+
+    function togglePropertyLike(propId) {
+      const cleanId = String(propId || '').trim();
+      if (!cleanId) return;
+      const alreadyLiked = userLikedIds.includes(cleanId);
+      const currentCount = Math.max(0, Number(cardLikesMap[cleanId]) || 0);
+      if (alreadyLiked) {
+        userLikedIds = userLikedIds.filter(id => id !== cleanId);
+        cardLikesMap[cleanId] = Math.max(0, currentCount - 1);
+      } else {
+        userLikedIds.push(cleanId);
+        cardLikesMap[cleanId] = currentCount + 1;
+      }
+      saveCardEngagementStats();
+      renderProperties();
+    }
+
+    function recordDetailButtonClick(propId) {
+      const cleanId = String(propId || '').trim();
+      if (!cleanId) return 0;
+      const nextCount = (Number(detailClicksMap[cleanId]) || 0) + 1;
+      detailClicksMap[cleanId] = nextCount;
+      saveCardEngagementStats();
+      return nextCount;
+    }
 
     const DEFAULT_FB_CONFIG = {
       projectId: 'althabi-sync-2026',
@@ -2147,6 +2211,10 @@
           `مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code || ''}): ${prop.title || ''}`
         );
         const waUrl = `https://wa.me/218914664430?text=${waText}`;
+        const propIdStr = String(prop.id || '');
+        const isLiked = userLikedIds.includes(propIdStr);
+        const likesCount = Math.max(0, Number(cardLikesMap[propIdStr]) || 0);
+        const detailClicksCount = Math.max(0, Number(detailClicksMap[propIdStr]) || 0);
 
         const featuredBannerHtml = prop.investorDeal
           ? `
@@ -2228,11 +2296,20 @@
               <div class="space-y-2.5">
                 <div class="flex items-center justify-between gap-2">
                   <p class="text-[13px] font-bold text-gray-500">${escapeHtml(prop.location || '')}</p>
-                  ${
-                    isStamped && isAdminLoggedIn
-                      ? `<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-black">${escapeHtml(prop.closedStatus)} (مخفي للزائر)</span>`
-                      : ''
-                  }
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="togglePropertyLike('${escapeHtml(prop.id)}')" aria-label="إعجاب بالعقار" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl border text-xs font-black transition cursor-pointer ${isLiked ? 'bg-rose-50 text-rose-600 border-rose-300' : 'bg-sandWarm-50 text-emeraldLuxury-950 border-sandWarm-200 hover:bg-rose-50/60'}">
+                      <svg class="w-3.5 h-3.5 ${isLiked ? 'fill-rose-600 text-rose-600' : 'text-rose-500'}" viewBox="0 0 24 24" fill="${isLiked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                      </svg>
+                      <span>إعجاب</span>
+                      <span dir="ltr">${likesCount}</span>
+                    </button>
+                    ${
+                      isStamped && isAdminLoggedIn
+                        ? `<span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-300 text-[11px] font-black">${escapeHtml(prop.closedStatus)} (مخفي للزائر)</span>`
+                        : ''
+                    }
+                  </div>
                 </div>
                 <h3 class="text-[19px] font-black text-emeraldLuxury-950 leading-snug line-clamp-2">
                   ${escapeHtml(prop.title || '')}
@@ -2256,8 +2333,9 @@
                 </div>
 
                 <div class="grid grid-cols-2 gap-2.5">
-                  <button type="button" onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')" class="btn-shine py-3 px-3 rounded-2xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-white text-xs sm:text-sm font-black shadow-btn-emerald transition cursor-pointer">
+                  <button type="button" onclick="openPropertyDetailModal('${escapeHtml(prop.id)}')" class="btn-shine py-3 px-3 rounded-2xl bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-white text-xs sm:text-sm font-black shadow-btn-emerald transition cursor-pointer inline-flex items-center justify-center gap-1.5">
                     <span>عرض التفاصيل</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-white/15 text-goldLuxury-300 text-[11px] font-black" dir="ltr">${detailClicksCount}</span>
                   </button>
                   <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="btn-shine py-3 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black shadow transition flex items-center justify-center">
                     <span>واتساب</span>
@@ -2684,6 +2762,8 @@
     }
 
     function openPropertyDetailModal(propId) {
+      const totalDetailClicks = recordDetailButtonClick(propId);
+      renderProperties();
       const prop = properties.find(p => p.id === propId);
       const modal = document.getElementById('property-detail-modal');
       const box = document.getElementById('property-detail-content');
@@ -2734,9 +2814,12 @@
 
           <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-sandWarm-50 border border-sandWarm-200">
             <span class="text-xs font-bold text-gray-600">${escapeHtml(prop.location || '')}</span>
-            <div class="inline-flex items-baseline gap-1.5" dir="ltr">
-              <span style="font-size: 20px;" class="font-extrabold text-emeraldLuxury-700 leading-none">${escapeHtml(prop.currency || 'د.ل')}</span>
-              <span class="text-xl font-black text-emeraldLuxury-950 leading-none">${escapeHtml(formatPriceNumber(prop.price))}</span>
+            <div class="flex items-center gap-3">
+              <span class="text-xs font-black text-emeraldLuxury-800" dir="ltr">نقرات التفاصيل: ${totalDetailClicks}</span>
+              <div class="inline-flex items-baseline gap-1.5" dir="ltr">
+                <span style="font-size: 20px;" class="font-extrabold text-emeraldLuxury-700 leading-none">${escapeHtml(prop.currency || 'د.ل')}</span>
+                <span class="text-xl font-black text-emeraldLuxury-950 leading-none">${escapeHtml(formatPriceNumber(prop.price))}</span>
+              </div>
             </div>
           </div>
 
@@ -3686,6 +3769,7 @@
         if (passInput) passInput.value = '';
 
         purgeStaleCacheAndBuffers();
+        loadCardEngagementStats();
         loadPropertiesFromStorage();
         checkSavedAdminSession();
         updateFilterSortButtonsUi();
