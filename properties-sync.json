@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796233874701,
-  "updatedAt": "2026-12-02T17:51:14.744Z",
+  "syncVersion": 1796233882919,
+  "updatedAt": "2026-12-02T17:51:22.952Z",
   "properties": [
     {
       "id": "prop-voice-1796224819979-x7kp",
@@ -37,7 +37,7 @@
       "description": "شقه للايجار في صلاح الدين العمارات المقابله لمستشفى السكر الدور الثالث عماره ما شاء الله نظيفه جدا الشقه مؤثفه اثاث كامل يوجد فيديو للشقه العماره بها مصعد السعر 2000 دينار شهرين مقدم",
       "images": [],
       "closedStatus": "",
-      "investorDeal": false,
+      "investorDeal": true,
       "createdAt": "2026-12-01T22:06:05.247Z",
       "displayDate": "2026-12-01",
       "displayTime": "12:06 AM"
