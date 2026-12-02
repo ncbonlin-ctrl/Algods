@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796226929112,
-  "updatedAt": "2026-12-02T15:55:31.182Z",
+  "syncVersion": 1796228142802,
+  "updatedAt": "2026-12-02T16:15:45.640Z",
   "properties": [
     {
       "id": "prop-voice-1796224819979-x7kp",
@@ -460,20 +460,5 @@
   "deletedPropertyIds": [
     "prop-voice-1796048646297-fvzur9",
     "prop-voice-1796126891298-u93a"
-  ],
-  "cardLikesMap": {
-    "prop-voice-1796160882020-lklu": 3,
-    "prop-voice-1796162765247-nf0q": 15,
-    "prop-voice-1796160709498-6s0f": 6,
-    "prop-voice-1796160500116-l0rs": 3,
-    "prop-voice-1796155407556-71cb": 6,
-    "prop-voice-1796224819979-x7kp": 36,
-    "prop-voice-1796160368278-n86z": 16
-  },
-  "detailClicksMap": {
-    "prop-voice-1796160882020-lklu": 2,
-    "prop-voice-1796162765247-nf0q": 6,
-    "prop-voice-1796155407556-71cb": 4,
-    "prop-voice-1796224819979-x7kp": 3
-  }
+  ]
 }
