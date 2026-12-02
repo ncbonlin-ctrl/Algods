@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796224292645,
-  "updatedAt": "2026-12-02T15:11:32.697Z",
+  "syncVersion": 1796224312943,
+  "updatedAt": "2026-12-02T15:11:55.533Z",
   "properties": [
     {
       "id": "prop-voice-1796162765247-nf0q",
@@ -443,7 +443,7 @@
   ],
   "cardLikesMap": {
     "prop-voice-1796160882020-lklu": 2,
-    "prop-voice-1796162765247-nf0q": 20,
+    "prop-voice-1796162765247-nf0q": 15,
     "prop-voice-1796160709498-6s0f": 6,
     "prop-voice-1796160500116-l0rs": 3,
     "prop-voice-1796155407556-71cb": 6
