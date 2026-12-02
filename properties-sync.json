@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796197238629,
-  "updatedAt": "2026-12-02T07:40:40.050Z",
+  "syncVersion": 1796197292705,
+  "updatedAt": "2026-12-02T07:41:32.749Z",
   "properties": [
     {
       "id": "prop-voice-1796162765247-nf0q",
@@ -191,7 +191,7 @@
       "deal": "بيع",
       "category": "منزل",
       "location": "الفرناج طرابلس",
-      "price": 144,
+      "price": 750000,
       "currency": "د.ل",
       "phone": "0914664430",
       "ownerName": "احمد",
