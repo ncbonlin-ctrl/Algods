@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796244978908,
-  "updatedAt": "2026-12-02T20:56:18.969Z",
+  "syncVersion": 1796245235792,
+  "updatedAt": "2026-12-02T21:00:42.508Z",
   "properties": [
     {
       "id": "prop-1796244978903-32h2",
@@ -13,9 +13,20 @@
       "currency": "د.ل",
       "phone": "0914664430",
       "ownerName": "ام نوران",
-      "ownerPhone": "0910078866",
+      "ownerPhone": "0913228631",
       "description": "شق للبيع في طريق المشتل مساحتها 250 متر جناح خاص بالضيوف مع الحمام بالاضاف الى مربوع وعدد ثلاث غرف وصال وعدد 2 حمامات ومطبخ كبير الشق من عمار مكون من اربع طوابق مستقلة بها غفير مكان هادي في طريق المشتل بالقرب من منتز الادغال السعر مليون و 200 ألف",
-      "images": [],
+      "images": [
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796245083/myissquftz0ldw8poouf.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796245084/lynjnyrrbeczlnb83yoa.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796245085/sa6wulxdvumfzqddiwhi.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796245086/f21ejspedbgmubdhusvb.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796245087/accvghwjixdtwu0txocv.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796245088/m4e7pjioxjep22lon5af.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796245089/uwep0dlo2np3mvpkaqqb.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796245090/rot5zosbdzctfeyjegvk.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796245091/qvht5tbktnuca62raixb.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796245091/kfkieevg1km7wc4hggkr.jpg"
+      ],
       "closedStatus": "",
       "investorDeal": false,
       "createdAt": "2026-12-02T20:56:18.902Z",
