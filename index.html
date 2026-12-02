@@ -1026,27 +1026,10 @@
     const CARD_LIKES_KEY = 'althabi_card_likes_v2026';
     const CARD_USER_LIKED_KEY = 'althabi_card_user_liked_v2026';
     const DETAIL_CLICKS_KEY = 'althabi_detail_clicks_v2026';
-    const VISITOR_LOGS_KEY = 'althabi_visitor_logs_v2026';
 
     let cardLikesMap = {};
     let userLikedIds = [];
     let detailClicksMap = {};
-    let visitorLogsMap = {};
-
-    function getShortVisitorDeviceLabel() {
-      try {
-        const ua = String(navigator.userAgent || '');
-        if (/iPhone|iPad|iPod/i.test(ua)) return 'متصفح iOS';
-        if (/Android/i.test(ua)) return 'متصفح Android';
-        if (/Edg\//i.test(ua)) return 'Edge';
-        if (/Chrome\//i.test(ua)) return 'Chrome';
-        if (/Firefox\//i.test(ua)) return 'Firefox';
-        if (/Safari\//i.test(ua)) return 'Safari';
-        return 'زائر ويب';
-      } catch (e) {
-        return 'زائر ويب';
-      }
-    }
 
     function loadCardEngagementStats() {
       try {
@@ -1070,13 +1053,6 @@
       } catch (e) {
         detailClicksMap = {};
       }
-      try {
-        const rawLogs = localStorage.getItem(VISITOR_LOGS_KEY);
-        const parsedLogs = rawLogs ? JSON.parse(rawLogs) : {};
-        visitorLogsMap = (parsedLogs && typeof parsedLogs === 'object') ? parsedLogs : {};
-      } catch (e) {
-        visitorLogsMap = {};
-      }
     }
 
     function saveCardEngagementStats() {
@@ -1084,15 +1060,13 @@
         localStorage.setItem(CARD_LIKES_KEY, JSON.stringify(cardLikesMap));
         localStorage.setItem(CARD_USER_LIKED_KEY, JSON.stringify(Array.from(new Set(userLikedIds))));
         localStorage.setItem(DETAIL_CLICKS_KEY, JSON.stringify(detailClicksMap));
-        localStorage.setItem(VISITOR_LOGS_KEY, JSON.stringify(visitorLogsMap));
       } catch (e) {}
     }
 
     function buildEngagementPacketFields() {
       return {
         cardLikesMap,
-        detailClicksMap,
-        visitorLogsMap
+        detailClicksMap
       };
     }
 
@@ -1115,16 +1089,6 @@
           const localVal = Math.max(0, Number(detailClicksMap[k]) || 0);
           if (remoteVal !== localVal) {
             detailClicksMap[k] = remoteVal;
-            changed = true;
-          }
-        });
-      }
-      if (packet.visitorLogsMap && typeof packet.visitorLogsMap === 'object') {
-        Object.keys(packet.visitorLogsMap).forEach(k => {
-          const remoteArr = Array.isArray(packet.visitorLogsMap[k]) ? packet.visitorLogsMap[k] : [];
-          const localArr = Array.isArray(visitorLogsMap[k]) ? visitorLogsMap[k] : [];
-          if (remoteArr.length !== localArr.length) {
-            visitorLogsMap[k] = remoteArr.slice(0, 30);
             changed = true;
           }
         });
@@ -1154,20 +1118,12 @@
 
     function recordDetailButtonClick(propId) {
       const cleanId = String(propId || '').trim();
-      if (!cleanId) return { count: 0, logs: [] };
+      if (!cleanId) return 0;
       const nextCount = (Number(detailClicksMap[cleanId]) || 0) + 1;
       detailClicksMap[cleanId] = nextCount;
-      const now = new Date();
-      const entry = {
-        time: `${now.toISOString().slice(0, 10)} ${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}`,
-        device: getShortVisitorDeviceLabel()
-      };
-      const prevLogs = Array.isArray(visitorLogsMap[cleanId]) ? visitorLogsMap[cleanId] : [];
-      const nextLogs = [entry, ...prevLogs].slice(0, 20);
-      visitorLogsMap[cleanId] = nextLogs;
       saveCardEngagementStats();
       triggerInstantFullSync(true).catch(() => {});
-      return { count: nextCount, logs: nextLogs };
+      return nextCount;
     }
 
     const DEFAULT_FB_CONFIG = {
@@ -2851,9 +2807,7 @@
     }
 
     function openPropertyDetailModal(propId) {
-      const clickStats = recordDetailButtonClick(propId);
-      const totalDetailClicks = clickStats.count;
-      const propVisitorLogs = clickStats.logs;
+      const totalDetailClicks = recordDetailButtonClick(propId);
       renderProperties();
       const prop = properties.find(p => p.id === propId);
       const modal = document.getElementById('property-detail-modal');
@@ -2866,27 +2820,6 @@
       );
       const waUrl = `https://wa.me/218914664430?text=${waText}`;
       const callUrl = `tel:${prop.phone || '0914664430'}`;
-
-      const visitorLogHtml = `
-        <div class="bg-sandWarm-50 border border-sandWarm-200 rounded-2xl p-3.5 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-black text-emeraldLuxury-950">سجل الزوار ونقرات التفاصيل</span>
-            <span class="text-xs font-black text-goldLuxury-600" dir="ltr">${totalDetailClicks} نقرة</span>
-          </div>
-          ${
-            propVisitorLogs.length
-              ? `<div class="space-y-1.5 max-h-32 overflow-y-auto text-xs font-bold text-gray-700">
-                  ${propVisitorLogs.map(item => `
-                    <div class="flex items-center justify-between gap-2 py-1 px-2.5 rounded-xl bg-white border border-sandWarm-200/80">
-                      <span>${escapeHtml(item.device || 'زائر ويب')}</span>
-                      <span class="text-[11px] text-gray-500" dir="ltr">${escapeHtml(item.time || '')}</span>
-                    </div>
-                  `).join('')}
-                 </div>`
-              : '<p class="text-xs text-gray-500 font-bold">لا توجد زيارات مسجلة بعد</p>'
-          }
-        </div>
-      `;
 
       const galleryHtml = imgs.length
         ? `
@@ -2927,7 +2860,7 @@
           <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-sandWarm-50 border border-sandWarm-200">
             <span class="text-xs font-bold text-gray-600">${escapeHtml(prop.location || '')}</span>
             <div class="flex items-center gap-3">
-              <span class="text-xs font-black text-emeraldLuxury-800" dir="ltr">نقرات التفاصيل: ${totalDetailClicks}</span>
+              <span class="text-xs font-black text-emeraldLuxury-800" dir="ltr">عدد النقرات: ${totalDetailClicks}</span>
               <div class="inline-flex items-baseline gap-1.5" dir="ltr">
                 <span style="font-size: 20px;" class="font-extrabold text-emeraldLuxury-700 leading-none">${escapeHtml(prop.currency || 'د.ل')}</span>
                 <span class="text-xl font-black text-emeraldLuxury-950 leading-none">${escapeHtml(formatPriceNumber(prop.price))}</span>
@@ -2940,8 +2873,6 @@
               ${escapeHtml(prop.description || '')}
             </p>
           </div>
-
-          ${visitorLogHtml}
 
           <p class="text-xs text-gray-400 font-bold" dir="ltr">
             ${escapeHtml(prop.displayDate || '')} / ${escapeHtml(prop.displayTime || '')}
@@ -3501,8 +3432,7 @@
           event.key === DELETED_IDS_KEY ||
           event.key === 'althabi_sync_version_v1' ||
           event.key === CARD_LIKES_KEY ||
-          event.key === DETAIL_CLICKS_KEY ||
-          event.key === VISITOR_LOGS_KEY
+          event.key === DETAIL_CLICKS_KEY
         ) {
           loadCardEngagementStats();
           loadPropertiesFromStorage();
