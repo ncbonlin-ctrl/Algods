@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796220215232,
-  "updatedAt": "2026-12-02T14:03:35.276Z",
+  "syncVersion": 1796220236342,
+  "updatedAt": "2026-12-02T14:03:56.375Z",
   "properties": [
     {
       "id": "prop-voice-1796162765247-nf0q",
@@ -442,11 +442,19 @@
     "prop-voice-1796126891298-u93a"
   ],
   "cardLikesMap": {
-    "prop-voice-1796160882020-lklu": 1,
+    "prop-voice-1796160882020-lklu": 0,
     "prop-voice-1796162765247-nf0q": 1
   },
   "detailClicksMap": {
-    "prop-voice-1796160882020-lklu": 2
+    "prop-voice-1796160882020-lklu": 2,
+    "prop-voice-1796162765247-nf0q": 1
   },
-  "visitorLogsMap": {}
+  "visitorLogsMap": {
+    "prop-voice-1796162765247-nf0q": [
+      {
+        "time": "2026-12-02 04:03 PM",
+        "device": "متصفح Android"
+      }
+    ]
+  }
 }
