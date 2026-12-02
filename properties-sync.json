@@ -1,7 +1,27 @@
 {
-  "syncVersion": 1796240134397,
-  "updatedAt": "2026-12-02T19:35:36.174Z",
+  "syncVersion": 1796240185905,
+  "updatedAt": "2026-12-02T19:36:25.947Z",
   "properties": [
+    {
+      "id": "prop-voice-1796240185902-ep1y",
+      "code": "TAB-0040",
+      "title": "شقه للايجار في عمارات الطبي الدور الثاني ب 2000 دينار",
+      "deal": "إيجار",
+      "category": "شقة",
+      "location": "عمارات الطبي",
+      "price": 2000,
+      "currency": "د.ل",
+      "phone": "0914664430",
+      "ownerName": "غير محدد",
+      "ownerPhone": "غير محدد",
+      "description": "شقه للايجار في عمارات الطبي الدور الثاني ب 2000 دينار",
+      "images": [],
+      "closedStatus": "",
+      "investorDeal": false,
+      "createdAt": "2026-12-02T19:36:25.902Z",
+      "displayDate": "2026-12-02",
+      "displayTime": "09:36 PM"
+    },
     {
       "id": "prop-voice-1796224819979-x7kp",
       "code": "TAB-0039",
