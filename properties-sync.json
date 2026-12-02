@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796226806250,
-  "updatedAt": "2026-12-02T15:53:26.294Z",
+  "syncVersion": 1796226811146,
+  "updatedAt": "2026-12-02T15:53:31.193Z",
   "properties": [
     {
       "id": "prop-voice-1796224819979-x7kp",
@@ -467,7 +467,7 @@
     "prop-voice-1796160709498-6s0f": 6,
     "prop-voice-1796160500116-l0rs": 3,
     "prop-voice-1796155407556-71cb": 6,
-    "prop-voice-1796224819979-x7kp": 28,
+    "prop-voice-1796224819979-x7kp": 29,
     "prop-voice-1796160368278-n86z": 16
   },
   "detailClicksMap": {
