@@ -554,6 +554,25 @@
         </svg>
         <span dir="ltr">0914664430 واتساب العروض</span>
       </a>
+
+      <!-- تحميل مباشر لتطبيق الأندرويد -->
+      <div class="mt-2 w-full max-w-md rounded-2xl bg-emeraldLuxury-950/85 border border-goldLuxury-400/50 px-4 py-3.5 shadow-xl flex flex-col items-center justify-center gap-2.5">
+        <span class="text-xs sm:text-sm font-black text-goldLuxury-300 tracking-wide">
+          تحميل تطبيق مكتب الطبي للعقارات للأندرويد
+        </span>
+        <a
+          href="https://www.dropbox.com/scl/fi/ziu2mg0njxnhf1iuwen83/191659_-2.apk?rlkey=s2ot4ao4bfxv920pc2za3fajk&st=z55azeei&dl=1"
+          download="Al-Thabi-Real-Estate.apk"
+          class="admin-glow-btn btn-shine inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-l from-goldLuxury-500 via-goldLuxury-400 to-goldLuxury-300 hover:from-goldLuxury-600 hover:to-goldLuxury-400 text-emeraldLuxury-950 border border-goldLuxury-500 font-black text-xs sm:text-sm shadow-btn-gold transition active:scale-95"
+        >
+          <svg class="w-4 h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>تحميل تطبيق الأندرويد (APK)</span>
+        </a>
+      </div>
     </div>
   </section>
 
@@ -2151,7 +2170,6 @@
       const currentRank = normalizePinnedRankValue(properties[idx].pinnedRank);
 
       if (currentRank > 0) {
-        // استعادة البطاقة إلى وضعها السابق وإعادة ترتيب بقية المثبتات تصاعدياً
         properties[idx] = {
           ...properties[idx],
           pinnedRank: 0,
@@ -2177,7 +2195,6 @@
         return;
       }
 
-      // جعل البطاقة الجديدة في المرتبة الأولى (#1) ورفع بقية المثبتات مرتبة واحدة للأسفل
       const nowStamp = Date.now();
       properties = properties.map((item, i) => {
         if (i === idx) {
