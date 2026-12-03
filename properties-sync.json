@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796267115567,
-  "updatedAt": "2026-12-03T03:05:17.519Z",
+  "syncVersion": 1796267180602,
+  "updatedAt": "2026-12-03T03:06:20.644Z",
   "properties": [
     {
       "id": "prop-1796244978903-32h2",
@@ -86,7 +86,18 @@
       "ownerName": "غير محدد",
       "ownerPhone": "المنتصر +218 92-5008825",
       "description": "شقه للايجار في صلاح الدين العمارات المقابله لمستشفى السكر الدور الثالث عماره ما شاء الله نظيفه جدا الشقه مؤثثة اثاث كامل يوجد فيديو للشقه العماره بها مصعد السعر 2000 دينار شهرين مقدم",
-      "images": [],
+      "images": [
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796267163/ylhj6syvpye450ikzc1i.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796267164/jndg3dpnblxrz0sk69q3.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796267165/mhloo7sscjop2ce5ucwp.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796267166/s3rmi1k9ohnafrffx67z.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796267167/tn6bqmfj4gt2yvhdo8qp.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796267168/kizaaacem7rmsk97ocdd.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796267169/klf6vdyu0edzpprejau1.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796267170/bkgvvehb66qtm8ya1t84.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796267171/glanreeiitr5vitpy55r.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796267172/seqcvghjnopnmormk5r2.jpg"
+      ],
       "closedStatus": "",
       "investorDeal": true,
       "createdAt": "2026-12-01T22:06:05.247Z",
