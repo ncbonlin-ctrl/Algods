@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796275691087,
-  "updatedAt": "2026-12-03T05:28:12.744Z",
+  "syncVersion": 1796275708439,
+  "updatedAt": "2026-12-03T05:28:30.355Z",
   "properties": [
     {
       "id": "prop-1796244978903-32h2",
@@ -29,6 +29,8 @@
       ],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-02T20:56:18.902Z",
       "displayDate": "2026-12-02",
       "displayTime": "10:56 PM"
@@ -49,6 +51,8 @@
       "images": [],
       "closedStatus": "تم الإيجار",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-02T19:36:25.902Z",
       "displayDate": "2026-12-02",
       "displayTime": "09:36 PM"
@@ -69,6 +73,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-02T15:20:19.979Z",
       "displayDate": "2026-12-02",
       "displayTime": "05:20 PM"
@@ -100,6 +106,8 @@
       ],
       "closedStatus": "",
       "investorDeal": true,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T22:06:05.247Z",
       "displayDate": "2026-12-01",
       "displayTime": "12:06 AM"
@@ -120,6 +128,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T21:34:42.020Z",
       "displayDate": "2026-12-01",
       "displayTime": "11:34 PM"
@@ -140,6 +150,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T21:31:49.498Z",
       "displayDate": "2026-12-01",
       "displayTime": "11:31 PM"
@@ -160,6 +172,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T21:28:20.116Z",
       "displayDate": "2026-12-01",
       "displayTime": "11:28 PM"
@@ -180,6 +194,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T21:26:08.278Z",
       "displayDate": "2026-12-01",
       "displayTime": "11:26 PM"
@@ -200,6 +216,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T21:03:31.915Z",
       "displayDate": "2026-12-01",
       "displayTime": "11:03 PM"
@@ -222,6 +240,8 @@
       ],
       "closedStatus": "",
       "investorDeal": true,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T20:03:27.556Z",
       "displayDate": "2026-12-01",
       "displayTime": "10:03 PM"
@@ -242,6 +262,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T19:59:12.484Z",
       "displayDate": "2026-12-01",
       "displayTime": "09:59 PM"
@@ -262,6 +284,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T19:55:57.395Z",
       "displayDate": "2026-12-01",
       "displayTime": "09:55 PM"
@@ -282,6 +306,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T19:50:04.540Z",
       "displayDate": "2026-12-01",
       "displayTime": "09:50 PM"
@@ -302,6 +328,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T19:47:32.907Z",
       "displayDate": "2026-12-01",
       "displayTime": "09:47 PM"
@@ -322,6 +350,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T19:43:51.221Z",
       "displayDate": "2026-12-01",
       "displayTime": "09:43 PM"
@@ -342,6 +372,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-12-01T19:42:01.700Z",
       "displayDate": "2026-12-01",
       "displayTime": "09:42 PM"
@@ -372,6 +404,8 @@
       ],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-11-28T20:28:51.774Z",
       "displayDate": "2026-11-28",
       "displayTime": "10:28 PM"
@@ -392,6 +426,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-11-28T20:18:51.151Z",
       "displayDate": "2026-11-28",
       "displayTime": "10:18 PM"
@@ -423,6 +459,8 @@
       ],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-11-28T19:38:30.658Z",
       "displayDate": "2026-11-28",
       "displayTime": "09:38 PM"
@@ -443,6 +481,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-11-27T18:20:00.000Z",
       "displayDate": "2026-11-27",
       "displayTime": "08:20 PM"
@@ -463,6 +503,8 @@
       "images": [],
       "closedStatus": "تم البيع",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-11-27T19:05:00.000Z",
       "displayDate": "2026-11-27",
       "displayTime": "09:05 PM"
@@ -483,6 +525,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-11-27T23:41:00.000Z",
       "displayDate": "2026-11-27",
       "displayTime": "01:41 AM"
@@ -514,6 +558,8 @@
       ],
       "closedStatus": "",
       "investorDeal": true,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-11-30T14:03:54.057Z",
       "displayDate": "2026-11-30",
       "displayTime": "04:03 PM"
