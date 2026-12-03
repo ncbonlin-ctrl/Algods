@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796276269153,
-  "updatedAt": "2026-12-03T05:37:49.185Z",
+  "syncVersion": 1796276282376,
+  "updatedAt": "2026-12-03T05:38:02.416Z",
   "properties": [
     {
       "id": "prop-1796244978903-32h2",
@@ -51,8 +51,8 @@
       "images": [],
       "closedStatus": "تم الإيجار",
       "investorDeal": false,
-      "pinnedRank": 0,
-      "pinnedAt": 0,
+      "pinnedRank": 1,
+      "pinnedAt": 1796276282269,
       "createdAt": "2026-12-02T19:36:25.902Z",
       "displayDate": "2026-12-02",
       "displayTime": "09:36 PM"
@@ -262,7 +262,7 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 1,
+      "pinnedRank": 2,
       "pinnedAt": 1796276218052,
       "createdAt": "2026-12-01T19:59:12.484Z",
       "displayDate": "2026-12-01",
