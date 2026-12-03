@@ -1022,6 +1022,7 @@
     const GH_BRIDGE_KEY = 'althabi_gh_bridge_v2026';
     const CLD_CLOUD_KEY = 'althabi_cld_cloud_v2026';
     const ADMIN_AUTH_KEY = 'althabi_admin_auth_v2026';
+    const MAX_PINNED_TOP_ADS = 5;
 
     const DEFAULT_FB_CONFIG = {
       projectId: 'althabi-sync-2026',
@@ -1048,6 +1049,41 @@
       deletedIds: []
     };
 
+    function normalizePinnedRankValue(rawRank) {
+      const n = Number(rawRank);
+      if (!Number.isFinite(n) || n < 1) return 0;
+      return Math.min(MAX_PINNED_TOP_ADS, Math.round(n));
+    }
+
+    function normalizePinnedRanksInList(list) {
+      if (!Array.isArray(list)) return [];
+      const pinnedItems = list
+        .filter(item => item && normalizePinnedRankValue(item.pinnedRank) > 0)
+        .sort((a, b) => {
+          const rankDiff = normalizePinnedRankValue(a.pinnedRank) - normalizePinnedRankValue(b.pinnedRank);
+          if (rankDiff !== 0) return rankDiff;
+          const tA = Number(a.pinnedAt) || 0;
+          const tB = Number(b.pinnedAt) || 0;
+          return tB - tA;
+        })
+        .slice(0, MAX_PINNED_TOP_ADS);
+
+      const rankMap = new Map();
+      pinnedItems.forEach((item, index) => {
+        rankMap.set(String(item.id), index + 1);
+      });
+
+      return list.map(item => {
+        if (!item) return item;
+        const assignedRank = rankMap.get(String(item.id)) || 0;
+        return {
+          ...item,
+          pinnedRank: assignedRank,
+          pinnedAt: assignedRank > 0 ? (Number(item.pinnedAt) || Date.now()) : 0
+        };
+      });
+    }
+
     function normalizeBackupPropertyRecord(raw) {
       if (!raw || typeof raw !== 'object') return null;
       const id = String(raw.id || '').trim() || `prop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -1060,6 +1096,7 @@
       const createdAt = raw.createdAt || new Date().toISOString();
       const dt = new Date(createdAt);
       const validDate = Number.isFinite(dt.getTime()) ? dt : new Date();
+      const pinnedRank = normalizePinnedRankValue(raw.pinnedRank);
       return {
         id,
         code: String(raw.code || 'TAB-0001').trim(),
@@ -1076,6 +1113,8 @@
         images: Array.isArray(raw.images) ? raw.images.filter(Boolean).slice(0, 10) : [],
         closedStatus: String(raw.closedStatus || raw.closedStamp || '').trim(),
         investorDeal: Boolean(raw.investorDeal),
+        pinnedRank,
+        pinnedAt: pinnedRank > 0 ? (Number(raw.pinnedAt) || validDate.getTime()) : 0,
         createdAt: validDate.toISOString(),
         displayDate: String(raw.displayDate || validDate.toISOString().slice(0, 10)).trim(),
         displayTime: String(raw.displayTime || validDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })).trim()
@@ -1147,6 +1186,7 @@
         ownerPhone: '0913228631',
         description: 'شقة للإيجار في طريق المشتل مساحة 250 متر بجناح خاص للضيوف ومربوعة وغرف وصالة وحمام ومطبخ كبير.',
         closedStamp: '',
+        pinnedRank: 0,
         images: [],
         createdAt: '2026-11-28T20:28:51.774Z'
       },
@@ -1164,6 +1204,7 @@
         ownerPhone: '0914664430',
         description: 'شقة بمساحة 185 متر مربع، 3 غرف نوم، صالة واسعة، مطبخ راكب، تشطيب حديث جاهز للسكن.',
         closedStamp: 'تم البيع',
+        pinnedRank: 0,
         images: [],
         createdAt: '2026-11-28T18:10:00.000Z'
       }
@@ -1412,8 +1453,10 @@
     async function pushLatestToSharedCloudLive(ver = getCurrentSyncVersion()) {
       if (IS_ISOLATED_PREVIEW_MODE) return false;
       try {
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        const cleanList = normalizePinnedRanksInList(
+          (Array.isArray(properties) ? properties : []).filter(
+            p => p && p.id && !deletedPropertyIds.includes(p.id)
+          )
         );
         const packet = {
           syncVersion: ver,
@@ -1494,9 +1537,12 @@
 
     function savePropertiesToStorage(ver = getCurrentSyncVersion()) {
       try {
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        const cleanList = normalizePinnedRanksInList(
+          (Array.isArray(properties) ? properties : []).filter(
+            p => p && p.id && !deletedPropertyIds.includes(p.id)
+          )
         );
+        properties = cleanList;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanList));
         localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(new Set(deletedPropertyIds))));
         localStorage.setItem('althabi_sync_version_v1', String(ver));
@@ -1506,8 +1552,10 @@
 
     function broadcastPropertiesUpdate(ver = getCurrentSyncVersion()) {
       try {
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        const cleanList = normalizePinnedRanksInList(
+          (Array.isArray(properties) ? properties : []).filter(
+            p => p && p.id && !deletedPropertyIds.includes(p.id)
+          )
         );
         if (crossTabChannel && typeof crossTabChannel.postMessage === 'function') {
           crossTabChannel.postMessage({
@@ -1550,8 +1598,10 @@
 
     function persistUnifiedWindowState(ver = getCurrentSyncVersion()) {
       try {
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        const cleanList = normalizePinnedRanksInList(
+          (Array.isArray(properties) ? properties : []).filter(
+            p => p && p.id && !deletedPropertyIds.includes(p.id)
+          )
         );
         const packet = JSON.stringify({
           syncVersion: ver,
@@ -1611,12 +1661,14 @@
         return;
       }
 
-      const filtered = remoteList
-        .map(normalizeBackupPropertyRecord)
-        .filter(p => p && p.id && !mergedDeleted.includes(p.id));
+      const filtered = normalizePinnedRanksInList(
+        remoteList
+          .map(normalizeBackupPropertyRecord)
+          .filter(p => p && p.id && !mergedDeleted.includes(p.id))
+      );
 
-      const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), (x.images || []).join('|')]));
-      const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), (x.images || []).join('|')]));
+      const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), normalizePinnedRankValue(x.pinnedRank), (x.images || []).join('|')]));
+      const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), normalizePinnedRankValue(x.pinnedRank), (x.images || []).join('|')]));
       const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}`;
 
       const effectiveVer = incomingVer > 0 ? Math.max(incomingVer, currentVer) : currentVer;
@@ -1771,8 +1823,10 @@
         const col = (fb.collection || DEFAULT_FB_CONFIG.collection || 'properties').trim() || 'properties';
         if (!projectId) return false;
 
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        const cleanList = normalizePinnedRanksInList(
+          (Array.isArray(properties) ? properties : []).filter(
+            p => p && p.id && !deletedPropertyIds.includes(p.id)
+          )
         );
         const payloadObj = {
           syncVersion: ver,
@@ -2089,6 +2143,71 @@
       if (elPhotos) elPhotos.textContent = String(photosCount);
     }
 
+    function toggleTopSpotlightPin(propId) {
+      if (!isAdminLoggedIn) return;
+      const idx = properties.findIndex(p => String(p.id) === String(propId));
+      if (idx === -1) return;
+
+      const currentRank = normalizePinnedRankValue(properties[idx].pinnedRank);
+
+      if (currentRank > 0) {
+        // استعادة البطاقة إلى وضعها السابق وإعادة ترتيب بقية المثبتات تصاعدياً
+        properties[idx] = {
+          ...properties[idx],
+          pinnedRank: 0,
+          pinnedAt: 0
+        };
+        properties = normalizePinnedRanksInList(properties);
+        const ver = bumpSyncVersion();
+        masterAdminAuthoritativeLockUntil = Date.now() + 60000;
+        savePropertiesToStorage(ver);
+        broadcastPropertiesUpdate(ver);
+        renderProperties();
+        triggerInstantFullSync(true).catch(() => {});
+        showToast('تم إلغاء التثبيت واستعادة البطاقة إلى ترتيبها السابق', 'success');
+        return;
+      }
+
+      const activePinnedCount = properties.filter(
+        p => p && !deletedPropertyIds.includes(p.id) && normalizePinnedRankValue(p.pinnedRank) > 0
+      ).length;
+
+      if (activePinnedCount >= MAX_PINNED_TOP_ADS) {
+        showToast(`الحد الأقصى للإعلانات في الصدارة هو ${MAX_PINNED_TOP_ADS} إعلانات فقط`, 'error');
+        return;
+      }
+
+      // جعل البطاقة الجديدة في المرتبة الأولى (#1) ورفع بقية المثبتات مرتبة واحدة للأسفل
+      const nowStamp = Date.now();
+      properties = properties.map((item, i) => {
+        if (i === idx) {
+          return {
+            ...item,
+            pinnedRank: 1,
+            pinnedAt: nowStamp
+          };
+        }
+        const existingRank = normalizePinnedRankValue(item.pinnedRank);
+        if (existingRank > 0) {
+          return {
+            ...item,
+            pinnedRank: Math.min(MAX_PINNED_TOP_ADS, existingRank + 1)
+          };
+        }
+        return item;
+      });
+
+      properties = normalizePinnedRanksInList(properties);
+      const newRank = normalizePinnedRankValue(properties.find(p => String(p.id) === String(propId))?.pinnedRank) || 1;
+      const ver = bumpSyncVersion();
+      masterAdminAuthoritativeLockUntil = Date.now() + 60000;
+      savePropertiesToStorage(ver);
+      broadcastPropertiesUpdate(ver);
+      renderProperties();
+      triggerInstantFullSync(true).catch(() => {});
+      showToast(`تم تثبيت الإعلان في الصدارة (المرتبة ${newRank} من ${MAX_PINNED_TOP_ADS})`, 'success');
+    }
+
     function renderProperties() {
       updateStatisticsUi();
 
@@ -2121,11 +2240,18 @@
         return true;
       });
 
-      if (sortMode === 'price-asc') {
-        filtered.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
-      } else {
-        filtered.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-      }
+      filtered.sort((a, b) => {
+        const rankA = normalizePinnedRankValue(a.pinnedRank);
+        const rankB = normalizePinnedRankValue(b.pinnedRank);
+        if (rankA > 0 && rankB > 0) return rankA - rankB;
+        if (rankA > 0) return -1;
+        if (rankB > 0) return 1;
+
+        if (sortMode === 'price-asc') {
+          return (Number(a.price) || 0) - (Number(b.price) || 0);
+        }
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      });
 
       if (resultsCount) {
         resultsCount.textContent = `عرض ${filtered.length} من أصل ${visibleAll.length} عقار`;
@@ -2141,11 +2267,22 @@
 
       grid.innerHTML = filtered.map(prop => {
         const isStamped = Boolean(prop.closedStatus);
+        const pinRank = normalizePinnedRankValue(prop.pinnedRank);
+        const isPinned = pinRank > 0;
         const firstImage = Array.isArray(prop.images) && prop.images.length > 0 ? prop.images[0] : '';
         const waText = encodeURIComponent(
           `مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code || ''}): ${prop.title || ''}`
         );
         const waUrl = `https://wa.me/218914664430?text=${waText}`;
+
+        const spotlightBannerHtml = isPinned
+          ? `
+            <div class="w-full py-1.5 px-3 bg-gradient-to-l from-emeraldLuxury-950 via-emeraldLuxury-800 to-emeraldLuxury-950 text-goldLuxury-300 border-b border-goldLuxury-400/50 flex items-center justify-between text-[11px] font-black">
+              <span>في الصدارة — المرتبة #${pinRank}</span>
+              <span class="text-emeraldLuxury-100">إعلان مثبت</span>
+            </div>
+          `
+          : '';
 
         const featuredBannerHtml = prop.investorDeal
           ? `
@@ -2159,6 +2296,7 @@
           : '';
 
         const mediaBlockHtml = `
+          ${spotlightBannerHtml}
           <div class="relative h-52 w-full default-green-2d-mesh flex flex-col items-center justify-center text-center px-4 overflow-hidden">
             ${
               firstImage
@@ -2266,19 +2404,28 @@
                 ${
                   isAdminLoggedIn
                     ? `
-                      <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 pt-2 border-t border-sandWarm-100">
-                        <button type="button" onclick="openPropertyFormModal('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-emeraldLuxury-50 hover:bg-emeraldLuxury-100 text-emeraldLuxury-900 border border-emeraldLuxury-200 text-[11px] font-black transition cursor-pointer">
-                          تعديل
+                      <div class="pt-2 border-t border-sandWarm-100 space-y-1.5">
+                        <button type="button" onclick="toggleTopSpotlightPin('${escapeHtml(prop.id)}')" class="w-full py-2 px-3 rounded-xl text-[11px] font-black transition cursor-pointer flex items-center justify-center gap-1.5 border ${
+                          isPinned
+                            ? 'bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-goldLuxury-300 border-goldLuxury-400 shadow-sm'
+                            : 'bg-goldLuxury-50 hover:bg-goldLuxury-100 text-emeraldLuxury-950 border-goldLuxury-400/80'
+                        }">
+                          <span>${isPinned ? `مثبت في الصدارة (#${pinRank}) — إلغاء التثبيت` : 'تثبيت في الصدارة (أعلى الواجهة)'}</span>
                         </button>
-                        <button type="button" onclick="toggleStampStatus('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-black transition cursor-pointer">
-                          ${escapeHtml(prop.closedStatus ? 'إلغاء الختم' : 'ختم')}
-                        </button>
-                        <button type="button" onclick="toggleFeaturedBanner('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-goldLuxury-50 hover:bg-goldLuxury-100 text-goldLuxury-600 border border-goldLuxury-200 text-[11px] font-black transition cursor-pointer">
-                          ${escapeHtml(prop.investorDeal ? 'إلغاء المميز' : 'مميز')}
-                        </button>
-                        <button type="button" onclick="deletePropertyById('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-black transition cursor-pointer">
-                          حذف
-                        </button>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                          <button type="button" onclick="openPropertyFormModal('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-emeraldLuxury-50 hover:bg-emeraldLuxury-100 text-emeraldLuxury-900 border border-emeraldLuxury-200 text-[11px] font-black transition cursor-pointer">
+                            تعديل
+                          </button>
+                          <button type="button" onclick="toggleStampStatus('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-black transition cursor-pointer">
+                            ${escapeHtml(prop.closedStatus ? 'إلغاء الختم' : 'ختم')}
+                          </button>
+                          <button type="button" onclick="toggleFeaturedBanner('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-goldLuxury-50 hover:bg-goldLuxury-100 text-goldLuxury-600 border border-goldLuxury-200 text-[11px] font-black transition cursor-pointer">
+                            ${escapeHtml(prop.investorDeal ? 'إلغاء المميز' : 'مميز')}
+                          </button>
+                          <button type="button" onclick="deletePropertyById('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-black transition cursor-pointer">
+                            حذف
+                          </button>
+                        </div>
                       </div>
                     `
                     : ''
@@ -2288,7 +2435,7 @@
           `;
 
         return `
-          <article class="bg-white rounded-3xl overflow-hidden border border-sandWarm-200 shadow-luxury hover:shadow-luxury-hover transition flex flex-col">
+          <article class="bg-white rounded-3xl overflow-hidden border ${isPinned ? 'border-2 border-goldLuxury-400 ring-2 ring-goldLuxury-200/70' : 'border-sandWarm-200'} shadow-luxury hover:shadow-luxury-hover transition flex flex-col">
             ${mediaBlockHtml}
             ${bodyDetailsHtml}
           </article>
@@ -2438,7 +2585,9 @@
       if (!target) return;
       const cleanId = String(propId).trim();
       deletedPropertyIds = Array.from(new Set([...deletedPropertyIds, cleanId]));
-      properties = properties.filter(p => p && String(p.id).trim() !== cleanId);
+      properties = normalizePinnedRanksInList(
+        properties.filter(p => p && String(p.id).trim() !== cleanId)
+      );
       const ver = bumpSyncVersion();
       masterAdminAuthoritativeLockUntil = Date.now() + 35000;
       savePropertiesToStorage(ver);
@@ -2654,6 +2803,8 @@
           images: [...draftImages],
           closedStatus: '',
           investorDeal: false,
+          pinnedRank: 0,
+          pinnedAt: 0,
           createdAt: isoNow,
           displayDate: dateStr,
           displayTime: timeStr
@@ -2961,6 +3112,8 @@
         images: [],
         closedStatus: '',
         investorDeal: false,
+        pinnedRank: 0,
+        pinnedAt: 0,
         createdAt: isoNow,
         displayDate: isoNow.slice(0, 10),
         displayTime: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
@@ -3211,8 +3364,10 @@
         const token = (gh.token || '').trim();
         if (!owner || !repo || !token) return false;
 
-        const cleanList = (Array.isArray(properties) ? properties : []).filter(
-          p => p && p.id && !deletedPropertyIds.includes(p.id)
+        const cleanList = normalizePinnedRanksInList(
+          (Array.isArray(properties) ? properties : []).filter(
+            p => p && p.id && !deletedPropertyIds.includes(p.id)
+          )
         );
         const payload = {
           syncVersion: ver,
@@ -3428,9 +3583,11 @@
           ...deletedPropertyIds,
           ...(Array.isArray(winState.deletedPropertyIds) ? winState.deletedPropertyIds : [])
         ]));
-        properties = winState.properties
-          .map(normalizeBackupPropertyRecord)
-          .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+        properties = normalizePinnedRanksInList(
+          winState.properties
+            .map(normalizeBackupPropertyRecord)
+            .filter(p => p && p.id && !deletedPropertyIds.includes(p.id))
+        );
         if (Number(winState.syncVersion) > 0) {
           lastSyncVersion = Number(winState.syncVersion);
           window.__althabiForceMasterVersion = lastSyncVersion;
@@ -3445,17 +3602,21 @@
         if (rawProps) {
           const parsed = JSON.parse(rawProps);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            properties = parsed
-              .map(normalizeBackupPropertyRecord)
-              .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+            properties = normalizePinnedRanksInList(
+              parsed
+                .map(normalizeBackupPropertyRecord)
+                .filter(p => p && p.id && !deletedPropertyIds.includes(p.id))
+            );
             return;
           }
         }
       } catch (e) {}
 
-      properties = INITIAL_PROPERTIES
-        .map(normalizeBackupPropertyRecord)
-        .filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+      properties = normalizePinnedRanksInList(
+        INITIAL_PROPERTIES
+          .map(normalizeBackupPropertyRecord)
+          .filter(p => p && p.id && !deletedPropertyIds.includes(p.id))
+      );
       savePropertiesToStorage(getCurrentSyncVersion());
     }
 
@@ -3497,8 +3658,10 @@
         const ver = bumpSyncVersion();
         masterAdminAuthoritativeLockUntil = Date.now() + 15000;
         const canonicalSnapshot = JSON.parse(JSON.stringify(
-          (Array.isArray(properties) ? properties : []).filter(
-            p => p && p.id && !deletedPropertyIds.includes(p.id)
+          normalizePinnedRanksInList(
+            (Array.isArray(properties) ? properties : []).filter(
+              p => p && p.id && !deletedPropertyIds.includes(p.id)
+            )
           )
         ));
         properties = canonicalSnapshot;
@@ -3569,7 +3732,9 @@
       const snap = Array.isArray(list) ? list[idx] : null;
       if (!snap || !Array.isArray(snap.properties)) return;
       deletedPropertyIds = Array.isArray(snap.deletedPropertyIds) ? [...snap.deletedPropertyIds] : [];
-      properties = snap.properties.map(normalizeBackupPropertyRecord).filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+      properties = normalizePinnedRanksInList(
+        snap.properties.map(normalizeBackupPropertyRecord).filter(p => p && p.id && !deletedPropertyIds.includes(p.id))
+      );
       triggerInstantFullSync(true).catch(() => {});
       renderProperties();
       renderBackupSnapshotsUi();
@@ -3648,7 +3813,9 @@
             return;
           }
           deletedPropertyIds = Array.isArray(parsed.deletedPropertyIds) ? parsed.deletedPropertyIds : [];
-          properties = list.map(normalizeBackupPropertyRecord).filter(p => p && p.id && !deletedPropertyIds.includes(p.id));
+          properties = normalizePinnedRanksInList(
+            list.map(normalizeBackupPropertyRecord).filter(p => p && p.id && !deletedPropertyIds.includes(p.id))
+          );
           triggerInstantFullSync(true).catch(() => {});
           renderProperties();
           renderBackupSnapshotsUi();
@@ -3685,7 +3852,9 @@
         console.warn('استعادة آمنة أثناء تهيئة المنصة:', err);
         try {
           if (!Array.isArray(properties) || properties.length === 0) {
-            properties = INITIAL_PROPERTIES.map(normalizeBackupPropertyRecord).filter(Boolean);
+            properties = normalizePinnedRanksInList(
+              INITIAL_PROPERTIES.map(normalizeBackupPropertyRecord).filter(Boolean)
+            );
           }
           renderProperties();
         } catch (e) {}
