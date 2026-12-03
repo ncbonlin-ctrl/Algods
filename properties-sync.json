@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796299875668,
-  "updatedAt": "2026-12-03T12:11:15.710Z",
+  "syncVersion": 1796300637729,
+  "updatedAt": "2026-12-03T12:23:57.780Z",
   "properties": [
     {
       "id": "prop-voice-1796299748258-uvrr",
@@ -14,8 +14,16 @@
       "phone": "0914664430",
       "ownerName": "ابلة مهيبة",
       "ownerPhone": "0925150326",
-      "description": "فيلا للبيع مقابل صاله الهناء الحي السكني المقابل لها بالقرب من جامع غبين الفيلا ثلاثه ادوار نظام مناسيب بنا حديث قواعد وكاتينه اسس متينه والمواد المستخدمه في البناء والتشطيب درجه اولى الشارع والمقسم معظم بناؤه فيلات ومباني راقيه السعر مليون ونصف",
-      "images": [],
+      "description": "فيلا للبيع مقابل صاله الهناء الحي السكني المقابل لها بالقرب من جامع غبين الفيلا ثلاثه ادوار نظام مناسيب بنا حديث قواعد وكاتينه اسس متينه والمواد المستخدمه في البناء والتشطيب درجه اولى الشارع والمقسم معظم بناؤه فيلات ومباني راقيه السعر مليون ونصف ملاحظه نتاسف على ردائت التصوير لان اللقطات اخذت من مقطع فيديو",
+      "images": [
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796300628/gadykiapxzvsjdmrzpvp.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796300629/edroqc2rdtobxtyf4t5z.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796300630/docagrqx8p1wdm2pwgid.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796300631/vbaip4qyylwctkltafmx.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796300631/pnigqjxzjvfwbcsvi4kj.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796300632/aijw4lgz2heh9ibzh5ra.jpg",
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796300633/ds7ecbmn9nfnbq2jtjmf.jpg"
+      ],
       "closedStatus": "",
       "investorDeal": false,
       "pinnedRank": 0,
