@@ -350,38 +350,6 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #c29132;
     }
-
-    /* شريط سفلي عائم لتحميل التطبيق */
-    #althabi-floating-app-bar {
-      display: none;
-      position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 24px);
-      max-width: 500px;
-      background: rgba(6, 39, 31, 0.97);
-      backdrop-filter: blur(12px);
-      color: #ffffff;
-      border: 1px solid rgba(239, 208, 133, 0.65);
-      border-radius: 20px;
-      padding: 12px 14px;
-      box-shadow: 0 18px 40px rgba(4, 29, 23, 0.35), 0 0 0 1px rgba(221, 176, 77, 0.25);
-      z-index: 80;
-      cursor: pointer;
-      animation: althabiSlideUp 0.35s ease-out;
-    }
-
-    @keyframes althabiSlideUp {
-      from {
-        opacity: 0;
-        transform: translate(-50%, 24px);
-      }
-      to {
-        opacity: 1;
-        transform: translate(-50%, 0);
-      }
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col selection:bg-goldLuxury-300 selection:text-emeraldLuxury-950">
@@ -728,34 +696,6 @@
     </div>
   </footer>
 
-  <!-- شريط سفلي عائم لتحميل التطبيق -->
-  <div id="althabi-floating-app-bar" role="region" aria-label="تحميل تطبيق مكتب الطبي للعقارات">
-    <div class="flex items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-11 h-11 rounded-2xl bg-emeraldLuxury-800 border border-goldLuxury-400/70 flex items-center justify-center shrink-0 text-goldLuxury-300">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-        </div>
-        <div class="min-w-0">
-          <p class="text-xs sm:text-sm font-black text-white truncate">تطبيق مكتب الطبي للعقارات</p>
-          <p id="althabi-floating-sub" class="text-[11px] font-bold text-goldLuxury-300 truncate">اضغط هنا للتحميل المباشر إلى جهازك</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-1.5 shrink-0">
-        <a id="althabi-floating-download-btn" href="https://easyfileupload.io/d/5DgaCk98" target="_blank" rel="noopener noreferrer" class="btn-shine px-3.5 py-2 rounded-xl bg-gradient-to-l from-goldLuxury-400 via-goldLuxury-300 to-goldLuxury-400 text-emeraldLuxury-950 text-xs font-black border border-goldLuxury-500 whitespace-nowrap">
-          تحميل
-        </a>
-        <button id="althabi-floating-close-btn" type="button" aria-label="إغلاق الشريط" class="w-8 h-8 rounded-full bg-white/10 hover:bg-rose-600 text-white font-black text-sm flex items-center justify-center cursor-pointer transition">
-          ✕
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- نافذة تسجيل دخول المشرف -->
   <div id="admin-login-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeAdminLoginModal()">
     <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden border border-sandWarm-200 shadow-2xl animate-fade-up" onclick="event.stopPropagation()">
@@ -1082,64 +1022,7 @@
     const GH_BRIDGE_KEY = 'althabi_gh_bridge_v2026';
     const CLD_CLOUD_KEY = 'althabi_cld_cloud_v2026';
     const ADMIN_AUTH_KEY = 'althabi_admin_auth_v2026';
-    const APP_DOWNLOAD_URL = 'https://easyfileupload.io/d/5DgaCk98';
     const MAX_PINNED_TOP_ADS = 5;
-
-    function initFloatingAppDownloadBar() {
-      const bar = document.getElementById('althabi-floating-app-bar');
-      const linkBtn = document.getElementById('althabi-floating-download-btn');
-      const closeBtn = document.getElementById('althabi-floating-close-btn');
-      const subEl = document.getElementById('althabi-floating-sub');
-      if (!bar) return;
-
-      if (linkBtn) {
-        linkBtn.href = APP_DOWNLOAD_URL;
-      }
-
-      const ua = navigator.userAgent || '';
-      if (subEl) {
-        if (/Android/i.test(ua)) {
-          subEl.textContent = 'متوفر لأجهزة Android — اضغط للتحميل الآن';
-        } else if (/iPhone|iPad|iPod/i.test(ua)) {
-          subEl.textContent = 'متوفر لأجهزة iPhone / iPad — اضغط للتحميل الآن';
-        } else {
-          subEl.textContent = 'اضغط هنا لتحميل التطبيق مباشرة إلى جهازك';
-        }
-      }
-
-      if (sessionStorage.getItem('althabi_app_bar_dismissed') === '1') {
-        return;
-      }
-
-      const triggerDirectAppDownload = () => {
-        try {
-          window.open(APP_DOWNLOAD_URL, '_blank', 'noopener,noreferrer');
-        } catch (e) {
-          window.location.href = APP_DOWNLOAD_URL;
-        }
-      };
-
-      bar.addEventListener('click', (e) => {
-        if (e.target && (e.target.closest('#althabi-floating-close-btn') || e.target.closest('#althabi-floating-download-btn'))) {
-          return;
-        }
-        triggerDirectAppDownload();
-      });
-
-      if (closeBtn) {
-        closeBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          bar.style.display = 'none';
-          sessionStorage.setItem('althabi_app_bar_dismissed', '1');
-        });
-      }
-
-      setTimeout(() => {
-        if (sessionStorage.getItem('althabi_app_bar_dismissed') !== '1') {
-          bar.style.display = 'block';
-        }
-      }, 600);
-    }
 
     const DEFAULT_FB_CONFIG = {
       projectId: 'althabi-sync-2026',
@@ -2268,6 +2151,7 @@
       const currentRank = normalizePinnedRankValue(properties[idx].pinnedRank);
 
       if (currentRank > 0) {
+        // استعادة البطاقة إلى وضعها السابق وإعادة ترتيب بقية المثبتات تصاعدياً
         properties[idx] = {
           ...properties[idx],
           pinnedRank: 0,
@@ -2293,6 +2177,7 @@
         return;
       }
 
+      // جعل البطاقة الجديدة في المرتبة الأولى (#1) ورفع بقية المثبتات مرتبة واحدة للأسفل
       const nowStamp = Date.now();
       properties = properties.map((item, i) => {
         if (i === idx) {
@@ -3958,7 +3843,6 @@
         updateLastSyncIndicator();
         initCrossBrowserSync();
         bindLiveAdminMutationWatchers();
-        initFloatingAppDownloadBar();
         if (!IS_ISOLATED_PREVIEW_MODE) {
           pullLatestFromSharedCloudLive().catch(() => {});
           pullLatestFromFirestoreLive(false).catch(() => {});
