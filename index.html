@@ -163,6 +163,24 @@
       left: 140%;
     }
 
+    @keyframes goldSweepGlow {
+      0% {
+        transform: translateX(120%);
+        opacity: 0.35;
+      }
+      50% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateX(-120%);
+        opacity: 0.35;
+      }
+    }
+
+    .gold-sweep-bar {
+      animation: goldSweepGlow 2.4s ease-in-out infinite;
+    }
+
     @keyframes amberOrangeBoxGlow {
       0%, 100% {
         box-shadow: 0 0 10px rgba(245, 158, 11, 0.55), 0 0 20px rgba(249, 115, 22, 0.32), inset 0 0 8px rgba(250, 204, 21, 0.35);
@@ -170,6 +188,53 @@
       50% {
         box-shadow: 0 0 18px rgba(250, 204, 21, 0.88), 0 0 32px rgba(249, 115, 22, 0.62), inset 0 0 14px rgba(249, 115, 22, 0.5);
       }
+    }
+
+    @keyframes frameWaveShift {
+      0% {
+        background-position: 0% 50%;
+        border-radius: 16px 20px 15px 19px;
+      }
+      50% {
+        background-position: 100% 50%;
+        border-radius: 20px 15px 19px 16px;
+      }
+      100% {
+        background-position: 0% 50%;
+        border-radius: 16px 20px 15px 19px;
+      }
+    }
+
+    .amber-orange-glow-frame {
+      padding: 2px;
+      background: linear-gradient(120deg, #facc15, #f97316, #fde047, #ea580c, #facc15);
+      background-size: 260% 260%;
+      animation: amberOrangeBoxGlow 2.4s ease-in-out infinite, frameWaveShift 3.2s ease-in-out infinite;
+    }
+
+    .amber-orange-inner-box {
+      background: linear-gradient(90deg, rgba(254, 249, 195, 0.98) 0%, rgba(255, 237, 213, 0.98) 50%, rgba(254, 249, 195, 0.98) 100%);
+      border-radius: inherit;
+    }
+
+    .investor-edge-banner-frame {
+      padding: 2px;
+      background: linear-gradient(120deg, #facc15, #f97316, #fde047, #ea580c, #facc15);
+      background-size: 260% 260%;
+      animation: amberOrangeBoxGlow 2.2s ease-in-out infinite, frameWaveShift 3s ease-in-out infinite;
+    }
+
+    .investor-edge-banner-inner {
+      background: linear-gradient(90deg, rgba(254, 240, 138, 0.99) 0%, rgba(253, 186, 116, 0.99) 50%, rgba(254, 240, 138, 0.99) 100%);
+    }
+
+    .amber-orange-glow-box {
+      background: linear-gradient(90deg, rgba(254, 240, 138, 0.96) 0%, rgba(253, 186, 116, 0.96) 50%, rgba(254, 240, 138, 0.96) 100%);
+      animation: amberOrangeBoxGlow 2.4s ease-in-out infinite;
+    }
+
+    .gold-glow-line {
+      box-shadow: 0 0 10px rgba(239, 208, 133, 0.9), 0 0 20px rgba(221, 176, 77, 0.55);
     }
 
     @keyframes glowCenterSplitLeft {
@@ -484,7 +549,7 @@
         من لديه عقار يريد بيعه أو إيجاره أو استبداله يتواصل معنا على الواتساب، يبعث بيانات العقار وسوف نتواصل معه
       </p>
 
-      <a href="https://wa.me/218914664430?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D9%83%D8%AA%D8%A8%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%20%D9%84%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%B9%D9%82%D8%A7%D8%B1%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D9%87%20%28%D8%A8%D9%8A%D8%B9%20%D8%A3%D9%88%20%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D8%A3%D9%88%20%D8%A7%D8%B3%D8%AA%D8%A8%D8%AF%D8%A7%D8%AA%29." target="_blank" rel="noopener noreferrer" class="btn-shine inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/40 font-black text-sm sm:text-base shadow-lg transition active:scale-95">
+      <a href="https://wa.me/218914664430?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D9%83%D8%AA%D8%A8%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%20%D9%84%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%B9%D9%82%D8%A7%D8%B1%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D9%87%20%28%D8%A8%D9%8A%D8%B9%20%D8%A3%D9%88%20%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D8%A3%D9%88%20%D8%A7%D8%B3%D8%AA%D8%A8%D8%AF%D8%A7%D9%84%29." target="_blank" rel="noopener noreferrer" class="btn-shine inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/40 font-black text-sm sm:text-base shadow-lg transition active:scale-95">
         <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
         </svg>
@@ -977,6 +1042,8 @@
     const GH_BRIDGE_KEY = 'althabi_gh_bridge_v2026';
     const CLD_CLOUD_KEY = 'althabi_cld_cloud_v2026';
     const ADMIN_AUTH_KEY = 'althabi_admin_auth_v2026';
+    const CLOUD_VIEWS_CACHE_KEY = 'althabi_property_views_v1';
+    const CLOUD_VIEWS_BLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385217';
     const MAX_PINNED_TOP_ADS = 5;
 
     const DEFAULT_FB_CONFIG = {
@@ -1004,12 +1071,204 @@
       deletedIds: []
     };
 
-    function getPropertyViewsCount(prop) {
-      const v = Number(prop?.views);
-      return Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+    let cloudViewsMap = {};
+    let activeOpenedDetailPropId = '';
+    let activeDetailViewCounted = false;
+    let liveViewsPollTimer = null;
+
+    function loadCloudViewsMapFromStorage() {
+      try {
+        const raw = localStorage.getItem(CLOUD_VIEWS_CACHE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            cloudViewsMap = parsed;
+          }
+        }
+      } catch (e) {}
     }
 
-    // مزامنة فورية لحظية لأي زائر ومن أي متصفح عند الضغط على زر "عرض التفاصيل"
+    function saveCloudViewsMapToStorage() {
+      try {
+        localStorage.setItem(CLOUD_VIEWS_CACHE_KEY, JSON.stringify(cloudViewsMap));
+      } catch (e) {}
+    }
+
+    function getPropertyViewsCount(prop) {
+      const id = String(prop?.id || '').trim();
+      const propViews = Number(prop?.views);
+      const baseVal = Number.isFinite(propViews) && propViews >= 0 ? Math.floor(propViews) : 0;
+      const cloudVal = id && Number.isFinite(Number(cloudViewsMap[id])) ? Math.floor(Number(cloudViewsMap[id])) : 0;
+      return Math.max(baseVal, cloudVal);
+    }
+
+    async function pushSinglePropertyViewToCloud(propId, nextTotalCount) {
+      const cleanId = String(propId || '').trim();
+      if (!cleanId || IS_ISOLATED_PREVIEW_MODE) return;
+
+      cloudViewsMap[cleanId] = Math.max(Number(cloudViewsMap[cleanId]) || 0, nextTotalCount);
+      saveCloudViewsMapToStorage();
+
+      let fb = {};
+      try {
+        fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+      } catch (e) {}
+      const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-sync-2026').trim();
+      const apiKey = sanitizeFirebaseApiKey(fb.apiKey || '');
+      const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `?key=${encodeURIComponent(apiKey)}` : '';
+
+      const tasks = [];
+
+      if (projectId) {
+        const viewDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/property_views/${encodeURIComponent(cleanId)}${keyQuery}`;
+        const commitUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents:commit${keyQuery}`;
+        const docPath = `projects/${projectId}/databases/(default)/documents/property_views/${cleanId}`;
+
+        tasks.push(
+          safeFetchWithTimeout(commitUrl, {
+            method: 'POST',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              writes: [
+                {
+                  transform: {
+                    document: docPath,
+                    fieldTransforms: [
+                      {
+                        fieldPath: 'views',
+                        increment: { integerValue: '1' }
+                      }
+                    ]
+                  }
+                }
+              ]
+            })
+          }, 4000).then(async (res) => {
+            if (res && res.ok) return true;
+            const patchRes = await safeFetchWithTimeout(viewDocUrl, {
+              method: 'PATCH',
+              keepalive: true,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                fields: {
+                  views: { integerValue: String(cloudViewsMap[cleanId]) },
+                  updatedAt: { stringValue: new Date().toISOString() }
+                }
+              })
+            }, 4000);
+            return Boolean(patchRes && patchRes.ok);
+          }).catch(() => false)
+        );
+      }
+
+      tasks.push(
+        (async () => {
+          try {
+            let remoteViews = {};
+            const getRes = await safeFetchWithTimeout(`${CLOUD_VIEWS_BLOB_URL}?_t=${Date.now()}`, {
+              cache: 'no-store',
+              headers: { 'Accept': 'application/json' }
+            }, 3000);
+            if (getRes && getRes.ok) {
+              const json = await getRes.json().catch(() => null);
+              if (json && typeof json.views === 'object') {
+                remoteViews = json.views;
+              }
+            }
+            const mergedViews = { ...remoteViews };
+            Object.keys(cloudViewsMap).forEach(k => {
+              mergedViews[k] = Math.max(Number(mergedViews[k]) || 0, Number(cloudViewsMap[k]) || 0);
+            });
+            const remoteCurrent = Number(remoteViews[cleanId]) || 0;
+            mergedViews[cleanId] = Math.max(remoteCurrent + 1, cloudViewsMap[cleanId]);
+            cloudViewsMap = mergedViews;
+            saveCloudViewsMapToStorage();
+
+            await safeFetchWithTimeout(CLOUD_VIEWS_BLOB_URL, {
+              method: 'PUT',
+              keepalive: true,
+              headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+              },
+              body: JSON.stringify({
+                updatedAt: new Date().toISOString(),
+                views: mergedViews
+              })
+            }, 3500);
+          } catch (err) {}
+        })()
+      );
+
+      await Promise.allSettled(tasks);
+    }
+
+    async function pullAllPropertyViewsFromCloud() {
+      if (IS_ISOLATED_PREVIEW_MODE) return;
+      let changed = false;
+
+      try {
+        let fb = {};
+        try {
+          fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
+        } catch (e) {}
+        const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-sync-2026').trim();
+        const apiKey = sanitizeFirebaseApiKey(fb.apiKey || '');
+        const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `key=${encodeURIComponent(apiKey)}&` : '';
+
+        if (projectId) {
+          const listUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/property_views?pageSize=200&${keyQuery}_t=${Date.now()}`;
+          const res = await safeFetchWithTimeout(listUrl, { cache: 'no-store' }, 3000);
+          if (res && res.ok) {
+            const data = await res.json().catch(() => null);
+            const docs = Array.isArray(data?.documents) ? data.documents : [];
+            docs.forEach(doc => {
+              const nameParts = String(doc?.name || '').split('/');
+              const docId = decodeURIComponent(nameParts[nameParts.length - 1] || '').trim();
+              const val = Number(doc?.fields?.views?.integerValue || doc?.fields?.views?.doubleValue || 0) || 0;
+              if (docId && val > (Number(cloudViewsMap[docId]) || 0)) {
+                cloudViewsMap[docId] = Math.floor(val);
+                changed = true;
+              }
+            });
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const res = await safeFetchWithTimeout(`${CLOUD_VIEWS_BLOB_URL}?_t=${Date.now()}`, {
+          cache: 'no-store',
+          headers: { 'Accept': 'application/json' }
+        }, 3000);
+        if (res && res.ok) {
+          const data = await res.json().catch(() => null);
+          const viewsObj = data && typeof data.views === 'object' ? data.views : null;
+          if (viewsObj) {
+            Object.keys(viewsObj).forEach(k => {
+              const val = Number(viewsObj[k]) || 0;
+              if (val > (Number(cloudViewsMap[k]) || 0)) {
+                cloudViewsMap[k] = Math.floor(val);
+                changed = true;
+              }
+            });
+          }
+        }
+      } catch (e) {}
+
+      if (changed) {
+        saveCloudViewsMapToStorage();
+        properties = properties.map(p => ({
+          ...p,
+          views: getPropertyViewsCount(p)
+        }));
+        savePropertiesToStorage(getCurrentSyncVersion());
+        if (isAdminLoggedIn) {
+          renderProperties();
+        }
+      }
+    }
+
     function recordPropertyView(propId) {
       const cleanId = String(propId || '').trim();
       if (!cleanId) return;
@@ -1017,29 +1276,35 @@
       if (idx === -1) return;
 
       const currentViews = getPropertyViewsCount(properties[idx]);
+      const nextViews = currentViews + 1;
+      cloudViewsMap[cleanId] = nextViews;
+      saveCloudViewsMapToStorage();
+
       properties[idx] = {
         ...properties[idx],
-        views: currentViews + 1
+        views: nextViews
       };
 
-      const ver = bumpSyncVersion();
+      const ver = getCurrentSyncVersion();
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
-      updateLastSyncIndicator();
 
       if (isAdminLoggedIn) {
         renderProperties();
       }
 
-      if (!IS_ISOLATED_PREVIEW_MODE) {
-        pushLatestToSharedCloudLive(ver).catch(() => {});
-        pushLatestToFirestoreLive(ver).catch(() => {});
-      }
+      pushSinglePropertyViewToCloud(cleanId, nextViews).catch(() => {});
     }
 
     function handleCardSurfaceClick(event, propId) {
-      if (!event || !event.target) return;
-      if (event.target.closest('a, button')) return;
+      if (!event || !event.target) {
+        recordPropertyView(propId);
+        return;
+      }
+      if (event.target.closest('a, button')) {
+        return;
+      }
+      recordPropertyView(propId);
     }
 
     function normalizePinnedRankValue(rawRank) {
@@ -1220,11 +1485,13 @@
     let liveFirestorePollTimer = null;
     let liveGitHubPollTimer = null;
     let liveSharedCloudPollTimer = null;
+    let liveFirestoreWriteTimer = null;
     let lastSyncVersion = 0;
     let lastAppliedRemoteSignature = '';
     const SHARED_SYNC_JSONBLOB_CREATE_URL = 'https://jsonblob.com/api/jsonBlob';
     const SHARED_SYNC_JSONBLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385216';
     const SHARED_SYNC_RTDB_URL = 'https://althabi-real-estate-default-rtdb.firebaseio.com/althabi_master_state.json';
+    const SHARED_SYNC_RTDB_BACKUP_URL = 'https://althabi-properties-preset-default-rtdb.firebaseio.com/althabi_master_state.json';
     const SHARED_SYNC_UNIVERSAL_STORE = 'https://api.restful-api.dev/objects';
     const SHARED_SYNC_KVDB_URL = 'https://kvdb.io/A2x9KmPqR7vN4wL8tY3zB6/althabi_master_state';
     const SHARED_SYNC_NPOINT_CREATE_URL = 'https://api.npoint.io';
@@ -1263,6 +1530,7 @@
 
     const UNIFIED_SINGLE_CLOUD_BLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385216';
     const UNIFIED_RTDB_FALLBACK_URL = 'https://althabi-sync-2026-default-rtdb.firebaseio.com/althabi_master_state.json';
+    const UNIFIED_FIRESTORE_PROJECT = 'althabi-sync-2026';
 
     function extractSyncEndpointFromUrlHash() {
       try {
@@ -1500,6 +1768,7 @@
       if (icon) icon.classList.add('animate-spin');
       try {
         await syncAllPropertiesNow();
+        await pullAllPropertyViewsFromCloud();
         await runComprehensiveSyncDiagnostic(true);
       } finally {
         if (icon) icon.classList.remove('animate-spin');
@@ -1641,6 +1910,9 @@
       if (!Array.isArray(remoteList)) return;
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
+      if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer <= currentVer) return;
+      const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
+      if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer) return;
 
       const mergedDeleted = Array.from(new Set([
         ...(Array.isArray(deletedPropertyIds) ? deletedPropertyIds : []),
@@ -1648,40 +1920,34 @@
         ...EXTRACTED_BACKUP_BUNDLE.deletedIds
       ]));
 
+      if (currentVer > 0 && incomingVer > 0 && incomingVer < currentVer) {
+        return;
+      }
+
       const localViewsMap = new Map(
         (Array.isArray(properties) ? properties : []).map(p => [String(p.id), getPropertyViewsCount(p)])
       );
-
-      const hasHigherRemoteViews = remoteList.some(raw => {
-        const norm = normalizeBackupPropertyRecord(raw);
-        if (!norm || !norm.id) return false;
-        return getPropertyViewsCount(norm) > (localViewsMap.get(String(norm.id)) || 0);
-      });
-
-      if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer <= currentVer && !hasHigherRemoteViews) {
-        return;
-      }
-
-      const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
-      if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer && !hasHigherRemoteViews) {
-        return;
-      }
 
       const filtered = normalizePinnedRanksInList(
         remoteList
           .map(normalizeBackupPropertyRecord)
           .filter(p => p && p.id && !mergedDeleted.includes(p.id))
-          .map(p => ({
-            ...p,
-            views: Math.max(getPropertyViewsCount(p), localViewsMap.get(String(p.id)) || 0)
-          }))
+          .map(p => {
+            const bestViews = Math.max(getPropertyViewsCount(p), localViewsMap.get(String(p.id)) || 0);
+            cloudViewsMap[String(p.id)] = bestViews;
+            return {
+              ...p,
+              views: bestViews
+            };
+          })
       );
+      saveCloudViewsMapToStorage();
 
       const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), normalizePinnedRankValue(x.pinnedRank), getPropertyViewsCount(x), (x.images || []).join('|')]));
       const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), normalizePinnedRankValue(x.pinnedRank), getPropertyViewsCount(x), (x.images || []).join('|')]));
       const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}`;
 
-      const effectiveVer = Math.max(incomingVer, currentVer);
+      const effectiveVer = incomingVer > 0 ? Math.max(incomingVer, currentVer) : currentVer;
       deletedPropertyIds = mergedDeleted;
       properties = filtered;
       lastSyncVersion = effectiveVer;
@@ -1783,6 +2049,17 @@
       } catch (e) {
         return '';
       }
+    }
+
+    function setCustomCloudEndpoint(url) {
+      try {
+        const clean = String(url || '').trim();
+        if (clean) {
+          localStorage.setItem(SHARED_SYNC_ENDPOINT_KEY, clean);
+        } else {
+          localStorage.removeItem(SHARED_SYNC_ENDPOINT_KEY);
+        }
+      } catch (e) {}
     }
 
     function getActiveCloudEndpoints() {
@@ -2403,7 +2680,7 @@
                   isAdminLoggedIn
                     ? `
                       <div class="pt-2 border-t border-sandWarm-100 space-y-1.5">
-                        <button type="button" data-views-badge-id="${escapeHtml(prop.id)}" class="w-full py-2 px-3 rounded-xl bg-emeraldLuxury-950 text-goldLuxury-300 border border-goldLuxury-400/50 text-[11px] font-black flex items-center justify-center gap-1.5 cursor-default">
+                        <button type="button" onclick="pullAllPropertyViewsFromCloud()" title="تحديث عدد المشاهدات من السحابة الآن" class="w-full py-2 px-3 rounded-xl bg-emeraldLuxury-950 hover:bg-emeraldLuxury-900 text-goldLuxury-300 border border-goldLuxury-400/50 text-[11px] font-black flex items-center justify-center gap-1.5 cursor-pointer transition">
                           <span>مشاهدات: ${viewsCount} مشاهدة</span>
                         </button>
                         <button type="button" onclick="toggleTopSpotlightPin('${escapeHtml(prop.id)}')" class="w-full py-2 px-3 rounded-xl text-[11px] font-black transition cursor-pointer flex items-center justify-center gap-1.5 border ${
@@ -2820,8 +3097,12 @@
     }
 
     function openPropertyDetailModal(propId) {
-      recordPropertyView(propId);
-      const prop = properties.find(p => p.id === propId);
+      const cleanId = String(propId || '').trim();
+      activeOpenedDetailPropId = cleanId;
+      activeDetailViewCounted = true;
+      recordPropertyView(cleanId);
+
+      const prop = properties.find(p => p.id === cleanId);
       const modal = document.getElementById('property-detail-modal');
       const box = document.getElementById('property-detail-content');
       if (!prop || !modal || !box) return;
@@ -2910,6 +3191,17 @@
     }
 
     function closePropertyDetailModal() {
+      if (activeOpenedDetailPropId && !activeDetailViewCounted) {
+        recordPropertyView(activeOpenedDetailPropId);
+      } else if (activeOpenedDetailPropId) {
+        const currentTotal = Number(cloudViewsMap[activeOpenedDetailPropId]) || 0;
+        if (currentTotal > 0) {
+          pushSinglePropertyViewToCloud(activeOpenedDetailPropId, currentTotal).catch(() => {});
+        }
+      }
+      activeOpenedDetailPropId = '';
+      activeDetailViewCounted = false;
+
       const modal = document.getElementById('property-detail-modal');
       if (modal) {
         modal.classList.add('hidden');
@@ -3150,6 +3442,7 @@
       renderProperties();
       updateLastSyncIndicator();
       if (isAdminLoggedIn) {
+        pullAllPropertyViewsFromCloud().catch(() => {});
         runComprehensiveSyncDiagnostic(false).catch(() => {});
       }
     }
@@ -3440,6 +3733,10 @@
       } catch (e) {}
 
       window.addEventListener('storage', event => {
+        if (event.key === CLOUD_VIEWS_CACHE_KEY) {
+          loadCloudViewsMapFromStorage();
+          if (isAdminLoggedIn) renderProperties();
+        }
         if (
           event.key === STORAGE_KEY ||
           event.key === DELETED_IDS_KEY ||
@@ -3452,6 +3749,11 @@
       });
 
       if (IS_ISOLATED_PREVIEW_MODE) return;
+
+      if (liveViewsPollTimer) clearInterval(liveViewsPollTimer);
+      liveViewsPollTimer = setInterval(() => {
+        pullAllPropertyViewsFromCloud().catch(() => {});
+      }, 2000);
 
       if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
       liveSharedCloudPollTimer = setInterval(() => {
@@ -3469,6 +3771,7 @@
       }, 5000);
 
       window.addEventListener('focus', () => {
+        pullAllPropertyViewsFromCloud().catch(() => {});
         pullLatestFromSharedCloudLive().catch(() => {});
         pullLatestFromFirestoreLive(false).catch(() => {});
         pullLatestFromGitHubLive().catch(() => {});
@@ -3476,6 +3779,7 @@
 
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
+          pullAllPropertyViewsFromCloud().catch(() => {});
           pullLatestFromSharedCloudLive().catch(() => {});
           pullLatestFromFirestoreLive(false).catch(() => {});
           pullLatestFromGitHubLive().catch(() => {});
@@ -3501,6 +3805,7 @@
     async function pullLatestFromSharedCloudLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
+        if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         const endpoints = getActiveCloudEndpoints();
         let bestPacket = null;
 
@@ -3542,6 +3847,7 @@
     async function pullLatestFromGitHubLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
+        if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         let gh = {};
         try {
           gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
@@ -3567,6 +3873,8 @@
     }
 
     function loadPropertiesFromStorage() {
+      loadCloudViewsMapFromStorage();
+
       try {
         const rawDeleted = localStorage.getItem(DELETED_IDS_KEY);
         const parsedDeleted = rawDeleted ? JSON.parse(rawDeleted) : [];
@@ -3846,6 +4154,7 @@
         initCrossBrowserSync();
         bindLiveAdminMutationWatchers();
         if (!IS_ISOLATED_PREVIEW_MODE) {
+          pullAllPropertyViewsFromCloud().catch(() => {});
           pullLatestFromSharedCloudLive().catch(() => {});
           pullLatestFromFirestoreLive(false).catch(() => {});
           pullLatestFromGitHubLive().catch(() => {});
