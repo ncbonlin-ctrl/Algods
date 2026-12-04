@@ -463,6 +463,25 @@
         </button>
       </div>
 
+      <!-- سجل زوار الموقع اليومي (للمشرف فقط) -->
+      <div id="admin-visitors-log-box" class="w-full bg-white/5 border border-goldLuxury-400/35 rounded-2xl p-3.5 text-right space-y-2.5 text-[11px]">
+        <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+          <span class="font-black text-goldLuxury-300">سجل زوار الموقع اليومي</span>
+          <span id="visitors-today-date-badge" class="text-[10px] text-emeraldLuxury-200 font-bold" dir="ltr">—</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="bg-emeraldLuxury-900/90 border border-white/10 rounded-xl p-2">
+            <p class="text-[10px] text-emeraldLuxury-200 font-bold">زوار اليوم</p>
+            <p id="visitors-today-count" class="text-base font-black text-goldLuxury-300 mt-0.5">0</p>
+          </div>
+          <div class="bg-emeraldLuxury-900/90 border border-white/10 rounded-xl p-2">
+            <p class="text-[10px] text-emeraldLuxury-200 font-bold">إجمالي الزوار</p>
+            <p id="visitors-total-count" class="text-base font-black text-emerald-300 mt-0.5">0</p>
+          </div>
+        </div>
+        <div id="visitors-daily-log-list" class="space-y-1 max-h-36 overflow-y-auto font-bold"></div>
+      </div>
+
       <!-- تقرير الفحص المباشر للقنوات السحابية (Firestore / Firebase / GitHub / Cloud) -->
       <div id="sync-diagnostic-report-box" class="w-full bg-emeraldLuxury-900/90 border border-goldLuxury-400/35 rounded-2xl p-3.5 text-right space-y-2 text-[11px]">
         <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
@@ -1042,6 +1061,8 @@
     const GH_BRIDGE_KEY = 'althabi_gh_bridge_v2026';
     const CLD_CLOUD_KEY = 'althabi_cld_cloud_v2026';
     const ADMIN_AUTH_KEY = 'althabi_admin_auth_v2026';
+    const VISITORS_LOG_KEY = 'althabi_daily_visitors_log_v2026';
+    const VISITOR_SESSION_DAY_KEY = 'althabi_visitor_counted_day_v2026';
     const MAX_PINNED_TOP_ADS = 5;
 
     const DEFAULT_FB_CONFIG = {
@@ -1068,6 +1089,106 @@
     const EXTRACTED_BACKUP_BUNDLE = {
       deletedIds: []
     };
+
+    let dailyVisitorsLog = {};
+
+    function getTodayDateKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function normalizeDailyVisitorsLog(raw) {
+      if (!raw || typeof raw !== 'object') return {};
+      const clean = {};
+      Object.keys(raw).forEach(dateKey => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) {
+          const cnt = Math.max(0, Math.floor(Number(raw[dateKey]) || 0));
+          clean[dateKey] = cnt;
+        }
+      });
+      return clean;
+    }
+
+    function mergeDailyVisitorsLogs(localMap, remoteMap) {
+      const a = normalizeDailyVisitorsLog(localMap);
+      const b = normalizeDailyVisitorsLog(remoteMap);
+      const merged = {};
+      const allKeys = Array.from(new Set([...Object.keys(a), ...Object.keys(b)]));
+      allKeys.forEach(k => {
+        merged[k] = Math.max(a[k] || 0, b[k] || 0);
+      });
+      return merged;
+    }
+
+    function saveDailyVisitorsLogToStorage() {
+      try {
+        localStorage.setItem(VISITORS_LOG_KEY, JSON.stringify(dailyVisitorsLog));
+      } catch (e) {}
+    }
+
+    function renderVisitorsLogUi() {
+      const todayKey = getTodayDateKey();
+      const todayBadge = document.getElementById('visitors-today-date-badge');
+      const todayEl = document.getElementById('visitors-today-count');
+      const totalEl = document.getElementById('visitors-total-count');
+      const listEl = document.getElementById('visitors-daily-log-list');
+
+      const entries = Object.entries(normalizeDailyVisitorsLog(dailyVisitorsLog))
+        .sort((a, b) => b[0].localeCompare(a[0]));
+
+      const todayCount = entries.find(([k]) => k === todayKey)?.[1] || 0;
+      const totalCount = entries.reduce((sum, [, cnt]) => sum + (Number(cnt) || 0), 0);
+
+      if (todayBadge) todayBadge.textContent = todayKey;
+      if (todayEl) todayEl.textContent = String(todayCount);
+      if (totalEl) totalEl.textContent = String(totalCount);
+
+      if (listEl) {
+        if (!entries.length) {
+          listEl.innerHTML = '<p class="text-[11px] text-emeraldLuxury-200/75 text-center py-1">لا توجد زيارات مسجلة بعد</p>';
+        } else {
+          listEl.innerHTML = entries.map(([dateKey, cnt]) => {
+            const isToday = dateKey === todayKey;
+            return `
+              <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-emeraldLuxury-900/80 border ${isToday ? 'border-goldLuxury-400/50 text-goldLuxury-200' : 'border-white/10 text-emeraldLuxury-100'}">
+                <span dir="ltr">${escapeHtml(dateKey)}${isToday ? ' (اليوم)' : ''}</span>
+                <span class="font-black">${Number(cnt) || 0} زائر</span>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+    }
+
+    function recordDailyVisitorOnce() {
+      try {
+        const storedLog = JSON.parse(localStorage.getItem(VISITORS_LOG_KEY) || '{}');
+        dailyVisitorsLog = normalizeDailyVisitorsLog(storedLog);
+      } catch (e) {
+        dailyVisitorsLog = {};
+      }
+
+      const todayKey = getTodayDateKey();
+      let alreadyCountedToday = false;
+      try {
+        alreadyCountedToday = sessionStorage.getItem(VISITOR_SESSION_DAY_KEY) === todayKey;
+      } catch (e) {}
+
+      if (!alreadyCountedToday) {
+        dailyVisitorsLog[todayKey] = (Number(dailyVisitorsLog[todayKey]) || 0) + 1;
+        saveDailyVisitorsLogToStorage();
+        try {
+          sessionStorage.setItem(VISITOR_SESSION_DAY_KEY, todayKey);
+        } catch (e) {}
+        if (!IS_ISOLATED_PREVIEW_MODE) {
+          triggerInstantFullSync(true).catch(() => {});
+        }
+      }
+      renderVisitorsLogUi();
+    }
 
     function normalizePinnedRankValue(rawRank) {
       const n = Number(rawRank);
@@ -1347,7 +1468,7 @@
             'Content-Type': 'application/json',
             'Accept': 'application/json'
           },
-          body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [] })
+          body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [], visitorsLog: dailyVisitorsLog })
         }, 4500);
         if (createRes && createRes.ok) {
           const loc = createRes.headers.get('Location') || createRes.headers.get('location') || '';
@@ -1370,7 +1491,7 @@
             'Content-Type': 'application/json',
             'Accept': 'application/json'
           },
-          body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [] })
+          body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [], visitorsLog: dailyVisitorsLog })
         }, 4500);
         if (npRes && npRes.ok) {
           const npJson = await npRes.json().catch(() => null);
@@ -1482,7 +1603,8 @@
           syncVersion: ver,
           updatedAt: new Date().toISOString(),
           properties: cleanList,
-          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
+          deletedPropertyIds: Array.from(new Set(deletedPropertyIds)),
+          visitorsLog: normalizeDailyVisitorsLog(dailyVisitorsLog)
         };
 
         const targetBlob = await ensureWritableCloudBlobEndpoint(packet);
@@ -1565,6 +1687,7 @@
         properties = cleanList;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanList));
         localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(Array.from(new Set(deletedPropertyIds))));
+        localStorage.setItem(VISITORS_LOG_KEY, JSON.stringify(normalizeDailyVisitorsLog(dailyVisitorsLog)));
         localStorage.setItem('althabi_sync_version_v1', String(ver));
         persistUnifiedWindowState(ver);
       } catch (e) {}
@@ -1583,7 +1706,8 @@
             syncVersion: ver,
             updatedAt: new Date().toISOString(),
             properties: cleanList,
-            deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
+            deletedPropertyIds: Array.from(new Set(deletedPropertyIds)),
+            visitorsLog: normalizeDailyVisitorsLog(dailyVisitorsLog)
           });
         }
       } catch (e) {}
@@ -1627,7 +1751,8 @@
           syncVersion: ver,
           updatedAt: new Date().toISOString(),
           properties: cleanList,
-          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
+          deletedPropertyIds: Array.from(new Set(deletedPropertyIds)),
+          visitorsLog: normalizeDailyVisitorsLog(dailyVisitorsLog)
         });
         if (typeof window.name === 'string' && packet.length < 2500000) {
           const prevName = window.name.startsWith(WINDOW_NAME_STATE_PREFIX) ? '' : window.name;
@@ -1663,7 +1788,12 @@
       } catch (e) {}
     }
 
-    function applyIncomingRemoteState(remoteList, remoteDeleted, remoteVersion) {
+    function applyIncomingRemoteState(remoteList, remoteDeleted, remoteVersion, remoteVisitorsLog = null) {
+      if (remoteVisitorsLog && typeof remoteVisitorsLog === 'object') {
+        dailyVisitorsLog = mergeDailyVisitorsLogs(dailyVisitorsLog, remoteVisitorsLog);
+        saveDailyVisitorsLogToStorage();
+        renderVisitorsLogUi();
+      }
       if (!Array.isArray(remoteList)) return;
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
@@ -1689,7 +1819,7 @@
 
       const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), normalizePinnedRankValue(x.pinnedRank), (x.images || []).join('|')]));
       const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), normalizePinnedRankValue(x.pinnedRank), (x.images || []).join('|')]));
-      const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}`;
+      const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}:${JSON.stringify(dailyVisitorsLog)}`;
 
       const effectiveVer = incomingVer > 0 ? Math.max(incomingVer, currentVer) : currentVer;
       deletedPropertyIds = mergedDeleted;
@@ -1852,7 +1982,8 @@
           syncVersion: ver,
           updatedAt: new Date().toISOString(),
           properties: cleanList,
-          deletedPropertyIds: Array.from(new Set(deletedPropertyIds))
+          deletedPropertyIds: Array.from(new Set(deletedPropertyIds)),
+          visitorsLog: normalizeDailyVisitorsLog(dailyVisitorsLog)
         };
 
         const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `?key=${encodeURIComponent(apiKey)}` : '';
@@ -1923,7 +2054,7 @@
           const normalized = parsed.properties
             .map(normalizeBackupPropertyRecord)
             .filter(Boolean);
-          applyIncomingRemoteState(normalized, parsed.deletedPropertyIds, parsed.syncVersion);
+          applyIncomingRemoteState(normalized, parsed.deletedPropertyIds, parsed.syncVersion, parsed.visitorsLog);
           if (showFeedback) {
             showToast('تم سحب وتحديث البيانات مباشرة من Firestore', 'success');
           }
@@ -3162,6 +3293,7 @@
       if (panel) panel.classList.toggle('hidden', !isAdminLoggedIn);
 
       renderProperties();
+      renderVisitorsLogUi();
       updateLastSyncIndicator();
       if (isAdminLoggedIn) {
         runComprehensiveSyncDiagnostic(false).catch(() => {});
@@ -3391,7 +3523,8 @@
           syncVersion: ver,
           updatedAt: new Date().toISOString(),
           properties: cleanList,
-          deletedPropertyIds: [...deletedPropertyIds]
+          deletedPropertyIds: [...deletedPropertyIds],
+          visitorsLog: normalizeDailyVisitorsLog(dailyVisitorsLog)
         };
         const encodedContent = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
         const branches = ['main', 'master'];
@@ -3447,7 +3580,7 @@
           crossTabChannel.onmessage = event => {
             const msg = event?.data;
             if (msg && msg.type === 'PROPERTIES_SYNC_UPDATE') {
-              applyIncomingRemoteState(msg.properties, msg.deletedPropertyIds, msg.syncVersion);
+              applyIncomingRemoteState(msg.properties, msg.deletedPropertyIds, msg.syncVersion, msg.visitorsLog);
             }
           };
         }
@@ -3457,10 +3590,12 @@
         if (
           event.key === STORAGE_KEY ||
           event.key === DELETED_IDS_KEY ||
+          event.key === VISITORS_LOG_KEY ||
           event.key === 'althabi_sync_version_v1'
         ) {
           loadPropertiesFromStorage();
           renderProperties();
+          renderVisitorsLogUi();
           updateLastSyncIndicator();
         }
       });
@@ -3549,7 +3684,7 @@
           const normalized = bestPacket.properties
             .map(normalizeBackupPropertyRecord)
             .filter(Boolean);
-          applyIncomingRemoteState(normalized, bestPacket.deletedPropertyIds, bestPacket.syncVersion);
+          applyIncomingRemoteState(normalized, bestPacket.deletedPropertyIds, bestPacket.syncVersion, bestPacket.visitorsLog);
         }
       } catch (e) {}
     }
@@ -3575,7 +3710,7 @@
             const normalized = data.properties
               .map(normalizeBackupPropertyRecord)
               .filter(Boolean);
-            applyIncomingRemoteState(normalized, data.deletedPropertyIds, data.syncVersion);
+            applyIncomingRemoteState(normalized, data.deletedPropertyIds, data.syncVersion, data.visitorsLog);
             return;
           }
         }
@@ -3583,6 +3718,13 @@
     }
 
     function loadPropertiesFromStorage() {
+      try {
+        const rawVisitors = localStorage.getItem(VISITORS_LOG_KEY);
+        dailyVisitorsLog = normalizeDailyVisitorsLog(rawVisitors ? JSON.parse(rawVisitors) : {});
+      } catch (e) {
+        dailyVisitorsLog = {};
+      }
+
       try {
         const rawDeleted = localStorage.getItem(DELETED_IDS_KEY);
         const parsedDeleted = rawDeleted ? JSON.parse(rawDeleted) : [];
@@ -3597,6 +3739,9 @@
       const winState = readUnifiedWindowState();
       const storedVer = Number(localStorage.getItem('althabi_sync_version_v1') || '0') || 0;
       if (winState && Array.isArray(winState.properties) && (Number(winState.syncVersion) || 0) >= storedVer) {
+        if (winState.visitorsLog && typeof winState.visitorsLog === 'object') {
+          dailyVisitorsLog = mergeDailyVisitorsLogs(dailyVisitorsLog, winState.visitorsLog);
+        }
         deletedPropertyIds = Array.from(new Set([
           ...deletedPropertyIds,
           ...(Array.isArray(winState.deletedPropertyIds) ? winState.deletedPropertyIds : [])
@@ -3693,6 +3838,7 @@
         synced = synced || ghPushed;
 
         renderProperties();
+        renderVisitorsLogUi();
         updateLastSyncIndicator();
 
         showToast(
@@ -3855,9 +4001,11 @@
 
         purgeStaleCacheAndBuffers();
         loadPropertiesFromStorage();
+        recordDailyVisitorOnce();
         checkSavedAdminSession();
         updateFilterSortButtonsUi();
         renderProperties();
+        renderVisitorsLogUi();
         updateLastSyncIndicator();
         initCrossBrowserSync();
         bindLiveAdminMutationWatchers();
@@ -3875,6 +4023,7 @@
             );
           }
           renderProperties();
+          renderVisitorsLogUi();
         } catch (e) {}
       }
     }
