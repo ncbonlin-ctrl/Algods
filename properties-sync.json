@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796381529248,
-  "updatedAt": "2026-12-04T10:52:09.294Z",
+  "syncVersion": 1796381544037,
+  "updatedAt": "2026-12-04T10:52:24.080Z",
   "properties": [
     {
       "id": "prop-voice-1796381440330-1rzg",
@@ -9,7 +9,7 @@
       "deal": "بيع",
       "category": "فيلا",
       "location": "الفرناج بقرب شركة الساحل للحلويات",
-      "price": 1400000,
+      "price": 14000000,
       "currency": "د.ل",
       "phone": "0914664430",
       "ownerName": "غير محدد",
