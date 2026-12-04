@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>مكتب الطبي للعقارات</title>
+  <title>مكتب الطبي للعقارات | سكن يليق بروحك</title>
   <link rel="manifest" href="./manifest.json">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -1042,8 +1042,6 @@
     const GH_BRIDGE_KEY = 'althabi_gh_bridge_v2026';
     const CLD_CLOUD_KEY = 'althabi_cld_cloud_v2026';
     const ADMIN_AUTH_KEY = 'althabi_admin_auth_v2026';
-    const CLOUD_VIEWS_CACHE_KEY = 'althabi_property_views_v1';
-    const CLOUD_VIEWS_BLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385217';
     const MAX_PINNED_TOP_ADS = 5;
 
     const DEFAULT_FB_CONFIG = {
@@ -1070,242 +1068,6 @@
     const EXTRACTED_BACKUP_BUNDLE = {
       deletedIds: []
     };
-
-    let cloudViewsMap = {};
-    let activeOpenedDetailPropId = '';
-    let activeDetailViewCounted = false;
-    let liveViewsPollTimer = null;
-
-    function loadCloudViewsMapFromStorage() {
-      try {
-        const raw = localStorage.getItem(CLOUD_VIEWS_CACHE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            cloudViewsMap = parsed;
-          }
-        }
-      } catch (e) {}
-    }
-
-    function saveCloudViewsMapToStorage() {
-      try {
-        localStorage.setItem(CLOUD_VIEWS_CACHE_KEY, JSON.stringify(cloudViewsMap));
-      } catch (e) {}
-    }
-
-    function getPropertyViewsCount(prop) {
-      const id = String(prop?.id || '').trim();
-      const propViews = Number(prop?.views);
-      const baseVal = Number.isFinite(propViews) && propViews >= 0 ? Math.floor(propViews) : 0;
-      const cloudVal = id && Number.isFinite(Number(cloudViewsMap[id])) ? Math.floor(Number(cloudViewsMap[id])) : 0;
-      return Math.max(baseVal, cloudVal);
-    }
-
-    async function pushSinglePropertyViewToCloud(propId, nextTotalCount) {
-      const cleanId = String(propId || '').trim();
-      if (!cleanId || IS_ISOLATED_PREVIEW_MODE) return;
-
-      cloudViewsMap[cleanId] = Math.max(Number(cloudViewsMap[cleanId]) || 0, nextTotalCount);
-      saveCloudViewsMapToStorage();
-
-      let fb = {};
-      try {
-        fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
-      } catch (e) {}
-      const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-sync-2026').trim();
-      const apiKey = sanitizeFirebaseApiKey(fb.apiKey || '');
-      const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `?key=${encodeURIComponent(apiKey)}` : '';
-
-      const tasks = [];
-
-      if (projectId) {
-        const viewDocUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/property_views/${encodeURIComponent(cleanId)}${keyQuery}`;
-        const commitUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents:commit${keyQuery}`;
-        const docPath = `projects/${projectId}/databases/(default)/documents/property_views/${cleanId}`;
-
-        tasks.push(
-          safeFetchWithTimeout(commitUrl, {
-            method: 'POST',
-            keepalive: true,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              writes: [
-                {
-                  transform: {
-                    document: docPath,
-                    fieldTransforms: [
-                      {
-                        fieldPath: 'views',
-                        increment: { integerValue: '1' }
-                      }
-                    ]
-                  }
-                }
-              ]
-            })
-          }, 4000).then(async (res) => {
-            if (res && res.ok) return true;
-            const patchRes = await safeFetchWithTimeout(viewDocUrl, {
-              method: 'PATCH',
-              keepalive: true,
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                fields: {
-                  views: { integerValue: String(cloudViewsMap[cleanId]) },
-                  updatedAt: { stringValue: new Date().toISOString() }
-                }
-              })
-            }, 4000);
-            return Boolean(patchRes && patchRes.ok);
-          }).catch(() => false)
-        );
-      }
-
-      tasks.push(
-        (async () => {
-          try {
-            let remoteViews = {};
-            const getRes = await safeFetchWithTimeout(`${CLOUD_VIEWS_BLOB_URL}?_t=${Date.now()}`, {
-              cache: 'no-store',
-              headers: { 'Accept': 'application/json' }
-            }, 3000);
-            if (getRes && getRes.ok) {
-              const json = await getRes.json().catch(() => null);
-              if (json && typeof json.views === 'object') {
-                remoteViews = json.views;
-              }
-            }
-            const mergedViews = { ...remoteViews };
-            Object.keys(cloudViewsMap).forEach(k => {
-              mergedViews[k] = Math.max(Number(mergedViews[k]) || 0, Number(cloudViewsMap[k]) || 0);
-            });
-            const remoteCurrent = Number(remoteViews[cleanId]) || 0;
-            mergedViews[cleanId] = Math.max(remoteCurrent + 1, cloudViewsMap[cleanId]);
-            cloudViewsMap = mergedViews;
-            saveCloudViewsMapToStorage();
-
-            await safeFetchWithTimeout(CLOUD_VIEWS_BLOB_URL, {
-              method: 'PUT',
-              keepalive: true,
-              headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-              },
-              body: JSON.stringify({
-                updatedAt: new Date().toISOString(),
-                views: mergedViews
-              })
-            }, 3500);
-          } catch (err) {}
-        })()
-      );
-
-      await Promise.allSettled(tasks);
-    }
-
-    async function pullAllPropertyViewsFromCloud() {
-      if (IS_ISOLATED_PREVIEW_MODE) return;
-      let changed = false;
-
-      try {
-        let fb = {};
-        try {
-          fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}');
-        } catch (e) {}
-        const projectId = (fb.projectId || DEFAULT_FB_CONFIG.projectId || 'althabi-sync-2026').trim();
-        const apiKey = sanitizeFirebaseApiKey(fb.apiKey || '');
-        const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `key=${encodeURIComponent(apiKey)}&` : '';
-
-        if (projectId) {
-          const listUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/property_views?pageSize=200&${keyQuery}_t=${Date.now()}`;
-          const res = await safeFetchWithTimeout(listUrl, { cache: 'no-store' }, 3000);
-          if (res && res.ok) {
-            const data = await res.json().catch(() => null);
-            const docs = Array.isArray(data?.documents) ? data.documents : [];
-            docs.forEach(doc => {
-              const nameParts = String(doc?.name || '').split('/');
-              const docId = decodeURIComponent(nameParts[nameParts.length - 1] || '').trim();
-              const val = Number(doc?.fields?.views?.integerValue || doc?.fields?.views?.doubleValue || 0) || 0;
-              if (docId && val > (Number(cloudViewsMap[docId]) || 0)) {
-                cloudViewsMap[docId] = Math.floor(val);
-                changed = true;
-              }
-            });
-          }
-        }
-      } catch (e) {}
-
-      try {
-        const res = await safeFetchWithTimeout(`${CLOUD_VIEWS_BLOB_URL}?_t=${Date.now()}`, {
-          cache: 'no-store',
-          headers: { 'Accept': 'application/json' }
-        }, 3000);
-        if (res && res.ok) {
-          const data = await res.json().catch(() => null);
-          const viewsObj = data && typeof data.views === 'object' ? data.views : null;
-          if (viewsObj) {
-            Object.keys(viewsObj).forEach(k => {
-              const val = Number(viewsObj[k]) || 0;
-              if (val > (Number(cloudViewsMap[k]) || 0)) {
-                cloudViewsMap[k] = Math.floor(val);
-                changed = true;
-              }
-            });
-          }
-        }
-      } catch (e) {}
-
-      if (changed) {
-        saveCloudViewsMapToStorage();
-        properties = properties.map(p => ({
-          ...p,
-          views: getPropertyViewsCount(p)
-        }));
-        savePropertiesToStorage(getCurrentSyncVersion());
-        if (isAdminLoggedIn) {
-          renderProperties();
-        }
-      }
-    }
-
-    function recordPropertyView(propId) {
-      const cleanId = String(propId || '').trim();
-      if (!cleanId) return;
-      const idx = properties.findIndex(p => p && String(p.id).trim() === cleanId);
-      if (idx === -1) return;
-
-      const currentViews = getPropertyViewsCount(properties[idx]);
-      const nextViews = currentViews + 1;
-      cloudViewsMap[cleanId] = nextViews;
-      saveCloudViewsMapToStorage();
-
-      properties[idx] = {
-        ...properties[idx],
-        views: nextViews
-      };
-
-      const ver = getCurrentSyncVersion();
-      savePropertiesToStorage(ver);
-      broadcastPropertiesUpdate(ver);
-
-      if (isAdminLoggedIn) {
-        renderProperties();
-      }
-
-      pushSinglePropertyViewToCloud(cleanId, nextViews).catch(() => {});
-    }
-
-    function handleCardSurfaceClick(event, propId) {
-      if (!event || !event.target) {
-        recordPropertyView(propId);
-        return;
-      }
-      if (event.target.closest('a, button')) {
-        return;
-      }
-      recordPropertyView(propId);
-    }
 
     function normalizePinnedRankValue(rawRank) {
       const n = Number(rawRank);
@@ -1355,7 +1117,6 @@
       const dt = new Date(createdAt);
       const validDate = Number.isFinite(dt.getTime()) ? dt : new Date();
       const pinnedRank = normalizePinnedRankValue(raw.pinnedRank);
-      const views = getPropertyViewsCount(raw);
       return {
         id,
         code: String(raw.code || 'TAB-0001').trim(),
@@ -1374,7 +1135,6 @@
         investorDeal: Boolean(raw.investorDeal),
         pinnedRank,
         pinnedAt: pinnedRank > 0 ? (Number(raw.pinnedAt) || validDate.getTime()) : 0,
-        views,
         createdAt: validDate.toISOString(),
         displayDate: String(raw.displayDate || validDate.toISOString().slice(0, 10)).trim(),
         displayTime: String(raw.displayTime || validDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })).trim()
@@ -1447,7 +1207,6 @@
         description: 'شقة للإيجار في طريق المشتل مساحة 250 متر بجناح خاص للضيوف ومربوعة وغرف وصالة وحمام ومطبخ كبير.',
         closedStamp: '',
         pinnedRank: 0,
-        views: 0,
         images: [],
         createdAt: '2026-11-28T20:28:51.774Z'
       },
@@ -1466,7 +1225,6 @@
         description: 'شقة بمساحة 185 متر مربع، 3 غرف نوم، صالة واسعة، مطبخ راكب، تشطيب حديث جاهز للسكن.',
         closedStamp: 'تم البيع',
         pinnedRank: 0,
-        views: 0,
         images: [],
         createdAt: '2026-11-28T18:10:00.000Z'
       }
@@ -1768,7 +1526,6 @@
       if (icon) icon.classList.add('animate-spin');
       try {
         await syncAllPropertiesNow();
-        await pullAllPropertyViewsFromCloud();
         await runComprehensiveSyncDiagnostic(true);
       } finally {
         if (icon) icon.classList.remove('animate-spin');
@@ -1924,27 +1681,14 @@
         return;
       }
 
-      const localViewsMap = new Map(
-        (Array.isArray(properties) ? properties : []).map(p => [String(p.id), getPropertyViewsCount(p)])
-      );
-
       const filtered = normalizePinnedRanksInList(
         remoteList
           .map(normalizeBackupPropertyRecord)
           .filter(p => p && p.id && !mergedDeleted.includes(p.id))
-          .map(p => {
-            const bestViews = Math.max(getPropertyViewsCount(p), localViewsMap.get(String(p.id)) || 0);
-            cloudViewsMap[String(p.id)] = bestViews;
-            return {
-              ...p,
-              views: bestViews
-            };
-          })
       );
-      saveCloudViewsMapToStorage();
 
-      const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), normalizePinnedRankValue(x.pinnedRank), getPropertyViewsCount(x), (x.images || []).join('|')]));
-      const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), normalizePinnedRankValue(x.pinnedRank), getPropertyViewsCount(x), (x.images || []).join('|')]));
+      const prevJson = JSON.stringify(properties.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), normalizePinnedRankValue(x.pinnedRank), (x.images || []).join('|')]));
+      const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), normalizePinnedRankValue(x.pinnedRank), (x.images || []).join('|')]));
       const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}`;
 
       const effectiveVer = incomingVer > 0 ? Math.max(incomingVer, currentVer) : currentVer;
@@ -2543,7 +2287,6 @@
         const isStamped = Boolean(prop.closedStatus);
         const pinRank = normalizePinnedRankValue(prop.pinnedRank);
         const isPinned = pinRank > 0;
-        const viewsCount = getPropertyViewsCount(prop);
         const firstImage = Array.isArray(prop.images) && prop.images.length > 0 ? prop.images[0] : '';
         const waText = encodeURIComponent(
           `مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code || ''}): ${prop.title || ''}`
@@ -2680,9 +2423,6 @@
                   isAdminLoggedIn
                     ? `
                       <div class="pt-2 border-t border-sandWarm-100 space-y-1.5">
-                        <button type="button" onclick="pullAllPropertyViewsFromCloud()" title="تحديث عدد المشاهدات من السحابة الآن" class="w-full py-2 px-3 rounded-xl bg-emeraldLuxury-950 hover:bg-emeraldLuxury-900 text-goldLuxury-300 border border-goldLuxury-400/50 text-[11px] font-black flex items-center justify-center gap-1.5 cursor-pointer transition">
-                          <span>مشاهدات: ${viewsCount} مشاهدة</span>
-                        </button>
                         <button type="button" onclick="toggleTopSpotlightPin('${escapeHtml(prop.id)}')" class="w-full py-2 px-3 rounded-xl text-[11px] font-black transition cursor-pointer flex items-center justify-center gap-1.5 border ${
                           isPinned
                             ? 'bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-goldLuxury-300 border-goldLuxury-400 shadow-sm'
@@ -2713,7 +2453,7 @@
           `;
 
         return `
-          <article onclick="handleCardSurfaceClick(event, '${escapeHtml(prop.id)}')" class="bg-white rounded-3xl overflow-hidden border ${isPinned ? 'border-2 border-goldLuxury-400 ring-2 ring-goldLuxury-200/70' : 'border-sandWarm-200'} shadow-luxury hover:shadow-luxury-hover transition flex flex-col">
+          <article class="bg-white rounded-3xl overflow-hidden border ${isPinned ? 'border-2 border-goldLuxury-400 ring-2 ring-goldLuxury-200/70' : 'border-sandWarm-200'} shadow-luxury hover:shadow-luxury-hover transition flex flex-col">
             ${mediaBlockHtml}
             ${bodyDetailsHtml}
           </article>
@@ -3083,7 +2823,6 @@
           investorDeal: false,
           pinnedRank: 0,
           pinnedAt: 0,
-          views: 0,
           createdAt: isoNow,
           displayDate: dateStr,
           displayTime: timeStr
@@ -3097,12 +2836,7 @@
     }
 
     function openPropertyDetailModal(propId) {
-      const cleanId = String(propId || '').trim();
-      activeOpenedDetailPropId = cleanId;
-      activeDetailViewCounted = true;
-      recordPropertyView(cleanId);
-
-      const prop = properties.find(p => p.id === cleanId);
+      const prop = properties.find(p => p.id === propId);
       const modal = document.getElementById('property-detail-modal');
       const box = document.getElementById('property-detail-content');
       if (!prop || !modal || !box) return;
@@ -3191,17 +2925,6 @@
     }
 
     function closePropertyDetailModal() {
-      if (activeOpenedDetailPropId && !activeDetailViewCounted) {
-        recordPropertyView(activeOpenedDetailPropId);
-      } else if (activeOpenedDetailPropId) {
-        const currentTotal = Number(cloudViewsMap[activeOpenedDetailPropId]) || 0;
-        if (currentTotal > 0) {
-          pushSinglePropertyViewToCloud(activeOpenedDetailPropId, currentTotal).catch(() => {});
-        }
-      }
-      activeOpenedDetailPropId = '';
-      activeDetailViewCounted = false;
-
       const modal = document.getElementById('property-detail-modal');
       if (modal) {
         modal.classList.add('hidden');
@@ -3409,7 +3132,6 @@
         investorDeal: false,
         pinnedRank: 0,
         pinnedAt: 0,
-        views: 0,
         createdAt: isoNow,
         displayDate: isoNow.slice(0, 10),
         displayTime: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
@@ -3442,7 +3164,6 @@
       renderProperties();
       updateLastSyncIndicator();
       if (isAdminLoggedIn) {
-        pullAllPropertyViewsFromCloud().catch(() => {});
         runComprehensiveSyncDiagnostic(false).catch(() => {});
       }
     }
@@ -3733,10 +3454,6 @@
       } catch (e) {}
 
       window.addEventListener('storage', event => {
-        if (event.key === CLOUD_VIEWS_CACHE_KEY) {
-          loadCloudViewsMapFromStorage();
-          if (isAdminLoggedIn) renderProperties();
-        }
         if (
           event.key === STORAGE_KEY ||
           event.key === DELETED_IDS_KEY ||
@@ -3749,11 +3466,6 @@
       });
 
       if (IS_ISOLATED_PREVIEW_MODE) return;
-
-      if (liveViewsPollTimer) clearInterval(liveViewsPollTimer);
-      liveViewsPollTimer = setInterval(() => {
-        pullAllPropertyViewsFromCloud().catch(() => {});
-      }, 2000);
 
       if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
       liveSharedCloudPollTimer = setInterval(() => {
@@ -3771,7 +3483,6 @@
       }, 5000);
 
       window.addEventListener('focus', () => {
-        pullAllPropertyViewsFromCloud().catch(() => {});
         pullLatestFromSharedCloudLive().catch(() => {});
         pullLatestFromFirestoreLive(false).catch(() => {});
         pullLatestFromGitHubLive().catch(() => {});
@@ -3779,7 +3490,6 @@
 
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) {
-          pullAllPropertyViewsFromCloud().catch(() => {});
           pullLatestFromSharedCloudLive().catch(() => {});
           pullLatestFromFirestoreLive(false).catch(() => {});
           pullLatestFromGitHubLive().catch(() => {});
@@ -3873,8 +3583,6 @@
     }
 
     function loadPropertiesFromStorage() {
-      loadCloudViewsMapFromStorage();
-
       try {
         const rawDeleted = localStorage.getItem(DELETED_IDS_KEY);
         const parsedDeleted = rawDeleted ? JSON.parse(rawDeleted) : [];
@@ -4154,7 +3862,6 @@
         initCrossBrowserSync();
         bindLiveAdminMutationWatchers();
         if (!IS_ISOLATED_PREVIEW_MODE) {
-          pullAllPropertyViewsFromCloud().catch(() => {});
           pullLatestFromSharedCloudLive().catch(() => {});
           pullLatestFromFirestoreLive(false).catch(() => {});
           pullLatestFromGitHubLive().catch(() => {});
