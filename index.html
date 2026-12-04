@@ -163,24 +163,6 @@
       left: 140%;
     }
 
-    @keyframes goldSweepGlow {
-      0% {
-        transform: translateX(120%);
-        opacity: 0.35;
-      }
-      50% {
-        opacity: 1;
-      }
-      100% {
-        transform: translateX(-120%);
-        opacity: 0.35;
-      }
-    }
-
-    .gold-sweep-bar {
-      animation: goldSweepGlow 2.4s ease-in-out infinite;
-    }
-
     @keyframes amberOrangeBoxGlow {
       0%, 100% {
         box-shadow: 0 0 10px rgba(245, 158, 11, 0.55), 0 0 20px rgba(249, 115, 22, 0.32), inset 0 0 8px rgba(250, 204, 21, 0.35);
@@ -188,53 +170,6 @@
       50% {
         box-shadow: 0 0 18px rgba(250, 204, 21, 0.88), 0 0 32px rgba(249, 115, 22, 0.62), inset 0 0 14px rgba(249, 115, 22, 0.5);
       }
-    }
-
-    @keyframes frameWaveShift {
-      0% {
-        background-position: 0% 50%;
-        border-radius: 16px 20px 15px 19px;
-      }
-      50% {
-        background-position: 100% 50%;
-        border-radius: 20px 15px 19px 16px;
-      }
-      100% {
-        background-position: 0% 50%;
-        border-radius: 16px 20px 15px 19px;
-      }
-    }
-
-    .amber-orange-glow-frame {
-      padding: 2px;
-      background: linear-gradient(120deg, #facc15, #f97316, #fde047, #ea580c, #facc15);
-      background-size: 260% 260%;
-      animation: amberOrangeBoxGlow 2.4s ease-in-out infinite, frameWaveShift 3.2s ease-in-out infinite;
-    }
-
-    .amber-orange-inner-box {
-      background: linear-gradient(90deg, rgba(254, 249, 195, 0.98) 0%, rgba(255, 237, 213, 0.98) 50%, rgba(254, 249, 195, 0.98) 100%);
-      border-radius: inherit;
-    }
-
-    .investor-edge-banner-frame {
-      padding: 2px;
-      background: linear-gradient(120deg, #facc15, #f97316, #fde047, #ea580c, #facc15);
-      background-size: 260% 260%;
-      animation: amberOrangeBoxGlow 2.2s ease-in-out infinite, frameWaveShift 3s ease-in-out infinite;
-    }
-
-    .investor-edge-banner-inner {
-      background: linear-gradient(90deg, rgba(254, 240, 138, 0.99) 0%, rgba(253, 186, 116, 0.99) 50%, rgba(254, 240, 138, 0.99) 100%);
-    }
-
-    .amber-orange-glow-box {
-      background: linear-gradient(90deg, rgba(254, 240, 138, 0.96) 0%, rgba(253, 186, 116, 0.96) 50%, rgba(254, 240, 138, 0.96) 100%);
-      animation: amberOrangeBoxGlow 2.4s ease-in-out infinite;
-    }
-
-    .gold-glow-line {
-      box-shadow: 0 0 10px rgba(239, 208, 133, 0.9), 0 0 20px rgba(221, 176, 77, 0.55);
     }
 
     @keyframes glowCenterSplitLeft {
@@ -1074,6 +1009,7 @@
       return Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
     }
 
+    // مزامنة فورية لحظية لأي زائر ومن أي متصفح عند الضغط على زر "عرض التفاصيل"
     function recordPropertyView(propId) {
       const cleanId = String(propId || '').trim();
       if (!cleanId) return;
@@ -1089,26 +1025,21 @@
       const ver = bumpSyncVersion();
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
+      updateLastSyncIndicator();
 
       if (isAdminLoggedIn) {
         renderProperties();
       }
 
       if (!IS_ISOLATED_PREVIEW_MODE) {
-        pushLatestToFirestoreLive(ver).catch(() => {});
         pushLatestToSharedCloudLive(ver).catch(() => {});
+        pushLatestToFirestoreLive(ver).catch(() => {});
       }
     }
 
     function handleCardSurfaceClick(event, propId) {
-      if (!event || !event.target) {
-        recordPropertyView(propId);
-        return;
-      }
-      if (event.target.closest('a, button')) {
-        return;
-      }
-      recordPropertyView(propId);
+      if (!event || !event.target) return;
+      if (event.target.closest('a, button')) return;
     }
 
     function normalizePinnedRankValue(rawRank) {
@@ -1289,13 +1220,11 @@
     let liveFirestorePollTimer = null;
     let liveGitHubPollTimer = null;
     let liveSharedCloudPollTimer = null;
-    let liveFirestoreWriteTimer = null;
     let lastSyncVersion = 0;
     let lastAppliedRemoteSignature = '';
     const SHARED_SYNC_JSONBLOB_CREATE_URL = 'https://jsonblob.com/api/jsonBlob';
     const SHARED_SYNC_JSONBLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385216';
     const SHARED_SYNC_RTDB_URL = 'https://althabi-real-estate-default-rtdb.firebaseio.com/althabi_master_state.json';
-    const SHARED_SYNC_RTDB_BACKUP_URL = 'https://althabi-properties-preset-default-rtdb.firebaseio.com/althabi_master_state.json';
     const SHARED_SYNC_UNIVERSAL_STORE = 'https://api.restful-api.dev/objects';
     const SHARED_SYNC_KVDB_URL = 'https://kvdb.io/A2x9KmPqR7vN4wL8tY3zB6/althabi_master_state';
     const SHARED_SYNC_NPOINT_CREATE_URL = 'https://api.npoint.io';
@@ -1334,7 +1263,6 @@
 
     const UNIFIED_SINGLE_CLOUD_BLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385216';
     const UNIFIED_RTDB_FALLBACK_URL = 'https://althabi-sync-2026-default-rtdb.firebaseio.com/althabi_master_state.json';
-    const UNIFIED_FIRESTORE_PROJECT = 'althabi-sync-2026';
 
     function extractSyncEndpointFromUrlHash() {
       try {
@@ -1713,9 +1641,6 @@
       if (!Array.isArray(remoteList)) return;
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
-      if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer <= currentVer) return;
-      const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
-      if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer) return;
 
       const mergedDeleted = Array.from(new Set([
         ...(Array.isArray(deletedPropertyIds) ? deletedPropertyIds : []),
@@ -1723,13 +1648,24 @@
         ...EXTRACTED_BACKUP_BUNDLE.deletedIds
       ]));
 
-      if (currentVer > 0 && incomingVer > 0 && incomingVer < currentVer) {
-        return;
-      }
-
       const localViewsMap = new Map(
         (Array.isArray(properties) ? properties : []).map(p => [String(p.id), getPropertyViewsCount(p)])
       );
+
+      const hasHigherRemoteViews = remoteList.some(raw => {
+        const norm = normalizeBackupPropertyRecord(raw);
+        if (!norm || !norm.id) return false;
+        return getPropertyViewsCount(norm) > (localViewsMap.get(String(norm.id)) || 0);
+      });
+
+      if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer <= currentVer && !hasHigherRemoteViews) {
+        return;
+      }
+
+      const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
+      if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer && !hasHigherRemoteViews) {
+        return;
+      }
 
       const filtered = normalizePinnedRanksInList(
         remoteList
@@ -1745,7 +1681,7 @@
       const nextJson = JSON.stringify(filtered.map(x => [x.id, x.title, x.price, x.deal, x.category, x.location, x.closedStatus, Boolean(x.investorDeal), normalizePinnedRankValue(x.pinnedRank), getPropertyViewsCount(x), (x.images || []).join('|')]));
       const stateSig = `${incomingVer}:${nextJson}:${mergedDeleted.join(',')}`;
 
-      const effectiveVer = incomingVer > 0 ? Math.max(incomingVer, currentVer) : currentVer;
+      const effectiveVer = Math.max(incomingVer, currentVer);
       deletedPropertyIds = mergedDeleted;
       properties = filtered;
       lastSyncVersion = effectiveVer;
@@ -1847,17 +1783,6 @@
       } catch (e) {
         return '';
       }
-    }
-
-    function setCustomCloudEndpoint(url) {
-      try {
-        const clean = String(url || '').trim();
-        if (clean) {
-          localStorage.setItem(SHARED_SYNC_ENDPOINT_KEY, clean);
-        } else {
-          localStorage.removeItem(SHARED_SYNC_ENDPOINT_KEY);
-        }
-      } catch (e) {}
     }
 
     function getActiveCloudEndpoints() {
@@ -2478,7 +2403,7 @@
                   isAdminLoggedIn
                     ? `
                       <div class="pt-2 border-t border-sandWarm-100 space-y-1.5">
-                        <button type="button" class="w-full py-2 px-3 rounded-xl bg-emeraldLuxury-950 text-goldLuxury-300 border border-goldLuxury-400/50 text-[11px] font-black flex items-center justify-center gap-1.5 cursor-default">
+                        <button type="button" data-views-badge-id="${escapeHtml(prop.id)}" class="w-full py-2 px-3 rounded-xl bg-emeraldLuxury-950 text-goldLuxury-300 border border-goldLuxury-400/50 text-[11px] font-black flex items-center justify-center gap-1.5 cursor-default">
                           <span>مشاهدات: ${viewsCount} مشاهدة</span>
                         </button>
                         <button type="button" onclick="toggleTopSpotlightPin('${escapeHtml(prop.id)}')" class="w-full py-2 px-3 rounded-xl text-[11px] font-black transition cursor-pointer flex items-center justify-center gap-1.5 border ${
@@ -3576,7 +3501,6 @@
     async function pullLatestFromSharedCloudLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
-        if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         const endpoints = getActiveCloudEndpoints();
         let bestPacket = null;
 
@@ -3618,7 +3542,6 @@
     async function pullLatestFromGitHubLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
-        if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         let gh = {};
         try {
           gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}');
