@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796383332755,
-  "updatedAt": "2026-12-04T11:22:14.049Z",
+  "syncVersion": 1796389393876,
+  "updatedAt": "2026-12-04T13:03:13.955Z",
   "properties": [
     {
       "id": "prop-voice-1796382438820-z2vg",
@@ -686,5 +686,8 @@
   "deletedPropertyIds": [
     "prop-voice-1796048646297-fvzur9",
     "prop-voice-1796126891298-u93a"
-  ]
+  ],
+  "visitorsLog": {
+    "2026-12-04": 1
+  }
 }
