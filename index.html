@@ -379,4 +379,479 @@
 
       <!-- أدوات التحكم الثابتة في اليسار -->
       <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-        <button id="admin-login-trigger-btn" type="button" onclick="openAdminLoginModal()" class="admin-glow-btn btn-shine inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-l from-goldLuxury-400 via-goldLuxury-
+        <button id="admin-login-trigger-btn" type="button" onclick="openAdminLoginModal()" class="admin-glow-btn btn-shine inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-l from-goldLuxury-400 via-goldLuxury-300 to-goldLuxury-400 text-emeraldLuxury-950 font-black text-xs sm:text-sm border border-goldLuxury-500 transition cursor-pointer active:scale-95 shrink-0">
+          <svg class="w-4 h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="15" r="4"></circle>
+            <path d="M10.85 12.15L19 4"></path>
+            <path d="M18 5l2 2"></path>
+            <path d="M15 8l2 2"></path>
+          </svg>
+          <span>دخول المشرف</span>
+        </button>
+
+        <div id="admin-session-controls" class="items-center gap-2 shrink-0 hidden">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emeraldLuxury-50 text-emeraldLuxury-900 border border-emeraldLuxury-200 text-xs font-extrabold">
+            <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+            <span id="admin-active-email">حساب المشرف</span>
+          </span>
+          <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>خروج</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- لوحة تحكم المشرف -->
+  <section id="admin-dashboard-panel" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6 hidden">
+    <div class="max-w-md mx-auto bg-emeraldLuxury-950 text-white rounded-3xl p-5 sm:p-6 border border-goldLuxury-400/35 shadow-luxury flex flex-col items-center justify-center gap-4 text-center">
+      <div class="flex flex-col items-center justify-center gap-1 text-center">
+        <span id="office-name-display" class="text-lg sm:text-xl font-black text-white block text-center">مكتب الطبي للعقارات</span>
+        <p id="office-slogan-display" class="text-xs sm:text-sm font-bold text-goldLuxury-300 text-center">
+          سكينة السكن وأمانة الاختيار
+        </p>
+      </div>
+
+      <div class="w-full max-w-[260px] flex flex-col items-stretch justify-center gap-2.5">
+        <button id="unified-sync-connect-btn" type="button" onclick="openUnifiedSyncSettingsModal()" title="إعدادات Firebase و Firestore و GitHub لقاعدة althabi-sync-2026" class="w-full h-11 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-100 border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <span id="firebase-status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span id="firebase-status-text">Firebase (althabi-sync-2026)</span>
+        </button>
+
+        <button id="github-quick-connect-btn" type="button" onclick="openGitHubBridgeModal()" title="إعدادات مزامنة مستودع GitHub ورمز Token" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-emeraldLuxury-50 border border-white/15 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <svg class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 00-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0020 4.77 5.07 5.07 0 0019.91 1S18.73.65 16 2.48a13.38 13.38 0 00-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 005 4.77a5.44 5.44 0 00-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 009 18.13V22"></path>
+          </svg>
+          <span id="github-bridge-btn-label">إعدادات GitHub (Algods)</span>
+        </button>
+
+        <button id="firebase-sync-now-btn" type="button" onclick="handleUnifiedSyncAndAuditAction()" title="مزامنة جميع العروض وفحص الاتصال السحابي الفعلي الآن" class="w-full h-11 rounded-2xl bg-emerald-600/35 hover:bg-emerald-600/45 text-white border border-emerald-400/50 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <svg id="firebase-sync-icon" class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="23 4 23 10 17 10"></polyline>
+            <polyline points="1 20 1 14 7 14"></polyline>
+            <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"></path>
+          </svg>
+          <span>مزامنة وفحص السحابة</span>
+        </button>
+
+        <button id="image-cloud-btn" type="button" onclick="handleControlActionWithNotice('image_cloud')" title="إعدادات سحابة الصور Cloudinary / ImgBB ومزامنتها" class="w-full h-11 rounded-2xl bg-white/10 hover:bg-white/15 text-emeraldLuxury-50 border border-white/15 text-xs font-extrabold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <svg class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 116.71-9h1.79a4.5 4.5 0 110 9z"></path>
+          </svg>
+          <span id="image-cloud-btn-label">سحابة الصور</span>
+        </button>
+
+        <button id="open-add-modal-btn" type="button" onclick="openPropertyFormModal()" class="btn-shine w-full h-11 rounded-2xl bg-gradient-to-l from-goldLuxury-400 via-goldLuxury-300 to-goldLuxury-400 hover:from-goldLuxury-500 hover:to-goldLuxury-300 text-emeraldLuxury-950 border border-goldLuxury-500 text-xs font-black shadow-btn-gold transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <svg class="w-4 h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"></path>
+          </svg>
+          <span>إضافة عقار</span>
+        </button>
+
+        <button id="open-backup-modal-btn" type="button" onclick="openBackupRecoveryModal()" title="حفظ نسخة احتياطية واستعادة أحدث نسخة عند الطوارئ" class="w-full h-11 rounded-2xl bg-goldLuxury-500/20 hover:bg-goldLuxury-500/30 text-goldLuxury-200 border border-goldLuxury-400/50 text-xs font-black transition cursor-pointer inline-flex items-center justify-center gap-2 text-center whitespace-nowrap">
+          <svg class="w-4 h-4 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+          <span>نسخ احتياطي واستعادة</span>
+        </button>
+      </div>
+
+      <!-- تقرير الفحص المباشر للقنوات السحابية (Firestore / Firebase / GitHub / Cloud) -->
+      <div id="sync-diagnostic-report-box" class="w-full bg-emeraldLuxury-900/90 border border-goldLuxury-400/35 rounded-2xl p-3.5 text-right space-y-2 text-[11px]">
+        <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+          <span class="font-black text-goldLuxury-300">تقرير حالة الربط السحابي الفعلي</span>
+          <span id="diag-audit-time" class="text-[10px] text-emeraldLuxury-200 font-bold" dir="ltr">جاري الفحص...</span>
+        </div>
+        <div class="space-y-1.5 font-bold">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-emeraldLuxury-100">1. قاعدة Firestore:</span>
+            <span id="diag-firestore-state" class="text-amber-300 text-left" dir="ltr">فحص...</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-emeraldLuxury-100">2. قاعدة Firebase RTDB:</span>
+            <span id="diag-firebase-state" class="text-amber-300 text-left" dir="ltr">فحص...</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-emeraldLuxury-100">3. مستودع GitHub:</span>
+            <span id="diag-github-state" class="text-amber-300 text-left" dir="ltr">فحص...</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-emeraldLuxury-100">4. السحابة الموحدة:</span>
+            <span id="diag-cloud-state" class="text-amber-300 text-left" dir="ltr">فحص...</span>
+          </div>
+        </div>
+        <p id="diag-action-hint" class="text-[10px] text-goldLuxury-200/90 leading-relaxed pt-1 border-t border-white/10 hidden"></p>
+      </div>
+
+      <!-- الإملاء الصوتي الفوري للعقارات -->
+      <div class="w-full bg-white/5 border border-goldLuxury-400/35 rounded-2xl p-4 text-right space-y-3 mt-1">
+        <div class="space-y-1">
+          <h4 class="text-xs sm:text-sm font-black text-goldLuxury-300">الإملاء الصوتي الفوري للعقارات</h4>
+          <p class="text-[11px] text-emeraldLuxury-100/80 leading-relaxed">
+            تحدث بالصوت أو اكتب تفاصيل العقار وسيتم إدراجه تلقائياً في الصفحة ومزامنته على جميع المتصفحات
+          </p>
+        </div>
+
+        <div class="flex justify-end">
+          <span id="voice-dictation-status" class="px-3 py-1 rounded-full bg-emeraldLuxury-900 text-emeraldLuxury-100 border border-white/15 text-[11px] font-bold">
+            جاهز للاستماع
+          </span>
+        </div>
+
+        <textarea id="voice-dictation-input" rows="3" oninput="updateVoiceLivePreview()" class="w-full px-3.5 py-2.5 rounded-xl bg-emeraldLuxury-900/80 text-white border border-white/15 focus:border-goldLuxury-400 focus:outline-none text-xs sm:text-sm resize-y"></textarea>
+
+        <div id="voice-live-preview-box" class="hidden p-3 rounded-xl bg-emeraldLuxury-900/90 border border-goldLuxury-400/35 text-[11px] sm:text-xs text-emeraldLuxury-50 flex flex-wrap items-center justify-between gap-2">
+          <span id="voice-preview-category" class="font-black text-goldLuxury-300">التصنيف: شقة</span>
+          <span id="voice-preview-deal" class="font-bold text-white">العرض: بيع</span>
+          <span id="voice-preview-location" class="font-bold text-emeraldLuxury-100">الموقع: طرابلس</span>
+          <span id="voice-preview-price" class="font-black text-goldLuxury-300">السعر: —</span>
+        </div>
+
+        <div class="flex flex-col items-center justify-center gap-2.5 pt-1">
+          <button id="voice-toggle-publish-btn" type="button" onclick="toggleVoiceRecordingState()" class="w-52 h-11 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm transition cursor-pointer inline-flex items-center justify-center gap-1.5 shadow-md">
+            <span id="voice-toggle-btn-label">بدء التسجيل الصوتي</span>
+          </button>
+
+          <button id="voice-publish-now-btn" type="button" onclick="addPropertyFromVoiceText()" class="btn-shine w-52 h-11 rounded-2xl bg-gradient-to-l from-goldLuxury-500 to-goldLuxury-400 hover:from-goldLuxury-600 hover:to-goldLuxury-500 text-emeraldLuxury-950 font-black text-xs sm:text-sm border border-goldLuxury-500 shadow-btn-gold transition cursor-pointer inline-flex items-center justify-center gap-1.5">
+            <span>نشر العقار الآن</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- القسم التعريفي -->
+  <section id="top" class="luxury-pattern architectural-grid text-white relative overflow-hidden border-b border-goldLuxury-500/30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-9 sm:pt-3 sm:pb-12 relative z-10 flex flex-col items-center justify-center text-center gap-3.5">
+      <div class="w-full flex items-center justify-start">
+        <span id="last-sync-badge" class="items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emeraldLuxury-900/90 text-emeraldLuxury-50 border border-goldLuxury-400/50 text-[11px] font-bold whitespace-nowrap shadow-sm inline-flex">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span id="last-sync-text">متزامن</span>
+        </span>
+      </div>
+      <div class="space-y-1 flex flex-col items-center">
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow">
+          مكتب <span class="text-goldLuxury-300">الطبي</span> للعقارات
+        </h1>
+        <p class="text-base sm:text-xl font-extrabold text-goldLuxury-300/95 tracking-wide">
+          سكينة السكن وأمانة الاختيار
+        </p>
+      </div>
+
+      <p class="max-w-2xl text-sm sm:text-base font-bold text-emeraldLuxury-50 leading-relaxed pt-1">
+        من لديه عقار يريد بيعه أو إيجاره أو استبداله يتواصل معنا على الواتساب، يبعث بيانات العقار وسوف نتواصل معه
+      </p>
+
+      <a href="https://wa.me/218914664430?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D9%83%D8%AA%D8%A8%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%20%D9%84%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%B9%D9%82%D8%A7%D8%B1%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D9%87%20%28%D8%A8%D9%8A%D8%B9%20%D8%A3%D9%88%20%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D8%A3%D9%88%20%D8%A7%D8%B3%D8%AA%D8%A8%D8%AF%D8%A7%D9%84%29." target="_blank" rel="noopener noreferrer" class="btn-shine inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/40 font-black text-sm sm:text-base shadow-lg transition active:scale-95">
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
+        </svg>
+        <span dir="ltr">0914664430 واتساب العروض</span>
+      </a>
+
+      <!-- تحميل مباشر لتطبيق الأندرويد -->
+      <div class="mt-2 w-full max-w-md rounded-2xl bg-emeraldLuxury-950/85 border border-goldLuxury-400/50 px-4 py-3.5 shadow-xl flex flex-col items-center justify-center gap-2.5">
+        <span class="text-xs sm:text-sm font-black text-goldLuxury-300 tracking-wide">
+          تحميل تطبيق مكتب الطبي للأندرويد
+        </span>
+        <a
+          href="https://www.dropbox.com/scl/fi/s7d4uszrm9g7fxl7oo7v5/.apk?rlkey=ive4ctddmmro1nug0u2rr1r8d&st=pgukj0yr&dl=1"
+          download="مكتب الطبي.apk"
+          class="admin-glow-btn btn-shine inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-l from-goldLuxury-500 via-goldLuxury-400 to-goldLuxury-300 hover:from-goldLuxury-600 hover:to-goldLuxury-400 text-emeraldLuxury-950 border border-goldLuxury-500 font-black text-xs sm:text-sm shadow-btn-gold transition active:scale-95"
+        >
+          <svg class="w-4 h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>تحميل تطبيق مكتب الطبي (APK)</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- المحتوى الرئيسي -->
+  <main id="listings-section" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-8">
+    <!-- الإحصائيات الفورية -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-sandWarm-200 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-emeraldLuxury-50 text-emeraldLuxury-800 flex items-center justify-center border border-emeraldLuxury-100 shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+            <path d="M9 22v-4h6v4"></path>
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 font-bold">إجمالي العقارات</p>
+          <p id="stat-total" class="text-2xl font-black text-emeraldLuxury-900 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-sandWarm-200 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-goldLuxury-50 text-goldLuxury-600 flex items-center justify-center border border-goldLuxury-200/70 shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"></path>
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 font-bold">عروض البيع</p>
+          <p id="stat-sale" class="text-2xl font-black text-emeraldLuxury-900 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-sandWarm-200 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-emeraldLuxury-50 text-emeraldLuxury-700 flex items-center justify-center border border-emeraldLuxury-100 shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="15" r="4"></circle>
+            <path d="M10.85 12.15L19 4"></path>
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 font-bold">عروض الإيجار</p>
+          <p id="stat-rent" class="text-2xl font-black text-emeraldLuxury-900 mt-0.5">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-sandWarm-200 shadow-sm flex items-center gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-goldLuxury-50 text-goldLuxury-600 flex items-center justify-center border border-goldLuxury-200/70 shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </div>
+        <div>
+          <p class="text-xs text-gray-500 font-bold">الصور المحفوظة</p>
+          <p id="stat-photos" class="text-2xl font-black text-emeraldLuxury-900 mt-0.5">0</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- شريط البحث والتصفية والترتيب -->
+    <div class="bg-white rounded-3xl p-4 sm:p-6 border border-sandWarm-200 shadow-luxury flex flex-col gap-4 items-center">
+      <div class="w-full max-w-md mx-auto flex flex-col items-center justify-center gap-2.5" role="group" aria-label="تصفية وترتيب العقارات">
+        <div class="flex items-center justify-center gap-2.5">
+          <button data-filter="بيع" type="button" onclick="setFilter('بيع')" class="filter-btn w-36 h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer bg-sandWarm-100 text-emeraldLuxury-950 hover:bg-goldLuxury-100 border border-goldLuxury-400/60 shadow-sm whitespace-nowrap">
+            <span>للبيع</span>
+          </button>
+          <button data-filter="إيجار" type="button" onclick="setFilter('إيجار')" class="filter-btn w-36 h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer bg-sandWarm-100 text-emeraldLuxury-950 hover:bg-goldLuxury-100 border border-goldLuxury-400/60 shadow-sm whitespace-nowrap">
+            <span>للإيجار</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-center gap-2.5">
+          <button id="sort-newest-btn" type="button" onclick="setSortMode('newest')" class="sort-btn w-36 h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer text-emeraldLuxury-950 hover:bg-goldLuxury-400 border shadow-sm whitespace-nowrap ring-2 ring-goldLuxury-500 bg-goldLuxury-500 border-goldLuxury-600">
+            <span>الأحدث ظهوراً</span>
+          </button>
+          <button id="sort-price-asc-btn" type="button" onclick="setSortMode('price-asc')" class="sort-btn w-36 h-10 inline-flex items-center justify-center gap-1.5 px-3 rounded-xl text-xs font-extrabold transition cursor-pointer bg-sandWarm-100 text-emeraldLuxury-950 hover:bg-goldLuxury-100 border border-goldLuxury-400/60 shadow-sm whitespace-nowrap">
+            <span>السعر: من الأقل للأكثر</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-2xl">
+        <div class="relative flex-1">
+          <input id="search-input" type="text" oninput="renderProperties()" class="w-full pr-10 pl-4 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-600 focus:bg-white focus:outline-none text-sm text-emeraldLuxury-950 transition">
+          <svg class="w-4 h-4 text-emeraldLuxury-700 absolute right-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </div>
+
+        <select id="category-filter" onchange="renderProperties()" class="px-4 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-600 focus:bg-white focus:outline-none text-sm font-bold text-emeraldLuxury-900 cursor-pointer">
+          <option value="all">جميع أنواع العقارات</option>
+          <option value="فيلا">فيلا</option>
+          <option value="منزل">منزل</option>
+          <option value="شقة">شقة</option>
+          <option value="أرض">أرض</option>
+          <option value="محل تجاري">محل تجاري</option>
+          <option value="عمارة">عمارة</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-sandWarm-200 pb-4">
+      <div>
+        <span class="text-xs font-extrabold text-goldLuxury-600 uppercase tracking-wider">محفظة العقارات</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-emeraldLuxury-900 mt-0.5">العقارات المتاحة حالياً</h2>
+      </div>
+      <p id="results-count" class="text-xs sm:text-sm text-gray-500 font-bold">عرض 0 من أصل 0 عقار</p>
+    </div>
+
+    <!-- شبكة عرض العقارات -->
+    <div id="properties-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+    <!-- حالة عدم وجود نتائج -->
+    <div id="empty-state" class="hidden bg-white rounded-3xl border border-dashed border-sandWarm-200 p-12 text-center space-y-3">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-sandWarm-100 text-emeraldLuxury-800 flex items-center justify-center">
+        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5"></path>
+          <path d="M5 9.5V20h14V9.5"></path>
+          <path d="M9.5 20v-6h5v6"></path>
+        </svg>
+      </div>
+      <h3 class="text-lg font-extrabold text-emeraldLuxury-900">لا توجد عقارات مطابقة للبحث الحالي</h3>
+      <p class="text-sm text-gray-500 max-w-md mx-auto">يمكنك تغيير كلمات البحث أو الفلاتر للعثور على عقار مناسب.</p>
+      <button type="button" onclick="resetFilters()" class="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emeraldLuxury-800 text-white text-sm font-extrabold hover:bg-emeraldLuxury-900 transition cursor-pointer">
+        <span>إعادة ضبط الفلاتر</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- تذييل الصفحة -->
+  <footer class="bg-emeraldLuxury-950 text-emeraldLuxury-100 border-t border-goldLuxury-500/30 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-right">
+      <div>
+        <p class="text-base font-black text-white">مكتب الطبي للعقارات</p>
+        <p class="text-xs text-goldLuxury-300 font-bold mt-0.5">سكينة السكن وأمانة الاختيار — طرابلس، ليبيا</p>
+      </div>
+      <p class="text-xs text-emeraldLuxury-200/80 font-bold">© 2026 جميع الحقوق محفوظة لمكتب الطبي للعقارات</p>
+    </div>
+  </footer>
+
+  <!-- نافذة تسجيل دخول المشرف -->
+  <div id="admin-login-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeAdminLoginModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden border border-sandWarm-200 shadow-2xl animate-fade-up" onclick="event.stopPropagation()">
+      <div class="luxury-pattern p-6 text-white flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold text-goldLuxury-300">بوابة الإدارة</span>
+          <h3 class="text-xl font-black mt-0.5">تسجيل دخول المشرف</h3>
+        </div>
+        <button type="button" onclick="closeAdminLoginModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleAdminLogin(event)" autocomplete="off" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">البريد الإلكتروني</label>
+          <input id="admin-email-input" type="email" value="" required autocomplete="off" class="w-full px-4 py-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-700 focus:outline-none text-sm font-bold text-left" dir="ltr">
+        </div>
+        <div>
+          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">كلمة المرور</label>
+          <input id="admin-password-input" type="password" value="" required autocomplete="new-password" class="w-full px-4 py-3 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-700 focus:outline-none text-sm font-bold text-left" dir="ltr">
+        </div>
+        <p id="admin-login-error" class="hidden text-xs font-extrabold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl p-2.5"></p>
+        <button type="submit" class="btn-shine w-full py-3 rounded-2xl bg-gradient-to-l from-goldLuxury-500 to-goldLuxury-400 text-emeraldLuxury-950 font-black text-sm border border-goldLuxury-500 shadow-btn-gold cursor-pointer">
+          دخول لوحة الإدارة
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة إضافة / تعديل عقار -->
+  <div id="property-form-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4 overflow-y-auto" onclick="closePropertyFormModal()">
+    <div class="bg-white rounded-3xl max-w-2xl w-full my-auto overflow-hidden border border-sandWarm-200 shadow-2xl animate-fade-up" onclick="event.stopPropagation()">
+      <div class="luxury-pattern p-5 sm:p-6 text-white flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="closePropertyFormModal()" class="w-10 h-10 rounded-2xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer font-black">✕</button>
+          <div>
+            <span class="text-xs font-bold text-goldLuxury-300 block">مكتب الطبي للعقارات</span>
+            <h3 id="property-form-title" class="text-xl sm:text-2xl font-black mt-0.5">إضافة عقار جديد</h3>
+          </div>
+        </div>
+      </div>
+      <form onsubmit="savePropertyFromForm(event)" class="p-5 sm:p-6 space-y-4 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="prop-edit-id">
+        <div class="grid grid-cols-1 gap-3.5">
+          <div>
+            <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">عنوان العقار *</label>
+            <input id="prop-title-input" type="text" required class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">نوع العرض</label>
+              <select id="prop-deal-input" class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold">
+                <option value="بيع">للبيع</option>
+                <option value="إيجار">للإيجار</option>
+                <option value="استبدال">للاستبدال</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">تصنيف العقار</label>
+              <select id="prop-category-input" class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold">
+                <option value="شقة">شقة</option>
+                <option value="منزل">منزل</option>
+                <option value="فيلا">فيلا</option>
+                <option value="أرض">أرض</option>
+                <option value="محل تجاري">محل تجاري</option>
+                <option value="عمارة">عمارة</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">المنطقة / الموقع *</label>
+            <input id="prop-location-input" type="text" required class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold">
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">السعر *</label>
+              <input id="prop-price-input" type="number" min="0" step="any" required class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold text-left" dir="ltr">
+            </div>
+            <div>
+              <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">العملة</label>
+              <select id="prop-currency-input" class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold">
+                <option value="د.ل">دينار ليبي (د.ل)</option>
+                <option value="$">دولار أمريكي ($)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-black text-amber-900 mb-1.5">اسم صاحب العقار للمشرف</label>
+            <input id="prop-owner-name-input" type="text" class="w-full px-4 py-3 rounded-2xl bg-amber-50/50 border border-amber-300/90 text-sm font-black text-emeraldLuxury-950">
+          </div>
+          <div>
+            <label class="block text-xs font-black text-amber-900 mb-1.5">رقم صاحب العقار للمشرف</label>
+            <input id="prop-owner-phone-input" type="text" class="w-full px-4 py-3 rounded-2xl bg-amber-50/50 border border-amber-300/90 text-sm font-black text-emeraldLuxury-950 text-left" dir="ltr">
+          </div>
+          <div>
+            <label class="block text-xs font-black text-emeraldLuxury-950 mb-1.5">تفاصيل ومواصفات العقار *</label>
+            <textarea id="prop-desc-input" rows="4" required class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold leading-relaxed"></textarea>
+          </div>
+          <div class="bg-sandWarm-50/80 border border-sandWarm-200 rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span id="draft-images-count-badge" class="px-3 py-1 rounded-xl bg-emeraldLuxury-50 text-emeraldLuxury-800 border border-emeraldLuxury-200 text-xs font-black">0 / 10 صور</span>
+              <label class="block text-xs sm:text-sm font-black text-emeraldLuxury-950">صور العقار (حتى 10 صور)</label>
+            </div>
+            <label class="flex flex-col items-center justify-center gap-1.5 p-5 rounded-2xl border-2 border-dashed border-sandWarm-200 hover:border-emeraldLuxury-700 bg-white text-center cursor-pointer transition">
+              <svg class="w-6 h-6 text-emeraldLuxury-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span class="text-xs sm:text-sm font-black text-emeraldLuxury-950">اضغط لاختيار صور العقار من جهازك</span>
+              <span class="text-[11px] font-bold text-gray-500">JPG, PNG, WEBP — يتم تقليص حجم الصورة مباشرة عند التحميل ومزامنتها</span>
+              <input type="file" accept="image/*" multiple onchange="handlePropertyFilesUpload(event)" class="hidden">
+            </label>
+            <div id="draft-images-preview" class="flex flex-wrap gap-2 pt-1"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-3 pt-2">
+          <button type="submit" class="btn-shine flex-1 py-3.5 rounded-2xl bg-gradient-to-l from-goldLuxury-500 to-goldLuxury-400 text-emeraldLuxury-950 text-sm font-black shadow-btn-gold cursor-pointer">
+            حفظ ومزامنة العقار
+          </button>
+          <button type="button" onclick="closePropertyFormModal()" class="px-6 py-3.5 rounded-2xl bg-sandWarm-100 hover:bg-sandWarm-200 text-emeraldLuxury-950 text-sm font-black cursor-pointer">
+            إلغاء
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة تفاصيل العقار ومعرض الصور -->
+  <div id="property-detail-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="closePropertyDetailModal()">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-sandWarm-200 shadow-2xl animate-fade-up my-auto" onclick="event.stopPropagation()">
+      <div id="property-detail-content" class="flex flex-col max-h-[90vh] overflow-hidden"></div>
+    </div>
+  </div>
+
+  <!-- عارض الصور بملء الشاشة (Lightbox) -->
+  <div id="image-lightbox-modal" class="fixed inset-0 z-[60] bg-black/95 backdrop-blur-md hidden flex-col justify-between p-4 select-none" onclick="closeLightboxModal()">
+    <div class="flex items-center justify-between text-white max-w-5xl w-full mx-auto" onclick="event.stopPropagation()">
+      <span id="lightbox-counter" class="px-3.5 py-1.5 rounded-full bg-white/10 text-xs font-black" dir="ltr">1 / 1</span>
+      <button type="button" onclick="closeLightboxModal()" class="w-10 h-10 rounded-full bg-white/15 hover:bg-rose-600 text-white font-black flex items-center justify-center cursor-pointer transition">✕</button>
+    </div>
