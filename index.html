@@ -63,6 +63,13 @@
       font-size: 1.06em;
     }
 
+    /* حجم الخط عند دخول الزائر لتفاصيل العقار: 18px فقط */
+    #property-detail-modal,
+    #property-detail-content,
+    #property-detail-content * {
+      font-size: 18px !important;
+    }
+
     body {
       background-color: #fbf9f5;
       color: #072e24;
@@ -193,15 +200,15 @@
     @keyframes frameWaveShift {
       0% {
         background-position: 0% 50%;
-        border-radius: 22px 26px 21px 25px;
+        border-radius: 16px 20px 15px 19px;
       }
       50% {
         background-position: 100% 50%;
-        border-radius: 26px 21px 25px 22px;
+        border-radius: 20px 15px 19px 16px;
       }
       100% {
         background-position: 0% 50%;
-        border-radius: 22px 26px 21px 25px;
+        border-radius: 16px 20px 15px 19px;
       }
     }
 
@@ -299,69 +306,6 @@
       overflow: hidden;
       background: linear-gradient(90deg, #facc15 0%, #fb923c 50%, #facc15 100%);
       box-shadow: 0 0 16px rgba(250, 204, 21, 0.65), 0 0 26px rgba(249, 115, 22, 0.45);
-    }
-
-    /* توهج قيمة السعر بنفس طريقة شريط العرض المميز دون إطار جامد يحيط بالرقم */
-    .price-value-glow-host {
-      position: relative;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      padding: 2px 6px;
-      border-radius: 10px;
-      background: linear-gradient(90deg, rgba(250, 204, 21, 0.22) 0%, rgba(251, 146, 60, 0.34) 50%, rgba(250, 204, 21, 0.22) 100%);
-      box-shadow: 0 0 14px rgba(250, 204, 21, 0.55), 0 0 22px rgba(249, 115, 22, 0.35);
-    }
-
-    .price-value-glow-host .glow-beam-ltr,
-    .price-value-glow-host .glow-beam-rtl,
-    .price-value-glow-host .glow-beam-cycle-sweep {
-      mix-blend-mode: screen;
-    }
-
-    /* تأطير مميز لكل بطاقة عقارية في الواجهة */
-    .property-card-frame {
-      border: 2px solid rgba(194, 145, 50, 0.42);
-      box-shadow:
-        0 14px 36px -10px rgba(7, 46, 36, 0.14),
-        0 0 0 1px rgba(239, 208, 133, 0.35),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.8);
-    }
-
-    .property-card-frame:hover {
-      border-color: rgba(194, 145, 50, 0.8);
-      box-shadow:
-        0 24px 50px -12px rgba(7, 46, 36, 0.22),
-        0 0 20px rgba(221, 176, 77, 0.28),
-        inset 0 0 0 1px rgba(239, 208, 133, 0.55);
-    }
-
-    /* تألق وتميز إضافي للعقارات المميزة (investorDeal) */
-    @keyframes featuredCardAura {
-      0%, 100% {
-        box-shadow:
-          0 16px 40px -10px rgba(194, 145, 50, 0.32),
-          0 0 18px rgba(250, 204, 21, 0.45),
-          0 0 32px rgba(249, 115, 22, 0.24);
-      }
-      50% {
-        box-shadow:
-          0 22px 52px -10px rgba(234, 88, 12, 0.42),
-          0 0 28px rgba(250, 204, 21, 0.78),
-          0 0 44px rgba(249, 115, 22, 0.44);
-      }
-    }
-
-    .featured-investor-card {
-      border: 2.5px solid transparent;
-      background-image:
-        linear-gradient(#ffffff, #ffffff),
-        linear-gradient(125deg, #facc15, #f97316, #fef08a, #ea580c, #facc15);
-      background-origin: border-box;
-      background-clip: padding-box, border-box;
-      background-size: 100% 100%, 260% 260%;
-      animation: featuredCardAura 2.6s ease-in-out infinite, frameWaveShift 3.2s ease-in-out infinite;
     }
 
     .glow-beam-ltr {
@@ -2426,7 +2370,6 @@
         const isStamped = Boolean(prop.closedStatus);
         const pinRank = normalizePinnedRankValue(prop.pinnedRank);
         const isPinned = pinRank > 0;
-        const isFeatured = Boolean(prop.investorDeal);
         const firstImage = Array.isArray(prop.images) && prop.images.length > 0 ? prop.images[0] : '';
         const waText = encodeURIComponent(
           `مرحباً مكتب الطبي للعقارات، أستفسر عن العقار (${prop.code || ''}): ${prop.title || ''}`
@@ -2442,7 +2385,7 @@
           `
           : '';
 
-        const featuredBannerHtml = isFeatured
+        const featuredBannerHtml = prop.investorDeal
           ? `
             <div class="discount-banner-glow-host w-full py-2 px-3 text-center border-y border-amber-300/80">
               <div class="glow-beam-ltr"></div>
@@ -2546,12 +2489,7 @@
                   <span style="font-size: 17px;" class="font-extrabold text-emeraldLuxury-950 leading-none">السعر المطلوب</span>
                   <div class="inline-flex items-baseline gap-1.5" dir="ltr">
                     <span style="font-size: 20px;" class="font-extrabold text-emeraldLuxury-700 leading-none">${escapeHtml(prop.currency || 'د.ل')}</span>
-                    <span class="price-value-glow-host text-2xl font-black text-emeraldLuxury-950 leading-none">
-                      <span class="glow-beam-ltr"></span>
-                      <span class="glow-beam-rtl"></span>
-                      <span class="glow-beam-cycle-sweep"></span>
-                      <span class="relative z-10">${escapeHtml(formatPriceNumber(prop.price))}</span>
-                    </span>
+                    <span class="text-2xl font-black text-goldLuxury-600 leading-none">${escapeHtml(formatPriceNumber(prop.price))}</span>
                   </div>
                 </div>
 
@@ -2597,14 +2535,8 @@
             </div>
           `;
 
-        const cardStyleClass = isFeatured
-          ? 'featured-investor-card'
-          : (isPinned
-              ? 'property-card-frame ring-2 ring-goldLuxury-300/80'
-              : 'property-card-frame');
-
         return `
-          <article class="bg-white rounded-3xl overflow-hidden ${cardStyleClass} hover:shadow-luxury-hover transition flex flex-col">
+          <article class="bg-white rounded-3xl overflow-hidden border ${isPinned ? 'border-2 border-goldLuxury-400 ring-2 ring-goldLuxury-200/70' : 'border-sandWarm-200'} shadow-luxury hover:shadow-luxury-hover transition flex flex-col">
             ${mediaBlockHtml}
             ${bodyDetailsHtml}
           </article>
@@ -3039,12 +2971,7 @@
             <span class="text-xs font-bold text-gray-600">${escapeHtml(prop.location || '')}</span>
             <div class="inline-flex items-baseline gap-1.5" dir="ltr">
               <span style="font-size: 20px;" class="font-extrabold text-emeraldLuxury-700 leading-none">${escapeHtml(prop.currency || 'د.ل')}</span>
-              <span class="price-value-glow-host text-xl font-black text-emeraldLuxury-950 leading-none">
-                <span class="glow-beam-ltr"></span>
-                <span class="glow-beam-rtl"></span>
-                <span class="glow-beam-cycle-sweep"></span>
-                <span class="relative z-10">${escapeHtml(formatPriceNumber(prop.price))}</span>
-              </span>
+              <span class="text-xl font-black text-emeraldLuxury-950 leading-none">${escapeHtml(formatPriceNumber(prop.price))}</span>
             </div>
           </div>
 
