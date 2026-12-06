@@ -332,6 +332,77 @@
       box-shadow: 0 0 16px rgba(250, 204, 21, 0.65), 0 0 26px rgba(249, 115, 22, 0.45);
     }
 
+    /* تأطير وتمييز البطاقة المثبتة في الصدارة فقط */
+    @keyframes pinnedCardAuraWave {
+      0%, 100% {
+        box-shadow: 0 0 16px rgba(250, 204, 21, 0.55), 0 0 32px rgba(249, 115, 22, 0.35), 0 18px 40px -12px rgba(7, 46, 36, 0.24);
+      }
+      50% {
+        box-shadow: 0 0 26px rgba(250, 204, 21, 0.88), 0 0 46px rgba(249, 115, 22, 0.58), 0 22px 48px -10px rgba(7, 46, 36, 0.32);
+      }
+    }
+
+    .pinned-top-spotlight-frame {
+      position: relative;
+      padding: 3px;
+      border-radius: 26px;
+      background: linear-gradient(120deg, #facc15, #fb923c, #fde047, #ea580c, #facc15);
+      background-size: 260% 260%;
+      animation: pinnedCardAuraWave 2.6s ease-in-out infinite, frameWaveShift 3.2s ease-in-out infinite;
+    }
+
+    .pinned-top-spotlight-inner {
+      border-radius: 23px;
+      height: 100%;
+      width: 100%;
+    }
+
+    /* توهج وتموج رقم السعر فقط بدون إطار بنفس تنسيق التمييز */
+    @keyframes pinnedPriceLeftRightWave {
+      0%, 100% {
+        transform: translateX(0px);
+        background-position: 0% 50%;
+        text-shadow:
+          0 0 10px rgba(250, 204, 21, 0.9),
+          0 0 20px rgba(251, 146, 60, 0.72),
+          0 0 30px rgba(234, 88, 12, 0.45);
+      }
+      25% {
+        transform: translateX(5px);
+        background-position: 50% 50%;
+        text-shadow:
+          3px 0 14px rgba(250, 204, 21, 1),
+          -2px 0 22px rgba(251, 146, 60, 0.85),
+          0 0 34px rgba(234, 88, 12, 0.55);
+      }
+      50% {
+        transform: translateX(0px);
+        background-position: 100% 50%;
+        text-shadow:
+          0 0 16px rgba(254, 240, 138, 1),
+          0 0 26px rgba(250, 204, 21, 0.92),
+          0 0 38px rgba(249, 115, 22, 0.7);
+      }
+      75% {
+        transform: translateX(-5px);
+        background-position: 50% 50%;
+        text-shadow:
+          -3px 0 14px rgba(250, 204, 21, 1),
+          2px 0 22px rgba(251, 146, 60, 0.85),
+          0 0 34px rgba(234, 88, 12, 0.55);
+      }
+    }
+
+    .pinned-price-wave-glow {
+      display: inline-block;
+      background: linear-gradient(90deg, #b45309 0%, #ea580c 35%, #d97706 65%, #9a3412 100%);
+      background-size: 220% 220%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: pinnedPriceLeftRightWave 2.4s ease-in-out infinite;
+    }
+
     .glow-beam-ltr {
       position: absolute;
       top: 0;
@@ -2402,9 +2473,12 @@
 
         const spotlightBannerHtml = isPinned
           ? `
-            <div class="w-full py-1.5 px-3 bg-gradient-to-l from-emeraldLuxury-950 via-emeraldLuxury-800 to-emeraldLuxury-950 text-goldLuxury-300 border-b border-goldLuxury-400/50 flex items-center justify-between text-[11px] font-black">
-              <span>في الصدارة — المرتبة #${pinRank}</span>
-              <span class="text-emeraldLuxury-100">إعلان مثبت</span>
+            <div class="discount-banner-glow-host w-full py-2 px-3 border-b border-amber-300/80 flex items-center justify-between text-xs font-black text-emeraldLuxury-950">
+              <div class="glow-beam-ltr"></div>
+              <div class="glow-beam-rtl"></div>
+              <div class="glow-beam-cycle-sweep"></div>
+              <span class="relative z-10">في الصدارة — المرتبة #${pinRank}</span>
+              <span class="relative z-10">إعلان مثبت</span>
             </div>
           `
           : '';
@@ -2513,7 +2587,7 @@
                   <span style="font-size: 17px;" class="font-extrabold text-emeraldLuxury-950 leading-none">السعر المطلوب</span>
                   <div class="inline-flex items-baseline gap-1.5" dir="ltr">
                     <span style="font-size: 20px;" class="font-extrabold text-emeraldLuxury-700 leading-none">${escapeHtml(prop.currency || 'د.ل')}</span>
-                    <span class="text-2xl font-black text-goldLuxury-600 leading-none">${escapeHtml(formatPriceNumber(prop.price))}</span>
+                    <span class="text-2xl font-black leading-none ${isPinned ? 'pinned-price-wave-glow' : 'text-goldLuxury-600'}">${escapeHtml(formatPriceNumber(prop.price))}</span>
                   </div>
                 </div>
 
@@ -2559,12 +2633,16 @@
             </div>
           `;
 
-        return `
-          <article class="bg-white rounded-3xl overflow-hidden border ${isPinned ? 'border-2 border-goldLuxury-400 ring-2 ring-goldLuxury-200/70' : 'border-sandWarm-200'} shadow-luxury hover:shadow-luxury-hover transition flex flex-col">
+        const cardArticleHtml = `
+          <article class="bg-white rounded-3xl overflow-hidden border border-sandWarm-200 shadow-luxury hover:shadow-luxury-hover transition flex flex-col ${isPinned ? 'pinned-top-spotlight-inner' : ''}">
             ${mediaBlockHtml}
             ${bodyDetailsHtml}
           </article>
         `;
+
+        return isPinned
+          ? `<div class="pinned-top-spotlight-frame flex flex-col">${cardArticleHtml}</div>`
+          : cardArticleHtml;
       }).join('');
     }
 
