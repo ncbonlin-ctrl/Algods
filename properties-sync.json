@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796547176284,
-  "updatedAt": "2026-12-06T08:52:56.328Z",
+  "syncVersion": 1796547179683,
+  "updatedAt": "2026-12-06T08:52:59.752Z",
   "properties": [
     {
       "id": "prop-voice-1796547125334-kb3e",
@@ -18,8 +18,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 0,
-      "pinnedAt": 0,
+      "pinnedRank": 1,
+      "pinnedAt": 1796547179487,
       "createdAt": "2026-12-06T08:52:05.334Z",
       "displayDate": "2026-12-06",
       "displayTime": "10:52 AM"
@@ -424,7 +424,7 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 1,
+      "pinnedRank": 2,
       "pinnedAt": 1796508075867,
       "createdAt": "2026-12-01T19:59:12.484Z",
       "displayDate": "2026-12-01",
