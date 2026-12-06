@@ -76,6 +76,30 @@
       overflow-x: hidden;
     }
 
+    /* حماية صور العروض العقارية من السحب والحفظ المباشر والنسخ المطول */
+    #properties-grid article img,
+    #property-detail-content img,
+    #image-lightbox-modal img {
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      -webkit-touch-callout: none;
+    }
+
+    .property-card-media-guard {
+      position: relative;
+    }
+
+    .property-card-media-guard::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      background: transparent;
+    }
+
     .luxury-pattern {
       background-color: #06271f;
       background-image:
@@ -865,7 +889,7 @@
 
     <div id="lightbox-stage" class="relative flex-1 flex items-center justify-center max-w-5xl w-full mx-auto my-2 overflow-hidden" onclick="event.stopPropagation()">
       <button type="button" onclick="stepLightbox(-1)" aria-label="الصورة السابقة" class="absolute right-2 z-10 w-11 h-11 rounded-full bg-white/15 hover:bg-goldLuxury-400 hover:text-emeraldLuxury-950 text-white font-black flex items-center justify-center cursor-pointer transition">❯</button>
-      <img id="lightbox-img" src="" alt="صورة العقار" class="max-h-[75vh] max-w-full object-contain rounded-2xl shadow-2xl transition-transform duration-200">
+      <img id="lightbox-img" src="" alt="صورة العقار" draggable="false" class="max-h-[75vh] max-w-full object-contain rounded-2xl shadow-2xl transition-transform duration-200 select-none">
       <button type="button" onclick="stepLightbox(1)" aria-label="الصورة التالية" class="absolute left-2 z-10 w-11 h-11 rounded-full bg-white/15 hover:bg-goldLuxury-400 hover:text-emeraldLuxury-950 text-white font-black flex items-center justify-center cursor-pointer transition">❮</button>
     </div>
 
@@ -2398,13 +2422,13 @@
 
         const mediaBlockHtml = `
           ${spotlightBannerHtml}
-          <div class="relative h-52 w-full default-green-2d-mesh flex flex-col items-center justify-center text-center px-4 overflow-hidden">
+          <div class="property-card-media-guard relative h-52 w-full default-green-2d-mesh flex flex-col items-center justify-center text-center px-4 overflow-hidden">
             ${
               firstImage
-                ? `<img src="${escapeHtml(firstImage)}" alt="${escapeHtml(prop.title || 'صورة العقار')}" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover">`
+                ? `<img src="${escapeHtml(firstImage)}" alt="${escapeHtml(prop.title || 'صورة العقار')}" draggable="false" onerror="this.style.display='none'" class="absolute inset-0 w-full h-full object-cover select-none">`
                 : ''
             }
-            <div class="relative z-10 flex items-start justify-between w-full pt-3 pb-auto">
+            <div class="relative z-20 flex items-start justify-between w-full pt-3 pb-auto">
               <div class="flex flex-col items-start gap-1.5 mr-3">
                 <span class="h-7 min-w-[72px] px-3 inline-flex items-center justify-center rounded-xl bg-goldLuxury-400 text-emeraldLuxury-950 text-xs font-black shadow leading-none">
                   ${escapeHtml(prop.deal || 'بيع')}
@@ -2420,7 +2444,7 @@
             ${
               !firstImage
                 ? `
-                  <div class="relative z-10 my-auto flex flex-col items-center justify-center">
+                  <div class="relative z-20 my-auto flex flex-col items-center justify-center">
                     <p style="font-size: 25px;" class="font-black text-goldLuxury-300 drop-shadow leading-tight">${escapeHtml(prop.category || 'عقار')} ${escapeHtml(prop.deal ? 'لل' + prop.deal : '')}</p>
                     <p style="font-size: 16px;" class="font-extrabold text-emeraldLuxury-100 mt-1.5 tracking-wide">${escapeHtml(prop.location || '')}</p>
                   </div>
@@ -2935,13 +2959,13 @@
         ? `
           <div class="space-y-2.5">
             <div class="relative h-56 rounded-2xl overflow-hidden bg-emeraldLuxury-950 border border-sandWarm-200">
-              <img src="${escapeHtml(imgs[0])}" alt="${escapeHtml(prop.title || '')}" onclick="openLightboxForProperty('${escapeHtml(prop.id)}', 0)" class="w-full h-full object-cover cursor-pointer">
+              <img src="${escapeHtml(imgs[0])}" alt="${escapeHtml(prop.title || '')}" draggable="false" onclick="openLightboxForProperty('${escapeHtml(prop.id)}', 0)" class="w-full h-full object-cover cursor-pointer select-none">
             </div>
             ${
               imgs.length > 1
                 ? `<div class="flex gap-2 overflow-x-auto pb-1">
                     ${imgs.map((src, i) => `
-                      <img src="${escapeHtml(src)}" alt="صورة ${i + 1}" onclick="openLightboxForProperty('${escapeHtml(prop.id)}', ${i})" class="w-16 h-16 rounded-xl object-cover border border-sandWarm-200 shrink-0 cursor-pointer">
+                      <img src="${escapeHtml(src)}" alt="صورة ${i + 1}" draggable="false" onclick="openLightboxForProperty('${escapeHtml(prop.id)}', ${i})" class="w-16 h-16 rounded-xl object-cover border border-sandWarm-200 shrink-0 cursor-pointer select-none">
                     `).join('')}
                    </div>`
                 : ''
@@ -3049,7 +3073,7 @@
       if (counterEl) counterEl.textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
       if (thumbsEl) {
         thumbsEl.innerHTML = lightboxImages.map((src, i) => `
-          <img src="${escapeHtml(src)}" alt="مصغرة ${i + 1}" onclick="lightboxIndex = ${i}; updateLightboxUi();" class="w-12 h-12 rounded-lg object-cover cursor-pointer border-2 ${i === lightboxIndex ? 'border-goldLuxury-400' : 'border-transparent opacity-60'}">
+          <img src="${escapeHtml(src)}" alt="مصغرة ${i + 1}" draggable="false" onclick="lightboxIndex = ${i}; updateLightboxUi();" class="w-12 h-12 rounded-lg object-cover cursor-pointer select-none border-2 ${i === lightboxIndex ? 'border-goldLuxury-400' : 'border-transparent opacity-60'}">
         `).join('');
       }
     }
@@ -3590,7 +3614,29 @@
       });
     }
 
+    function isProtectedPropertyImageTarget(target) {
+      if (!target || typeof target.closest !== 'function') return false;
+      if (target.closest('input, textarea, select, [contenteditable="true"]')) return false;
+      return Boolean(
+        target.closest('#properties-grid article') ||
+        target.closest('#property-detail-content img') ||
+        target.closest('#image-lightbox-modal')
+      );
+    }
+
     function bindLiveAdminMutationWatchers() {
+      document.addEventListener('contextmenu', (e) => {
+        if (isProtectedPropertyImageTarget(e.target)) {
+          e.preventDefault();
+        }
+      });
+
+      document.addEventListener('dragstart', (e) => {
+        if (isProtectedPropertyImageTarget(e.target)) {
+          e.preventDefault();
+        }
+      });
+
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           closeLightboxModal();
