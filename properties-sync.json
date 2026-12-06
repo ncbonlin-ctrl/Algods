@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796543622184,
-  "updatedAt": "2026-12-06T07:53:44.398Z",
+  "syncVersion": 1796543656106,
+  "updatedAt": "2026-12-06T07:54:16.155Z",
   "properties": [
     {
       "id": "prop-1796505808313-e1u0",
@@ -190,7 +190,7 @@
       "description": "شقه للايجار في عمارات الطبي الدور الثاني ب 2000 دينار",
       "images": [],
       "closedStatus": "",
-      "investorDeal": true,
+      "investorDeal": false,
       "pinnedRank": 0,
       "pinnedAt": 0,
       "createdAt": "2026-12-02T19:36:25.902Z",
