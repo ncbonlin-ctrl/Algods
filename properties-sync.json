@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796596037577,
-  "updatedAt": "2026-12-06T22:27:17.616Z",
+  "syncVersion": 1796596057659,
+  "updatedAt": "2026-12-06T22:27:37.700Z",
   "properties": [
     {
       "id": "prop-voice-1796547125334-kb3e",
@@ -267,7 +267,7 @@
         "https://res.cloudinary.com/gccyljpr/image/upload/v1796267172/seqcvghjnopnmormk5r2.jpg"
       ],
       "closedStatus": "",
-      "investorDeal": false,
+      "investorDeal": true,
       "pinnedRank": 0,
       "pinnedAt": 0,
       "createdAt": "2026-12-01T22:06:05.247Z",
