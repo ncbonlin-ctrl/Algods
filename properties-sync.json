@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796648492306,
-  "updatedAt": "2026-12-07T13:01:33.924Z",
+  "syncVersion": 1796648511592,
+  "updatedAt": "2026-12-07T13:01:51.631Z",
   "properties": [
     {
       "id": "prop-voice-1796648372948-t138",
@@ -17,7 +17,7 @@
       "description": "شقه للايجار في عمارات الطبي الدور الاول فوق الارض مباشره الشقه مؤثثه اثاث كامل بها ثلاث غرف وصاله صغيره وحمام ومطبخ وبلكونه سعر الايجار 2500 دينار شهرين مقدم الشقه بحاله ممتازه",
       "images": [],
       "closedStatus": "",
-      "investorDeal": false,
+      "investorDeal": true,
       "pinnedRank": 0,
       "pinnedAt": 0,
       "createdAt": "2026-12-07T12:59:32.948Z",
@@ -40,7 +40,7 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 3,
+      "pinnedRank": 2,
       "pinnedAt": 1796547179487,
       "createdAt": "2026-12-06T08:52:05.334Z",
       "displayDate": "2026-12-06",
@@ -446,7 +446,7 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 2,
+      "pinnedRank": 1,
       "pinnedAt": 1796597921586,
       "createdAt": "2026-12-01T19:59:12.484Z",
       "displayDate": "2026-12-01",
@@ -742,8 +742,8 @@
       ],
       "closedStatus": "",
       "investorDeal": false,
-      "pinnedRank": 1,
-      "pinnedAt": 1796614542434,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
       "createdAt": "2026-11-30T14:03:54.057Z",
       "displayDate": "2026-11-30",
       "displayTime": "04:03 PM"
