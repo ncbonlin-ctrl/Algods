@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796816741164,
-  "updatedAt": "2026-12-09T11:45:41.328Z",
+  "syncVersion": 1796816753198,
+  "updatedAt": "2026-12-09T11:45:53.324Z",
   "properties": [
     {
       "id": "prop-voice-1796811810369-kgf6",
@@ -475,7 +475,7 @@
       "description": "شقه للايجار الدور الارضي في عماره الطبي مكوناتها ثلاث غرف وصاله صغيره وحمام ومطبخ وبلكونه بحاله ممتازه سعر الايجار 2000 دينار ثلاث شهور مقدم",
       "images": [],
       "closedStatus": "",
-      "investorDeal": false,
+      "investorDeal": true,
       "pinnedRank": 0,
       "pinnedAt": 0,
       "createdAt": "2026-12-01T19:55:57.395Z",
