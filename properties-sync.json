@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796806161111,
-  "updatedAt": "2026-12-09T08:49:21.235Z",
+  "syncVersion": 1796806189989,
+  "updatedAt": "2026-12-09T08:49:55.798Z",
   "properties": [
     {
       "id": "prop-voice-1796805928047-h2oa",
@@ -82,7 +82,7 @@
       "ownerPhone": "غير محدد",
       "description": "متوفر استيديو صغير مفروش ونظيف ايجار شهري السعر 1000 دينار كاش او تحويل  مطلوب عنصر نساء مرأة  فى منطقة  السراج  التواصل على الخاص",
       "images": [],
-      "closedStatus": "",
+      "closedStatus": "تم الإيجار",
       "investorDeal": false,
       "pinnedRank": 0,
       "pinnedAt": 0,
