@@ -689,14 +689,14 @@
 
       <div class="w-full flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 max-w-2xl">
         <div class="relative flex-1">
-          <input id="search-input" type="text" oninput="renderProperties()" class="w-full pr-10 pl-4 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-600 focus:bg-white focus:outline-none text-sm text-emeraldLuxury-950 transition">
+          <input id="search-input" type="text" oninput="resetLimitAndRender()" placeholder="ابحث بالمنطقة، النوع، أو الرمز..." class="w-full pr-10 pl-4 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-600 focus:bg-white focus:outline-none text-sm text-emeraldLuxury-950 transition">
           <svg class="w-4 h-4 text-emeraldLuxury-700 absolute right-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="8"></circle>
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
         </div>
 
-        <select id="category-filter" onchange="renderProperties()" class="px-4 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-600 focus:bg-white focus:outline-none text-sm font-bold text-emeraldLuxury-900 cursor-pointer">
+        <select id="category-filter" onchange="resetLimitAndRender()" class="px-4 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 focus:border-emeraldLuxury-600 focus:bg-white focus:outline-none text-sm font-bold text-emeraldLuxury-900 cursor-pointer">
           <option value="all">جميع أنواع العقارات</option>
           <option value="فيلا">فيلا</option>
           <option value="منزل">منزل</option>
@@ -718,6 +718,9 @@
 
     <!-- شبكة عرض العقارات -->
     <div id="properties-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+    <!-- حاوية زر عرض المزيد من العقارات -->
+    <div id="load-more-container" class="hidden pt-2 flex flex-col sm:flex-row items-center justify-center gap-3"></div>
 
     <!-- حالة عدم وجود نتائج -->
     <div id="empty-state" class="hidden bg-white rounded-3xl border border-dashed border-sandWarm-200 p-12 text-center space-y-3">
@@ -1074,6 +1077,8 @@
     const CLD_CLOUD_KEY = 'althabi_cld_cloud_v2026';
     const ADMIN_AUTH_KEY = 'althabi_admin_auth_v2026';
     const MAX_PINNED_TOP_ADS = 5;
+    const INITIAL_VISIBLE_PROPERTIES = 5;
+    const LOAD_MORE_STEP = 5;
 
     const DEFAULT_FB_CONFIG = {
       projectId: 'althabi-sync-2026',
@@ -1265,6 +1270,7 @@
     let deletedPropertyIds = [];
     let activeDealFilter = '';
     let sortMode = 'newest';
+    let visiblePropertiesLimit = INITIAL_VISIBLE_PROPERTIES;
     let isAdminLoggedIn = false;
     let draftImages = [];
     let isRecordingVoice = false;
@@ -2190,6 +2196,7 @@
     function resetToHomeView() {
       activeDealFilter = '';
       sortMode = 'newest';
+      visiblePropertiesLimit = INITIAL_VISIBLE_PROPERTIES;
       const searchInput = document.getElementById('search-input');
       const catSelect = document.getElementById('category-filter');
       if (searchInput) searchInput.value = '';
@@ -2202,14 +2209,33 @@
       resetToHomeView();
     }
 
+    function resetLimitAndRender() {
+      visiblePropertiesLimit = INITIAL_VISIBLE_PROPERTIES;
+      renderProperties();
+    }
+
+    function loadMoreProperties() {
+      visiblePropertiesLimit += LOAD_MORE_STEP;
+      renderProperties();
+    }
+
+    function collapseToInitialProperties() {
+      visiblePropertiesLimit = INITIAL_VISIBLE_PROPERTIES;
+      renderProperties();
+      const el = document.getElementById('listings-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
     function setFilter(deal) {
       activeDealFilter = activeDealFilter === deal ? '' : deal;
+      visiblePropertiesLimit = INITIAL_VISIBLE_PROPERTIES;
       updateFilterSortButtonsUi();
       renderProperties();
     }
 
     function setSortMode(mode) {
       sortMode = mode || 'newest';
+      visiblePropertiesLimit = INITIAL_VISIBLE_PROPERTIES;
       updateFilterSortButtonsUi();
       renderProperties();
     }
@@ -2337,6 +2363,7 @@
       updateStatisticsUi();
 
       const grid = document.getElementById('properties-grid');
+      const loadMoreContainer = document.getElementById('load-more-container');
       const emptyState = document.getElementById('empty-state');
       const resultsCount = document.getElementById('results-count');
       if (!grid) return;
@@ -2378,8 +2405,36 @@
         return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
       });
 
+      const visibleCards = filtered.slice(0, visiblePropertiesLimit);
+      const remainingCount = Math.max(0, filtered.length - visibleCards.length);
+
       if (resultsCount) {
-        resultsCount.textContent = `عرض ${filtered.length} من أصل ${visibleAll.length} عقار`;
+        resultsCount.textContent = `عرض ${visibleCards.length} من أصل ${filtered.length} عقار (الإجمالي ${visibleAll.length})`;
+      }
+
+      if (loadMoreContainer) {
+        if (filtered.length === 0) {
+          loadMoreContainer.classList.add('hidden');
+          loadMoreContainer.innerHTML = '';
+        } else {
+          loadMoreContainer.classList.remove('hidden');
+          const moreBtnHtml = remainingCount > 0
+            ? `<button type="button" onclick="loadMoreProperties()" class="btn-shine inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-2xl bg-gradient-to-l from-goldLuxury-500 via-goldLuxury-400 to-goldLuxury-300 hover:from-goldLuxury-600 hover:to-goldLuxury-400 text-emeraldLuxury-950 border border-goldLuxury-500 font-black text-sm shadow-btn-gold transition cursor-pointer active:scale-95">
+                <span>عرض المزيد من العقارات (المتبقي ${remainingCount})</span>
+              </button>`
+            : '';
+
+          const collapseBtnHtml = filtered.length > INITIAL_VISIBLE_PROPERTIES && visibleCards.length > INITIAL_VISIBLE_PROPERTIES
+            ? `<button type="button" onclick="collapseToInitialProperties()" class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-white hover:bg-sandWarm-100 text-emeraldLuxury-950 border border-sandWarm-200 font-black text-xs sm:text-sm transition cursor-pointer">
+                <span>إظهار ${INITIAL_VISIBLE_PROPERTIES} بطاقات فقط</span>
+              </button>`
+            : '';
+
+          loadMoreContainer.innerHTML = `${moreBtnHtml}${collapseBtnHtml}`;
+          if (!moreBtnHtml && !collapseBtnHtml) {
+            loadMoreContainer.classList.add('hidden');
+          }
+        }
       }
 
       if (filtered.length === 0) {
@@ -2390,7 +2445,7 @@
 
       if (emptyState) emptyState.classList.add('hidden');
 
-      grid.innerHTML = filtered.map(prop => {
+      grid.innerHTML = visibleCards.map(prop => {
         const isStamped = Boolean(prop.closedStatus);
         const pinRank = normalizePinnedRankValue(prop.pinnedRank);
         const isPinned = pinRank > 0;
