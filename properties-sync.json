@@ -1,7 +1,29 @@
 {
-  "syncVersion": 1796805689759,
-  "updatedAt": "2026-12-09T08:41:29.883Z",
+  "syncVersion": 1796805711760,
+  "updatedAt": "2026-12-09T08:41:51.905Z",
   "properties": [
+    {
+      "id": "prop-voice-1796805711758-ddm9",
+      "code": "TAB-0058",
+      "title": "متوفر استيديو صغير مفروش ونظيف ايجار شهري السعر 1000 دينار كاش او تحويل  مطلوب عنصر نسا...",
+      "deal": "إيجار",
+      "category": "شقة",
+      "location": "عنصر نساء",
+      "price": 1000,
+      "currency": "د.ل",
+      "phone": "0914664430",
+      "ownerName": "غير محدد",
+      "ownerPhone": "غير محدد",
+      "description": "متوفر استيديو صغير مفروش ونظيف ايجار شهري السعر 1000 دينار كاش او تحويل  مطلوب عنصر نساء مرأة  فى منطقة  السراج  التواصل على الخاص",
+      "images": [],
+      "closedStatus": "",
+      "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
+      "createdAt": "2026-12-09T08:41:51.758Z",
+      "displayDate": "2026-12-09",
+      "displayTime": "10:41 AM"
+    },
     {
       "id": "prop-voice-1796805680767-vu5t",
       "code": "TAB-0057",
