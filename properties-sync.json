@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796816672051,
-  "updatedAt": "2026-12-09T11:44:33.853Z",
+  "syncVersion": 1796816684282,
+  "updatedAt": "2026-12-09T11:44:44.423Z",
   "properties": [
     {
       "id": "prop-voice-1796811810369-kgf6",
@@ -48,7 +48,7 @@
       ],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 4,
+      "pinnedRank": 3,
       "pinnedAt": 1796744943799,
       "createdAt": "2026-12-07T12:59:32.948Z",
       "displayDate": "2026-12-07",
@@ -70,7 +70,7 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 5,
+      "pinnedRank": 4,
       "pinnedAt": 1796547179487,
       "createdAt": "2026-12-06T08:52:05.334Z",
       "displayDate": "2026-12-06",
@@ -158,7 +158,7 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 3,
+      "pinnedRank": 2,
       "pinnedAt": 1796806340831,
       "createdAt": "2026-12-04T10:58:11.512Z",
       "displayDate": "2026-12-04",
@@ -248,28 +248,6 @@
       "createdAt": "2026-12-02T20:56:18.902Z",
       "displayDate": "2026-12-02",
       "displayTime": "10:56 PM"
-    },
-    {
-      "id": "prop-voice-1796240185902-ep1y",
-      "code": "TAB-0040",
-      "title": "شقه للايجار في عمارات الطبي الدور الثاني ب 2000 دينار",
-      "deal": "إيجار",
-      "category": "شقة",
-      "location": "عمارات الطبي",
-      "price": 2000,
-      "currency": "د.ل",
-      "phone": "0914664430",
-      "ownerName": "غير محدد",
-      "ownerPhone": "غير محدد",
-      "description": "شقه للايجار في عمارات الطبي الدور الثاني ب 2000 دينار",
-      "images": [],
-      "closedStatus": "",
-      "investorDeal": true,
-      "pinnedRank": 2,
-      "pinnedAt": 1796806363575,
-      "createdAt": "2026-12-02T19:36:25.902Z",
-      "displayDate": "2026-12-02",
-      "displayTime": "09:36 PM"
     },
     {
       "id": "prop-voice-1796224819979-x7kp",
@@ -793,6 +771,7 @@
     "prop-voice-1796805414183-gmiu",
     "prop-voice-1796805358696-rriy",
     "prop-voice-1796805313210-moz0",
-    "prop-voice-1796803725712-ijgb"
+    "prop-voice-1796803725712-ijgb",
+    "prop-voice-1796240185902-ep1y"
   ]
 }
