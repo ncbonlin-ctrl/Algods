@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1796920627538,
-  "updatedAt": "2026-12-10T16:37:07.671Z",
+  "syncVersion": 1796920677990,
+  "updatedAt": "2026-12-10T16:37:58.095Z",
   "properties": [
     {
       "id": "prop-voice-1796920509657-bhk2",
@@ -15,7 +15,9 @@
       "ownerName": "عبدو",
       "ownerPhone": "0930909119",
       "description": "🏡 أرض فضاء للبيع – عين زارة\n\n📍 الموقع: عين زارة – السدرة – شارع الملكية مول.\n\n📐 المساحة: 514 متر مربع\n\n* أرض فضاء مستوية.\n* محاطة بسور بلوك.\n* مناسبة لبناء منزل أو للاستثمار.\n\n💰 سعر المتر: 1100 دينار ليبي.\n💵 إجمالي السعر: 565400 دينار ليبي.\n\nالسعر قابل للتفاوض مع المشتري الجاد.",
-      "images": [],
+      "images": [
+        "https://res.cloudinary.com/gccyljpr/image/upload/v1796920671/pv0zeq6zqmhgpmwzjk2g.jpg"
+      ],
       "closedStatus": "",
       "investorDeal": false,
       "pinnedRank": 0,
