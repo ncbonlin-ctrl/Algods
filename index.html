@@ -444,7 +444,7 @@
       <div class="flex flex-col items-center justify-center gap-1 text-center">
         <span id="office-name-display" class="text-lg sm:text-xl font-black text-white block text-center">مكتب الطبي للعقارات</span>
         <p id="office-slogan-display" class="text-xs sm:text-sm font-bold text-goldLuxury-300 text-center">
-          سكينة السكن وأمانة الاختيار
+          طرابلس - الفرناج
         </p>
       </div>
 
@@ -558,25 +558,40 @@
     </div>
   </section>
 
-  <!-- القسم التعريفي -->
+  <!-- القسم التعريفي الرئيسي بتوسيط وتنسيق فخم -->
   <section id="top" class="luxury-pattern architectural-grid text-white relative overflow-hidden border-b border-goldLuxury-500/30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-9 sm:pt-3 sm:pb-12 relative z-10 flex flex-col items-center justify-center text-center gap-3.5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-10 sm:pt-4 sm:pb-14 relative z-10 flex flex-col items-center justify-center text-center gap-4">
       <div class="w-full flex items-center justify-start">
         <span id="last-sync-badge" class="items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emeraldLuxury-900/90 text-emeraldLuxury-50 border border-goldLuxury-400/50 text-[11px] font-bold whitespace-nowrap shadow-sm inline-flex">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
           <span id="last-sync-text">متزامن</span>
         </span>
       </div>
-      <div class="space-y-1 flex flex-col items-center">
-        <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow">
+
+      <!-- العنوان الرئيسي والموقع في المنتصف بحجم كبير ومنظر جمالي -->
+      <div class="w-full max-w-3xl mx-auto py-3 px-4 flex flex-col items-center justify-center text-center space-y-3">
+        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-goldLuxury-400/15 border border-goldLuxury-400/40 text-goldLuxury-300 text-xs sm:text-sm font-black shadow-sm">
+          <span>للوساطة والاستثمار العقاري</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)] leading-tight text-center">
           مكتب <span class="text-goldLuxury-300">الطبي</span> للعقارات
         </h1>
-        <p class="text-base sm:text-xl font-extrabold text-goldLuxury-300/95 tracking-wide">
-          سكينة السكن وأمانة الاختيار
-        </p>
+
+        <div class="inline-flex items-center justify-center gap-2.5 px-6 py-2 rounded-2xl bg-emeraldLuxury-950/85 border border-goldLuxury-400/55 shadow-lg">
+          <svg class="w-5 h-5 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"></path>
+            <circle cx="12" cy="10" r="3"></circle>
+          </svg>
+          <p class="text-xl sm:text-2xl font-black text-goldLuxury-300 tracking-wide">
+            طرابلس - الفرناج
+          </p>
+        </div>
+
+        <div class="w-32 h-1 rounded-full bg-gradient-to-l from-transparent via-goldLuxury-400 to-transparent gold-glow-line"></div>
       </div>
 
-      <p class="max-w-2xl text-sm sm:text-base font-bold text-emeraldLuxury-50 leading-relaxed pt-1">
+      <p class="max-w-2xl text-sm sm:text-base font-bold text-emeraldLuxury-50 leading-relaxed">
         من لديه عقار يريد بيعه أو إيجاره أو استبداله يتواصل معنا على الواتساب، يبعث بيانات العقار وسوف نتواصل معه
       </p>
 
@@ -744,11 +759,52 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-right">
       <div>
         <p class="text-base font-black text-white">مكتب الطبي للعقارات</p>
-        <p class="text-xs text-goldLuxury-300 font-bold mt-0.5">سكينة السكن وأمانة الاختيار — طرابلس، ليبيا</p>
+        <p class="text-xs text-goldLuxury-300 font-bold mt-0.5">طرابلس - الفرناج — ليبيا</p>
       </div>
       <p class="text-xs text-emeraldLuxury-200/80 font-bold">© 2026 جميع الحقوق محفوظة لمكتب الطبي للعقارات</p>
     </div>
   </footer>
+
+  <!-- نافذة تأكيد الحذف (نعم / لا) في وضع الإدارة -->
+  <div id="delete-confirm-modal" class="fixed inset-0 z-[65] bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeDeleteConfirmModal()">
+    <div class="bg-white rounded-3xl max-w-sm w-full overflow-hidden border border-sandWarm-200 shadow-2xl animate-fade-up" onclick="event.stopPropagation()">
+      <div class="bg-gradient-to-l from-rose-700 to-rose-600 p-5 text-white flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path>
+              <line x1="10" y1="11" x2="10" y2="17"></line>
+              <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+          </div>
+          <h3 class="text-lg font-black">تأكيد حذف العقار</h3>
+        </div>
+        <button type="button" onclick="closeDeleteConfirmModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer font-black">✕</button>
+      </div>
+
+      <div class="p-6 text-center space-y-4">
+        <p class="text-base font-black text-emeraldLuxury-950">
+          هل أنت متأكد من حذف هذا العقار؟
+        </p>
+        <div id="delete-confirm-target-info" class="p-3 rounded-2xl bg-rose-50/80 border border-rose-200 text-xs sm:text-sm font-extrabold text-rose-900">
+          —
+        </div>
+        <p class="text-xs text-gray-500 font-bold">
+          سيتم حذف العقار نهائياً من الصفحة ومزامنة الحذف على جميع المتصفحات.
+        </p>
+
+        <div class="grid grid-cols-2 gap-3 pt-2">
+          <button type="button" onclick="confirmDeletePropertyAction()" class="btn-shine py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm shadow-md transition cursor-pointer active:scale-95">
+            نعم
+          </button>
+          <button type="button" onclick="closeDeleteConfirmModal()" class="py-3 px-4 rounded-2xl bg-sandWarm-100 hover:bg-sandWarm-200 text-emeraldLuxury-950 font-black text-sm border border-sandWarm-200 transition cursor-pointer active:scale-95">
+            لا
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- نافذة تسجيل دخول المشرف -->
   <div id="admin-login-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4" onclick="closeAdminLoginModal()">
@@ -1268,6 +1324,7 @@
 
     let properties = [];
     let deletedPropertyIds = [];
+    let pendingDeletePropertyId = '';
     let activeDealFilter = '';
     let sortMode = 'newest';
     let visiblePropertiesLimit = INITIAL_VISIBLE_PROPERTIES;
@@ -2584,25 +2641,25 @@
                 ${
                   isAdminLoggedIn
                     ? `
-                      <div class="pt-2 border-t border-sandWarm-100 space-y-1.5">
-                        <button type="button" onclick="toggleTopSpotlightPin('${escapeHtml(prop.id)}')" class="w-full py-2 px-3 rounded-xl text-[11px] font-black transition cursor-pointer flex items-center justify-center gap-1.5 border ${
+                      <div class="pt-2.5 border-t border-sandWarm-100 space-y-2">
+                        <button type="button" onclick="toggleTopSpotlightPin('${escapeHtml(prop.id)}')" class="w-full py-2.5 px-3 rounded-xl text-xs font-black transition cursor-pointer flex items-center justify-center gap-1.5 border ${
                           isPinned
                             ? 'bg-emeraldLuxury-900 hover:bg-emeraldLuxury-800 text-goldLuxury-300 border-goldLuxury-400 shadow-sm'
                             : 'bg-goldLuxury-50 hover:bg-goldLuxury-100 text-emeraldLuxury-950 border-goldLuxury-400/80'
                         }">
                           <span>${isPinned ? `مثبت في الصدارة (#${pinRank}) — إلغاء التثبيت` : 'تثبيت في الصدارة (أعلى الواجهة)'}</span>
                         </button>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-                          <button type="button" onclick="openPropertyFormModal('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-emeraldLuxury-50 hover:bg-emeraldLuxury-100 text-emeraldLuxury-900 border border-emeraldLuxury-200 text-[11px] font-black transition cursor-pointer">
+                        <div class="grid grid-cols-4 gap-1.5 items-stretch">
+                          <button type="button" onclick="openPropertyFormModal('${escapeHtml(prop.id)}')" class="btn-shine w-full py-2.5 px-1 rounded-xl bg-sky-600 hover:bg-sky-700 text-white border border-sky-700 text-xs sm:text-sm font-black shadow-sm transition cursor-pointer flex items-center justify-center text-center whitespace-nowrap">
                             تعديل
                           </button>
-                          <button type="button" onclick="toggleStampStatus('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-black transition cursor-pointer">
-                            ${escapeHtml(prop.closedStatus ? 'إلغاء الختم' : 'ختم')}
+                          <button type="button" onclick="toggleStampStatus('${escapeHtml(prop.id)}')" class="btn-shine w-full py-2.5 px-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white border border-amber-600 text-xs sm:text-sm font-black shadow-sm transition cursor-pointer flex items-center justify-center text-center whitespace-nowrap">
+                            ${escapeHtml(prop.closedStatus ? 'فك الختم' : 'ختم')}
                           </button>
-                          <button type="button" onclick="toggleFeaturedBanner('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-goldLuxury-50 hover:bg-goldLuxury-100 text-goldLuxury-600 border border-goldLuxury-200 text-[11px] font-black transition cursor-pointer">
-                            ${escapeHtml(prop.investorDeal ? 'إلغاء المميز' : 'مميز')}
+                          <button type="button" onclick="toggleFeaturedBanner('${escapeHtml(prop.id)}')" class="btn-shine w-full py-2.5 px-1 rounded-xl bg-goldLuxury-400 hover:bg-goldLuxury-500 text-emeraldLuxury-950 border border-goldLuxury-500 text-xs sm:text-sm font-black shadow-sm transition cursor-pointer flex items-center justify-center text-center whitespace-nowrap">
+                            ${escapeHtml(prop.investorDeal ? 'عادي' : 'مميز')}
                           </button>
-                          <button type="button" onclick="deletePropertyById('${escapeHtml(prop.id)}')" class="py-2 px-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-black transition cursor-pointer">
+                          <button type="button" onclick="openDeleteConfirmModal('${escapeHtml(prop.id)}')" class="btn-shine w-full py-2.5 px-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white border border-rose-700 text-xs sm:text-sm font-black shadow-sm transition cursor-pointer flex items-center justify-center text-center whitespace-nowrap">
                             حذف
                           </button>
                         </div>
@@ -2758,6 +2815,39 @@
       renderProperties();
       triggerInstantFullSync(true).catch(() => {});
       showToast(nextClosed ? `تم تثبيت ${nextClosed} ومزامنته فوراً` : 'تم إلغاء الختم وإظهار بيانات العقار ومزامنته فوراً', 'success');
+    }
+
+    function openDeleteConfirmModal(propId) {
+      const cleanId = String(propId || '').trim();
+      const target = properties.find(p => String(p.id).trim() === cleanId);
+      if (!target) return;
+
+      pendingDeletePropertyId = cleanId;
+      const infoEl = document.getElementById('delete-confirm-target-info');
+      if (infoEl) {
+        infoEl.textContent = `${target.code ? target.code + ' — ' : ''}${target.title || 'عقار'}`;
+      }
+      const modal = document.getElementById('delete-confirm-modal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeDeleteConfirmModal() {
+      pendingDeletePropertyId = '';
+      const modal = document.getElementById('delete-confirm-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function confirmDeletePropertyAction() {
+      const idToDelete = String(pendingDeletePropertyId || '').trim();
+      closeDeleteConfirmModal();
+      if (!idToDelete) return;
+      deletePropertyById(idToDelete);
     }
 
     function deletePropertyById(propId) {
@@ -3694,6 +3784,7 @@
 
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
+          closeDeleteConfirmModal();
           closeLightboxModal();
           closePropertyDetailModal();
           closePropertyFormModal();
