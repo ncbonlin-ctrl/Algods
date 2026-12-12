@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1797084594091,
-  "updatedAt": "2026-12-12T14:09:54.201Z",
+  "syncVersion": 1797084621594,
+  "updatedAt": "2026-12-12T14:10:21.703Z",
   "properties": [
     {
       "id": "prop-voice-1796920888962-vc0j",
@@ -63,8 +63,8 @@
       "description": "قطعه ارض في منطقة الفرناج تبعد عن الجزيره حوالي 200 م مساحتها 247 متر موثقه في التسجيل العقاري الاوراق تمام بها بناء قديم هدم سعر المتر 6000 دينار موقعها ممتاز جدا تجاري وسكني يمكن انشاء عماره استثماريه في هذا الموقع",
       "images": [],
       "closedStatus": "",
-      "investorDeal": false,
-      "pinnedRank": 3,
+      "investorDeal": true,
+      "pinnedRank": 4,
       "pinnedAt": 1796811883944,
       "createdAt": "2026-12-09T10:23:30.368Z",
       "displayDate": "2026-12-09",
@@ -95,8 +95,8 @@
       ],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 4,
-      "pinnedAt": 1796744943799,
+      "pinnedRank": 1,
+      "pinnedAt": 1797084621490,
       "createdAt": "2026-12-07T12:59:32.948Z",
       "displayDate": "2026-12-07",
       "displayTime": "02:59 PM"
@@ -501,7 +501,7 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 2,
+      "pinnedRank": 3,
       "pinnedAt": 1796816740965,
       "createdAt": "2026-12-01T19:59:12.484Z",
       "displayDate": "2026-12-01",
@@ -523,7 +523,7 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 1,
+      "pinnedRank": 2,
       "pinnedAt": 1796816831273,
       "createdAt": "2026-12-01T19:55:57.395Z",
       "displayDate": "2026-12-01",
