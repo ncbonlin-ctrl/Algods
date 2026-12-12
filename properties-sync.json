@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1797102338677,
-  "updatedAt": "2026-12-12T19:05:38.783Z",
+  "syncVersion": 1797102343882,
+  "updatedAt": "2026-12-12T19:05:44.003Z",
   "properties": [
     {
       "id": "prop-voice-1796920888962-vc0j",
@@ -500,7 +500,7 @@
       "description": "شقه للايجار نظام استوديو غرفه وصاله ومطبخ وحمام وبلكونه بحاله ممتازه بها مكيف الدور الاول في عمارات الطبي السعر المطلوب 1500 دينار مقدم ثلاث شهور مطلوب عائله صغيره",
       "images": [],
       "closedStatus": "",
-      "investorDeal": false,
+      "investorDeal": true,
       "pinnedRank": 3,
       "pinnedAt": 1796816740965,
       "createdAt": "2026-12-01T19:59:12.484Z",
