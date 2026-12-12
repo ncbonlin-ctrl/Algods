@@ -107,6 +107,25 @@
         radial-gradient(circle at 85% 80%, rgba(25, 117, 93, 0.22) 0%, transparent 50%);
     }
 
+    /* خلفية مشبكة ثلاثية الأبعاد (3D Grid) باللون الأخضر الملكي للقسم الرئيسي */
+    .royal-3d-mesh-hero {
+      background-color: #04291b;
+      background-image:
+        radial-gradient(circle at 50% 35%, rgba(16, 130, 88, 0.36) 0%, rgba(4, 41, 27, 0.96) 85%),
+        linear-gradient(rgba(212, 175, 55, 0.10) 1.5px, transparent 1.5px),
+        linear-gradient(90deg, rgba(212, 175, 55, 0.10) 1.5px, transparent 1.5px),
+        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 40px 40px, 40px 40px, 10px 10px, 10px 10px;
+      background-position: center center;
+      box-shadow: inset 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    /* توهج ذهبي خفيف وأنيق لزر تحميل التطبيق */
+    .subtle-gold-glow {
+      box-shadow: 0 0 14px rgba(221, 176, 77, 0.48), 0 4px 12px rgba(0, 0, 0, 0.22);
+    }
+
     .architectural-grid {
       background-size: 36px 36px;
       background-image:
@@ -390,28 +409,35 @@
 
   <!-- الشريط العلوي الثابت العصري -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-sandWarm-200/90 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
-      <!-- أيقونة الشعار في اليمين مع اسم المكتب والموقع -->
-      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+    <div class="relative max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-20 sm:h-24 flex items-center justify-between gap-2">
+      
+      <!-- أيقونة الشعار في اليمين (مكبّرة قليلاً) -->
+      <div class="flex items-center shrink-0 z-10">
         <a href="#top" onclick="resetToHomeView()" aria-label="الرئيسية" class="flex items-center group shrink-0">
-          <div class="w-12 h-12 rounded-2xl luxury-pattern border border-goldLuxury-400/70 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform shrink-0">
-            <svg class="w-6 h-6 text-goldLuxury-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl luxury-pattern border-2 border-goldLuxury-400/80 flex items-center justify-center shadow-md group-hover:scale-105 transition-transform shrink-0">
+            <svg class="w-7 h-7 sm:w-8 sm:h-8 text-goldLuxury-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 10.5L12 3l9 7.5"></path>
               <path d="M5 9.5V20h14V9.5"></path>
               <path d="M9.5 20v-6h5v6"></path>
             </svg>
           </div>
         </a>
-        <div class="flex flex-col justify-center leading-tight min-w-0">
-          <span class="text-sm sm:text-base font-black text-emeraldLuxury-950 truncate">مكتب الطبي للعقارات</span>
-          <span class="text-[11px] sm:text-xs font-bold text-goldLuxury-600 truncate">الفرناج، طرابلس</span>
-        </div>
+      </div>
+
+      <!-- النص في منتصف الصفحة تماماً بخط متباين وواضح -->
+      <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center text-center pointer-events-none select-none z-0">
+        <span class="text-base sm:text-2xl font-black text-emeraldLuxury-950 tracking-tight whitespace-nowrap leading-tight">
+          مكتب الطبي للعقارات
+        </span>
+        <span class="text-xs sm:text-base font-extrabold text-goldLuxury-600 mt-0.5 sm:mt-1 whitespace-nowrap tracking-wide">
+          طرابلس / الفرناج
+        </span>
       </div>
 
       <!-- أدوات التحكم الثابتة في اليسار -->
-      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-        <button id="admin-login-trigger-btn" type="button" onclick="openAdminLoginModal()" class="admin-glow-btn btn-shine inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-l from-goldLuxury-400 via-goldLuxury-300 to-goldLuxury-400 text-emeraldLuxury-950 font-black text-xs sm:text-sm border border-goldLuxury-500 transition cursor-pointer active:scale-95 shrink-0">
-          <svg class="w-4 h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0 z-10">
+        <button id="admin-login-trigger-btn" type="button" onclick="openAdminLoginModal()" class="admin-glow-btn btn-shine inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2 sm:py-2.5 rounded-xl bg-gradient-to-l from-goldLuxury-400 via-goldLuxury-300 to-goldLuxury-400 text-emeraldLuxury-950 font-black text-[11px] sm:text-sm border border-goldLuxury-500 transition cursor-pointer active:scale-95 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="8" cy="15" r="4"></circle>
             <path d="M10.85 12.15L19 4"></path>
             <path d="M18 5l2 2"></path>
@@ -425,7 +451,7 @@
             <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
             <span id="admin-active-email">حساب المشرف</span>
           </span>
-          <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+          <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition cursor-pointer">
             <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path>
               <polyline points="16 17 21 12 16 7"></polyline>
@@ -444,7 +470,7 @@
       <div class="flex flex-col items-center justify-center gap-1 text-center">
         <span id="office-name-display" class="text-lg sm:text-xl font-black text-white block text-center">مكتب الطبي للعقارات</span>
         <p id="office-slogan-display" class="text-xs sm:text-sm font-bold text-goldLuxury-300 text-center">
-          طرابلس - الفرناج
+          طرابلس / الفرناج
         </p>
       </div>
 
@@ -558,67 +584,52 @@
     </div>
   </section>
 
-  <!-- القسم التعريفي الرئيسي بتوسيط وتنسيق فخم -->
-  <section id="top" class="luxury-pattern architectural-grid text-white relative overflow-hidden border-b border-goldLuxury-500/30">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-10 sm:pt-4 sm:pb-14 relative z-10 flex flex-col items-center justify-center text-center gap-4">
-      <div class="w-full flex items-center justify-start">
-        <span id="last-sync-badge" class="items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emeraldLuxury-900/90 text-emeraldLuxury-50 border border-goldLuxury-400/50 text-[11px] font-bold whitespace-nowrap shadow-sm inline-flex">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-          <span id="last-sync-text">متزامن</span>
-        </span>
-      </div>
+  <!-- القسم التعريفي الرئيسي بخلفية مشبكة ثري دي باللون الأخضر الملكي -->
+  <section id="top" class="royal-3d-mesh-hero text-white relative overflow-hidden border-b border-goldLuxury-500/30">
+    <!-- نقطة المزامنة الخضراء المتوهجة فقط في أقصى الزاوية العلوية اليمنى -->
+    <span id="last-sync-badge" title="متزامن" class="absolute top-3.5 right-3.5 z-20 inline-flex items-center justify-center">
+      <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_10px_#34d399,0_0_18px_#10b981]"></span>
+      <span id="last-sync-text" class="sr-only">متزامن</span>
+    </span>
 
-      <!-- العنوان الرئيسي والموقع في المنتصف بحجم كبير ومنظر جمالي -->
-      <div class="w-full max-w-3xl mx-auto py-3 px-4 flex flex-col items-center justify-center text-center space-y-3">
-        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-goldLuxury-400/15 border border-goldLuxury-400/40 text-goldLuxury-300 text-xs sm:text-sm font-black shadow-sm">
-          <span>للوساطة والاستثمار العقاري</span>
-        </div>
-
-        <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow-[0_4px_16px_rgba(0,0,0,0.45)] leading-tight text-center">
-          مكتب <span class="text-goldLuxury-300">الطبي</span> للعقارات
-        </h1>
-
-        <div class="inline-flex items-center justify-center gap-2.5 px-6 py-2 rounded-2xl bg-emeraldLuxury-950/85 border border-goldLuxury-400/55 shadow-lg">
-          <svg class="w-5 h-5 text-goldLuxury-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"></path>
-            <circle cx="12" cy="10" r="3"></circle>
-          </svg>
-          <p class="text-xl sm:text-2xl font-black text-goldLuxury-300 tracking-wide">
-            طرابلس - الفرناج
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-9 sm:pt-12 sm:pb-11 relative z-10">
+      <!-- زرا الواتساب وتحميل التطبيق في سطر واحد محاذيان لبعضهما بنفس الطول ونفس الحجم -->
+      <div class="grid grid-cols-2 gap-3 sm:gap-4 items-end w-full">
+        
+        <!-- عمود زر الواتساب مع النص المختصر فوقه فقط -->
+        <div class="flex flex-col items-center justify-end w-full">
+          <p class="text-[11px] sm:text-xs font-extrabold text-emeraldLuxury-50 text-center mb-2 leading-snug">
+            من لديه عروض يتواصل معنا واتس فقط
           </p>
+          <a
+            href="https://wa.me/218914664430?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D9%83%D8%AA%D8%A8%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%20%D9%84%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%B9%D9%82%D8%A7%D8%B1%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D9%87%20%28%D8%A8%D9%8A%D8%B9%20%D8%A3%D9%88%20%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D8%A3%D9%88%20%D8%A7%D8%B3%D8%AA%D8%A8%D8%AF%D8%A7%D9%84%29."
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-shine w-full h-12 sm:h-13 px-2 sm:px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs sm:text-sm shadow-lg transition active:scale-95 flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap"
+          >
+            <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
+            </svg>
+            <span dir="ltr">0914664430 واتساب</span>
+          </a>
         </div>
 
-        <div class="w-32 h-1 rounded-full bg-gradient-to-l from-transparent via-goldLuxury-400 to-transparent gold-glow-line"></div>
-      </div>
+        <!-- عمود زر تحميل التطبيق: عادي بدون إطار خارجي، بتوهج ذهبي خفيف، وبنفس طول وحجم زر الواتساب -->
+        <div class="flex flex-col items-center justify-end w-full">
+          <a
+            href="https://www.dropbox.com/scl/fi/s7d4uszrm9g7fxl7oo7v5/.apk?rlkey=ive4ctddmmro1nug0u2rr1r8d&st=pgukj0yr&dl=1"
+            download="مكتب الطبي.apk"
+            class="btn-shine subtle-gold-glow w-full h-12 sm:h-13 px-2 sm:px-4 rounded-2xl bg-gradient-to-l from-goldLuxury-500 via-goldLuxury-400 to-goldLuxury-300 hover:from-goldLuxury-600 hover:to-goldLuxury-400 text-emeraldLuxury-950 font-black text-xs sm:text-sm transition active:scale-95 flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap"
+          >
+            <svg class="w-4 h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>تحميل التطبيق (APK)</span>
+          </a>
+        </div>
 
-      <p class="max-w-2xl text-sm sm:text-base font-bold text-emeraldLuxury-50 leading-relaxed">
-        من لديه عقار يريد بيعه أو إيجاره أو استبداله يتواصل معنا على الواتساب، يبعث بيانات العقار وسوف نتواصل معه
-      </p>
-
-      <a href="https://wa.me/218914664430?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D9%83%D8%AA%D8%A8%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%20%D9%84%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%B9%D9%82%D8%A7%D8%B1%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D9%87%20%28%D8%A8%D9%8A%D8%B9%20%D8%A3%D9%88%20%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D8%A3%D9%88%20%D8%A7%D8%B3%D8%AA%D8%A8%D8%AF%D8%A7%D9%84%29." target="_blank" rel="noopener noreferrer" class="btn-shine inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/40 font-black text-sm sm:text-base shadow-lg transition active:scale-95">
-        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
-        </svg>
-        <span dir="ltr">0914664430 واتساب العروض</span>
-      </a>
-
-      <!-- تحميل مباشر لتطبيق الأندرويد -->
-      <div class="mt-2 w-full max-w-md rounded-2xl bg-emeraldLuxury-950/85 border border-goldLuxury-400/50 px-4 py-3.5 shadow-xl flex flex-col items-center justify-center gap-2.5">
-        <span class="text-xs sm:text-sm font-black text-goldLuxury-300 tracking-wide">
-          تحميل تطبيق مكتب الطبي للأندرويد
-        </span>
-        <a
-          href="https://www.dropbox.com/scl/fi/s7d4uszrm9g7fxl7oo7v5/.apk?rlkey=ive4ctddmmro1nug0u2rr1r8d&st=pgukj0yr&dl=1"
-          download="مكتب الطبي.apk"
-          class="admin-glow-btn btn-shine inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-l from-goldLuxury-500 via-goldLuxury-400 to-goldLuxury-300 hover:from-goldLuxury-600 hover:to-goldLuxury-400 text-emeraldLuxury-950 border border-goldLuxury-500 font-black text-xs sm:text-sm shadow-btn-gold transition active:scale-95"
-        >
-          <svg class="w-4 h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
-            <polyline points="7 10 12 15 17 10"></polyline>
-            <line x1="12" y1="15" x2="12" y2="3"></line>
-          </svg>
-          <span>تحميل تطبيق مكتب الطبي (APK)</span>
-        </a>
       </div>
     </div>
   </section>
@@ -759,7 +770,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-right">
       <div>
         <p class="text-base font-black text-white">مكتب الطبي للعقارات</p>
-        <p class="text-xs text-goldLuxury-300 font-bold mt-0.5">طرابلس - الفرناج — ليبيا</p>
+        <p class="text-xs text-goldLuxury-300 font-bold mt-0.5">طرابلس / الفرناج — ليبيا</p>
       </div>
       <p class="text-xs text-emeraldLuxury-200/80 font-bold">© 2026 جميع الحقوق محفوظة لمكتب الطبي للعقارات</p>
     </div>
@@ -1629,14 +1640,11 @@
     function updateLastSyncIndicator() {
       try {
         const badgeText = document.getElementById('last-sync-text');
-        if (badgeText) {
-          if (IS_ISOLATED_PREVIEW_MODE) {
-            badgeText.textContent = 'وضع المعاينة (معزول عن السحابة)';
-            return;
-          }
-          const timeStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-          badgeText.textContent = `متزامن (${timeStr})`;
-        }
+        const badgeEl = document.getElementById('last-sync-badge');
+        const timeStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const label = IS_ISOLATED_PREVIEW_MODE ? 'وضع المعاينة (معزول عن السحابة)' : `متزامن (${timeStr})`;
+        if (badgeText) badgeText.textContent = label;
+        if (badgeEl) badgeEl.title = label;
       } catch (e) {}
     }
 
