@@ -1,7 +1,29 @@
 {
-  "syncVersion": 1797182609058,
-  "updatedAt": "2026-12-13T17:23:34.983Z",
+  "syncVersion": 1797182751561,
+  "updatedAt": "2026-12-13T17:26:10.194Z",
   "properties": [
+    {
+      "id": "prop-1797182719035-4yxv",
+      "code": "TAB-0053",
+      "title": "شقة للبيع في عمارات الطبي الحجم الكبير",
+      "deal": "بيع",
+      "category": "شقة",
+      "location": "طرابلس الفرناج",
+      "price": 320000,
+      "currency": "د.ل",
+      "phone": "0914664430",
+      "ownerName": "جمال",
+      "ownerPhone": "جمال",
+      "description": "فيه عرض بسعر مقوووول جدا جدا\nشقة في الدور الثالث في عمارات الطبي الحجم الكبير مكوناتها 3 غرف و 2 حمامات ومطبخ و 2 بلكونات. الشقة بحالة ممتازة",
+      "images": [],
+      "closedStatus": "",
+      "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
+      "createdAt": "2026-12-13T17:25:19.033Z",
+      "displayDate": "2026-12-13",
+      "displayTime": "07:25 PM"
+    },
     {
       "id": "prop-voice-1796920888962-vc0j",
       "code": "TAB-0052",
