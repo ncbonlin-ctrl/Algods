@@ -54,8 +54,8 @@
   <style>
     * { font-family: Arial, sans-serif; }
     button, a[class*="btn-"]:not(.ribbon-compact-btn) { font-size: 1.06em; }
-    .ribbon-compact-btn { font-size: 15px !important; line-height: 1.25 !important; padding: 14px 20px !important; }
-    @media (min-width: 640px) { .ribbon-compact-btn { font-size: 17px !important; padding: 15px 26px !important; } }
+    .ribbon-compact-btn { font-size: 16px !important; line-height: 1.25 !important; padding: 14px 20px !important; }
+    @media (min-width: 640px) { .ribbon-compact-btn { font-size: 18px !important; padding: 16px 28px !important; } }
     #property-detail-modal, #property-detail-content, #property-detail-content * { font-size: 18px !important; }
     body { background-color: #fbf9f5; color: #072e24; overflow-x: hidden; }
     #properties-grid article img, #property-detail-content img, #image-lightbox-modal img {
@@ -209,6 +209,19 @@
         </div>
         <p id="diag-action-hint" class="text-[10px] text-goldLuxury-200/90 leading-relaxed pt-1 border-t border-white/10 hidden"></p>
       </div>
+
+      <!-- الإملاء الصوتي -->
+      <div class="w-full bg-white/5 border border-goldLuxury-400/35 rounded-2xl p-4 text-right space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h4 class="text-xs sm:text-sm font-black text-goldLuxury-300">الإملاء الصوتي الفوري</h4>
+          <span id="voice-dictation-status" class="px-2.5 py-0.5 rounded-full bg-emeraldLuxury-900 text-emeraldLuxury-100 text-[10px] font-bold">جاهز</span>
+        </div>
+        <textarea id="voice-dictation-input" rows="2" placeholder="مثال: شقة للبيع في الفرناج 250 ألف..." class="w-full px-3 py-2 rounded-xl bg-emeraldLuxury-900/80 text-white border border-white/15 text-xs"></textarea>
+        <div class="flex gap-2 justify-center">
+          <button type="button" onclick="toggleVoiceRecordingState()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black cursor-pointer">تسجيل صوتي</button>
+          <button type="button" onclick="addPropertyFromVoiceText()" class="px-3.5 py-2 rounded-xl bg-goldLuxury-400 text-emeraldLuxury-950 text-xs font-black cursor-pointer">نشر ومزامنة</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -265,7 +278,7 @@
     </div>
   </main>
 
-  <!-- نوافذ الإدارة والإعدادات -->
+  <!-- نافذة تسجيل الدخول -->
   <div id="admin-login-modal" class="fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-4" onclick="closeAdminLoginModal()">
     <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <div class="luxury-pattern p-6 text-white flex items-center justify-between">
@@ -281,13 +294,14 @@
     </div>
   </div>
 
+  <!-- نافذة إضافة / تعديل عقار -->
   <div id="property-form-modal" class="fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-4 overflow-y-auto" onclick="closePropertyFormModal()">
     <div class="bg-white rounded-3xl max-w-2xl w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <div class="luxury-pattern p-5 text-white flex items-center justify-between">
         <h3 id="property-form-title" class="text-xl font-black">إضافة عقار جديد</h3>
         <button type="button" onclick="closePropertyFormModal()" class="w-9 h-9 rounded-full bg-white/15 cursor-pointer">✕</button>
       </div>
-      <form onsubmit="savePropertyFromForm(event)" class="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto">
+      <form onsubmit="savePropertyFromForm(event)" class="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
         <input type="hidden" id="prop-edit-id">
         <input id="prop-title-input" type="text" required placeholder="عنوان العقار *" class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold">
         <div class="grid grid-cols-2 gap-3">
@@ -313,7 +327,16 @@
             <option value="$">$</option>
           </select>
         </div>
+        <div class="grid grid-cols-2 gap-3">
+          <input id="prop-owner-name-input" type="text" placeholder="اسم المالك (للمشرف)" class="px-4 py-3 rounded-2xl bg-amber-50/60 border border-amber-200 text-sm font-bold">
+          <input id="prop-owner-phone-input" type="text" placeholder="هاتف المالك (للمشرف)" class="px-4 py-3 rounded-2xl bg-amber-50/60 border border-amber-200 text-sm font-bold text-left" dir="ltr">
+        </div>
         <textarea id="prop-desc-input" rows="3" required placeholder="التفاصيل *" class="w-full px-4 py-3 rounded-2xl bg-sandWarm-50 border border-sandWarm-200 text-sm font-bold"></textarea>
+        <div class="space-y-2">
+          <label class="block text-xs font-black text-emeraldLuxury-950">صور العقار (حتى 10 صور — يتم ضغطها تلقائياً)</label>
+          <input type="file" accept="image/*" multiple onchange="handleImagesUpload(event)" class="w-full text-xs">
+          <div id="draft-images-preview" class="flex flex-wrap gap-2"></div>
+        </div>
         <div class="flex gap-2">
           <button type="submit" class="flex-1 py-3 rounded-2xl bg-goldLuxury-400 text-emeraldLuxury-950 font-black text-sm cursor-pointer">حفظ ومزامنة فورية</button>
           <button type="button" onclick="closePropertyFormModal()" class="px-5 py-3 rounded-2xl bg-sandWarm-100 font-black text-sm cursor-pointer">إلغاء</button>
@@ -322,6 +345,28 @@
     </div>
   </div>
 
+  <!-- نافذة تفاصيل العقار -->
+  <div id="property-detail-modal" class="fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="closePropertyDetailModal()">
+    <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+      <div id="property-detail-content" class="flex flex-col max-h-[90vh] overflow-hidden"></div>
+    </div>
+  </div>
+
+  <!-- عارض الصور -->
+  <div id="image-lightbox-modal" class="fixed inset-0 z-[60] bg-black/95 hidden flex-col justify-between p-4" onclick="closeLightboxModal()">
+    <div class="flex items-center justify-between text-white max-w-5xl w-full mx-auto" onclick="event.stopPropagation()">
+      <span id="lightbox-counter" class="px-3 py-1 rounded-full bg-white/10 text-xs font-black" dir="ltr">1 / 1</span>
+      <button type="button" onclick="closeLightboxModal()" class="w-10 h-10 rounded-full bg-white/15 cursor-pointer">✕</button>
+    </div>
+    <div class="relative flex-1 flex items-center justify-center max-w-5xl w-full mx-auto my-2" onclick="event.stopPropagation()">
+      <button type="button" onclick="stepLightbox(-1)" class="absolute right-2 w-11 h-11 rounded-full bg-white/15 text-white font-black cursor-pointer">❯</button>
+      <img id="lightbox-img" src="" alt="صورة العقار" class="max-h-[75vh] max-w-full object-contain rounded-2xl">
+      <button type="button" onclick="stepLightbox(1)" class="absolute left-2 w-11 h-11 rounded-full bg-white/15 text-white font-black cursor-pointer">❮</button>
+    </div>
+    <div id="lightbox-thumbs" class="flex items-center justify-center gap-2 overflow-x-auto max-w-5xl w-full mx-auto" onclick="event.stopPropagation()"></div>
+  </div>
+
+  <!-- إعدادات Firestore -->
   <div id="firebase-config-modal" class="fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-4" onclick="closeFirebaseConfigModal()">
     <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <div class="luxury-pattern p-5 text-white flex items-center justify-between">
@@ -340,6 +385,7 @@
     </div>
   </div>
 
+  <!-- إعدادات GitHub -->
   <div id="github-bridge-modal" class="fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-4" onclick="closeGitHubBridgeModal()">
     <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <div class="luxury-pattern p-5 text-white flex items-center justify-between">
@@ -358,6 +404,7 @@
     </div>
   </div>
 
+  <!-- النسخ الاحتياطي -->
   <div id="backup-recovery-modal" class="fixed inset-0 z-50 bg-black/70 hidden items-center justify-center p-4" onclick="closeBackupRecoveryModal()">
     <div class="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
       <div class="luxury-pattern p-5 text-white flex items-center justify-between">
@@ -406,25 +453,29 @@
         price: 3000,
         currency: 'د.ل',
         description: 'شقة واسعة بجناح خاص للضيوف ومربوعة ومطبخ كبير.',
+        ownerName: 'أم نوران',
+        ownerPhone: '0913228631',
         closedStatus: '',
         investorDeal: false,
         pinnedRank: 0,
         pinnedAt: 0,
         images: [],
         createdAt: '2026-11-28T20:28:51.774Z',
-        displayDate: '2026-11-28',
-        displayTime: '08:28 PM',
       },
     ];
 
     let properties = [];
     let deletedPropertyIds = [];
+    let draftImages = [];
     let activeDealFilter = '';
     let isAdminLoggedIn = false;
     let lastSyncVersion = 0;
     let lastAppliedSignature = '';
     let crossTabChannel = null;
-    let pollTimers = [];
+    let speechRecognition = null;
+    let isRecordingVoice = false;
+    let lightboxImages = [];
+    let lightboxIndex = 0;
 
     const isIsolatedPreview = () => ['blob:', 'data:', 'about:'].includes(location.protocol) || location.href.startsWith('about:srcdoc');
 
@@ -464,7 +515,7 @@
       }
     }
 
-    async function fetchJson(url, opts = {}, timeout = 4000) {
+    async function fetchJson(url, opts = {}, timeout = 4500) {
       const ctrl = new AbortController();
       const id = setTimeout(() => ctrl.abort(), timeout);
       try {
@@ -483,10 +534,7 @@
       let fb = {}; let gh = {};
       try { fb = JSON.parse(localStorage.getItem(FB_CONFIG_KEY) || '{}'); } catch {}
       try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch {}
-      return {
-        fb: { ...DEFAULT_FB_CONFIG, ...fb },
-        gh: { ...DEFAULT_GH_BRIDGE, ...gh },
-      };
+      return { fb: { ...DEFAULT_FB_CONFIG, ...fb }, gh: { ...DEFAULT_GH_BRIDGE, ...gh } };
     }
 
     function normalizePinned(list) {
@@ -521,9 +569,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload.properties));
         localStorage.setItem(DELETED_IDS_KEY, JSON.stringify(payload.deletedPropertyIds));
       } catch {}
-      try {
-        crossTabChannel?.postMessage({ type: 'SYNC', payload });
-      } catch {}
+      try { crossTabChannel?.postMessage({ type: 'SYNC', payload }); } catch {}
       return payload;
     }
 
@@ -629,7 +675,6 @@
       setCommitmentIndicator('ok', 'التزامنا');
     }
 
-    // الدالة الموحدة لأي حركة من لوحة الإدارة (إضافة، تعديل، حذف، تثبيت، تمييز، ختم)
     async function commitAdminMutationAndSync(toastMsg = 'تمت المزامنة على جميع المتصفحات') {
       const ver = Math.max(Date.now(), lastSyncVersion + 1);
       const payload = saveLocalState(ver);
@@ -719,28 +764,40 @@
       grid.innerHTML = filtered.map(p => {
         const pin = Number(p.pinnedRank) || 0;
         const stamped = Boolean(p.closedStatus);
+        const firstImg = Array.isArray(p.images) && p.images[0] ? p.images[0] : '';
+        const waUrl = `https://wa.me/218914664430?text=${encodeURIComponent(`مرحباً مكتب الطبي، أستفسر عن (${p.code || ''}): ${p.title || ''}`)}`;
         return `
           <article class="bg-white rounded-3xl overflow-hidden border ${pin ? 'border-2 border-goldLuxury-400' : 'border-sandWarm-200'} shadow-luxury flex flex-col">
             ${pin ? `<div class="py-1.5 px-3 bg-emeraldLuxury-950 text-goldLuxury-300 text-[11px] font-black flex justify-between"><span>في الصدارة #${pin}</span><span>مثبت</span></div>` : ''}
-            <div class="relative h-48 default-green-2d-mesh flex flex-col items-center justify-center text-center px-4">
-              <span class="text-xl font-black text-goldLuxury-300">${escapeHtml(p.category)} لـ${escapeHtml(p.deal)}</span>
-              <span class="text-sm font-bold text-emeraldLuxury-100 mt-1">${escapeHtml(p.location)}</span>
-              ${stamped && !isAdminLoggedIn ? `<div class="absolute inset-0 bg-emeraldLuxury-950/85 flex items-center justify-center"><span class="px-4 py-1.5 rounded-xl border border-goldLuxury-300 text-goldLuxury-300 font-black">${escapeHtml(p.closedStatus)}</span></div>` : ''}
+            <div class="property-card-media-guard relative h-48 default-green-2d-mesh flex flex-col items-center justify-center text-center px-4 overflow-hidden">
+              ${firstImg ? `<img src="${escapeHtml(firstImg)}" alt="${escapeHtml(p.title)}" class="absolute inset-0 w-full h-full object-cover">` : `
+                <span class="text-xl font-black text-goldLuxury-300">${escapeHtml(p.category)} لـ${escapeHtml(p.deal)}</span>
+                <span class="text-sm font-bold text-emeraldLuxury-100 mt-1">${escapeHtml(p.location)}</span>
+              `}
+              ${stamped && !isAdminLoggedIn ? `<div class="absolute inset-0 z-20 bg-emeraldLuxury-950/85 flex items-center justify-center"><span class="px-4 py-1.5 rounded-xl border border-goldLuxury-300 text-goldLuxury-300 font-black">${escapeHtml(p.closedStatus)}</span></div>` : ''}
             </div>
             ${p.investorDeal ? `<div class="discount-banner-glow-host py-1.5 text-center text-xs font-black text-emeraldLuxury-950">عرض مخفض مميز</div>` : ''}
             <div class="p-5 flex-1 flex flex-col justify-between gap-4">
               <div class="space-y-1.5">
-                <span class="text-xs font-black text-goldLuxury-600" dir="ltr">${escapeHtml(p.code || '')}</span>
+                <div class="flex items-center justify-between text-xs font-black text-goldLuxury-600">
+                  <span dir="ltr">${escapeHtml(p.code || '')}</span>
+                  <span class="text-gray-500">${escapeHtml(p.location)}</span>
+                </div>
                 <h3 class="text-lg font-black text-emeraldLuxury-950">${escapeHtml(p.title)}</h3>
                 <p class="text-sm text-gray-600 font-bold line-clamp-2">${escapeHtml(p.description || '')}</p>
+                ${isAdminLoggedIn ? `<p class="text-xs font-bold text-amber-900 bg-amber-50 px-2.5 py-1.5 rounded-xl">المالك: ${escapeHtml(p.ownerName || '—')} (${escapeHtml(p.ownerPhone || '—')})</p>` : ''}
               </div>
               <div class="pt-3 border-t border-sandWarm-100 space-y-3">
                 <div class="flex items-center justify-between">
                   <span class="text-sm font-extrabold text-emeraldLuxury-950">السعر</span>
                   <span class="text-xl font-black text-goldLuxury-600" dir="ltr">${Number(p.price || 0).toLocaleString('en-US')} ${escapeHtml(p.currency || 'د.ل')}</span>
                 </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="openPropertyDetailModal('${escapeHtml(p.id)}')" class="py-2.5 rounded-xl bg-emeraldLuxury-900 text-white text-xs font-black cursor-pointer">التفاصيل</button>
+                  <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-black flex items-center justify-center">واتساب</a>
+                </div>
                 ${isAdminLoggedIn ? `
-                  <div class="space-y-2">
+                  <div class="space-y-2 pt-2 border-t border-sandWarm-100">
                     <button type="button" onclick="togglePin('${escapeHtml(p.id)}')" class="w-full py-2 rounded-xl text-xs font-black border cursor-pointer ${pin ? 'bg-emeraldLuxury-900 text-goldLuxury-300 border-goldLuxury-400' : 'bg-goldLuxury-50 text-emeraldLuxury-950 border-goldLuxury-400'}">
                       ${pin ? `إلغاء التثبيت (#${pin})` : 'تثبيت في الصدارة'}
                     </button>
@@ -759,15 +816,104 @@
       }).join('');
     }
 
+    function openPropertyDetailModal(id) {
+      const p = properties.find(x => x.id === id);
+      if (!p) return;
+      const imgs = Array.isArray(p.images) ? p.images : [];
+      const waUrl = `https://wa.me/218914664430?text=${encodeURIComponent(`استفسار عن (${p.code || ''}): ${p.title || ''}`)}`;
+      document.getElementById('property-detail-content').innerHTML = `
+        <div class="luxury-pattern p-5 text-white flex items-center justify-between shrink-0">
+          <div>
+            <span class="text-xs font-bold text-goldLuxury-300" dir="ltr">${escapeHtml(p.code || '')} • ${escapeHtml(p.category)} لـ${escapeHtml(p.deal)}</span>
+            <h3 class="text-xl font-black mt-0.5">${escapeHtml(p.title)}</h3>
+          </div>
+          <button type="button" onclick="closePropertyDetailModal()" class="w-9 h-9 rounded-full bg-white/15 cursor-pointer">✕</button>
+        </div>
+        <div class="p-5 space-y-4 overflow-y-auto flex-1">
+          ${imgs.length ? `
+            <div class="space-y-2">
+              <img src="${escapeHtml(imgs[0])}" onclick="openLightbox('${escapeHtml(p.id)}', 0)" class="w-full h-60 object-cover rounded-2xl cursor-pointer">
+              <div class="flex gap-2 overflow-x-auto">${imgs.map((src, i) => `<img src="${escapeHtml(src)}" onclick="openLightbox('${escapeHtml(p.id)}', ${i})" class="w-16 h-16 rounded-xl object-cover cursor-pointer shrink-0">`).join('')}</div>
+            </div>
+          ` : ''}
+          <div class="flex items-center justify-between p-3.5 rounded-2xl bg-sandWarm-50 border border-sandWarm-200">
+            <span class="font-bold text-gray-600">${escapeHtml(p.location)}</span>
+            <span class="font-black text-goldLuxury-600" dir="ltr">${Number(p.price || 0).toLocaleString('en-US')} ${escapeHtml(p.currency || 'د.ل')}</span>
+          </div>
+          <p class="font-bold text-emeraldLuxury-950 whitespace-pre-line">${escapeHtml(p.description || '')}</p>
+          <div class="space-y-2 pt-2">
+            <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 rounded-2xl bg-emerald-600 text-white font-black flex items-center justify-center">تواصل عبر واتساب</a>
+            <a href="tel:0914664430" class="w-full py-3.5 rounded-2xl bg-emeraldLuxury-950 text-goldLuxury-300 font-black flex items-center justify-center">اتصال مباشر</a>
+          </div>
+        </div>
+      `;
+      const m = document.getElementById('property-detail-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closePropertyDetailModal() { const m = document.getElementById('property-detail-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    function openLightbox(id, idx = 0) {
+      const p = properties.find(x => x.id === id);
+      if (!p?.images?.length) return;
+      lightboxImages = p.images; lightboxIndex = idx;
+      updateLightbox();
+      const m = document.getElementById('image-lightbox-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function updateLightbox() {
+      document.getElementById('lightbox-img').src = lightboxImages[lightboxIndex] || '';
+      document.getElementById('lightbox-counter').textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
+      document.getElementById('lightbox-thumbs').innerHTML = lightboxImages.map((src, i) => `<img src="${escapeHtml(src)}" onclick="lightboxIndex=${i};updateLightbox()" class="w-12 h-12 rounded-lg object-cover cursor-pointer border-2 ${i === lightboxIndex ? 'border-goldLuxury-400' : 'border-transparent opacity-60'}">`).join('');
+    }
+    function stepLightbox(d) { lightboxIndex = (lightboxIndex + d + lightboxImages.length) % lightboxImages.length; updateLightbox(); }
+    function closeLightboxModal() { const m = document.getElementById('image-lightbox-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    function compressImg(file) {
+      return new Promise(res => {
+        const r = new FileReader();
+        r.onload = e => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            const s = Math.min(1, 900 / (img.width || 900));
+            c.width = Math.max(1, Math.round((img.width || 900) * s));
+            c.height = Math.max(1, Math.round((img.height || 900) * s));
+            c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height);
+            res(c.toDataURL('image/jpeg', 0.72));
+          };
+          img.onerror = () => res('');
+          img.src = String(e.target.result || '');
+        };
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function handleImagesUpload(ev) {
+      const files = Array.from(ev.target.files || []);
+      for (const f of files) {
+        if (draftImages.length >= 10) break;
+        const dataUrl = await compressImg(f);
+        if (dataUrl) draftImages.push(dataUrl);
+      }
+      renderDraftThumbs();
+      ev.target.value = '';
+    }
+    function renderDraftThumbs() {
+      document.getElementById('draft-images-preview').innerHTML = draftImages.map((src, i) => `
+        <div class="relative w-16 h-16 rounded-xl overflow-hidden border">
+          <img src="${escapeHtml(src)}" class="w-full h-full object-cover">
+          <button type="button" onclick="draftImages.splice(${i},1);renderDraftThumbs()" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] font-black cursor-pointer">✕</button>
+        </div>
+      `).join('');
+    }
+
     function togglePin(id) {
       const i = properties.findIndex(p => p.id === id);
       if (i === -1) return;
       const cur = Number(properties[i].pinnedRank) || 0;
-      if (cur > 0) {
-        properties[i].pinnedRank = 0; properties[i].pinnedAt = 0;
-      } else {
-        const activePins = properties.filter(p => Number(p.pinnedRank) > 0).length;
-        if (activePins >= MAX_PINNED_TOP_ADS) return showToast(`الحد الأقصى ${MAX_PINNED_TOP_ADS} إعلانات`, 'error');
+      if (cur > 0) { properties[i].pinnedRank = 0; properties[i].pinnedAt = 0; }
+      else {
+        const pins = properties.filter(p => Number(p.pinnedRank) > 0).length;
+        if (pins >= MAX_PINNED_TOP_ADS) return showToast(`الحد الأقصى ${MAX_PINNED_TOP_ADS} إعلانات`, 'error');
         properties.forEach(p => { if (Number(p.pinnedRank) > 0) p.pinnedRank = Math.min(MAX_PINNED_TOP_ADS, Number(p.pinnedRank) + 1); });
         properties[i].pinnedRank = 1; properties[i].pinnedAt = Date.now();
       }
@@ -808,13 +954,18 @@
         document.getElementById('prop-location-input').value = p.location || '';
         document.getElementById('prop-price-input').value = p.price || 0;
         document.getElementById('prop-currency-input').value = p.currency || 'د.ل';
+        document.getElementById('prop-owner-name-input').value = p.ownerName || '';
+        document.getElementById('prop-owner-phone-input').value = p.ownerPhone || '';
         document.getElementById('prop-desc-input').value = p.description || '';
+        draftImages = Array.isArray(p.images) ? [...p.images] : [];
       } else {
-        ['prop-title-input', 'prop-location-input', 'prop-price-input', 'prop-desc-input'].forEach(id => document.getElementById(id).value = '');
+        ['prop-title-input', 'prop-location-input', 'prop-price-input', 'prop-owner-name-input', 'prop-owner-phone-input', 'prop-desc-input'].forEach(id => document.getElementById(id).value = '');
+        draftImages = [];
       }
+      renderDraftThumbs();
       m.classList.remove('hidden'); m.classList.add('flex');
     }
-    function closePropertyFormModal() { const m = document.getElementById('property-form-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function closePropertyFormModal() { const m = document.getElementById('property-form-modal'); m.classList.add('hidden'); m.classList.remove('flex'); draftImages = []; }
 
     function savePropertyFromForm(e) {
       e.preventDefault();
@@ -826,7 +977,10 @@
         location: document.getElementById('prop-location-input').value.trim(),
         price: Number(document.getElementById('prop-price-input').value) || 0,
         currency: document.getElementById('prop-currency-input').value,
+        ownerName: document.getElementById('prop-owner-name-input').value.trim(),
+        ownerPhone: document.getElementById('prop-owner-phone-input').value.trim(),
         description: document.getElementById('prop-desc-input').value.trim(),
+        images: [...draftImages],
       };
       if (editId) {
         const i = properties.findIndex(p => p.id === editId);
@@ -836,12 +990,48 @@
           id: `prop-${Date.now()}`,
           code: `TAB-${String(properties.length + 23).padStart(4, '0')}`,
           ...data,
-          closedStatus: '', investorDeal: false, pinnedRank: 0, pinnedAt: 0, images: [],
+          closedStatus: '', investorDeal: false, pinnedRank: 0, pinnedAt: 0,
           createdAt: new Date().toISOString(),
         });
       }
       closePropertyFormModal();
       commitAdminMutationAndSync('تم حفظ العقار ومزامنته فوراً');
+    }
+
+    function toggleVoiceRecordingState() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return showToast('المتصفح لا يدعم الإملاء الصوتي المباشر', 'info');
+      const status = document.getElementById('voice-dictation-status');
+      const ta = document.getElementById('voice-dictation-input');
+      if (isRecordingVoice) { isRecordingVoice = false; speechRecognition?.stop(); status.textContent = 'جاهز'; return; }
+      speechRecognition = new SR();
+      speechRecognition.lang = 'ar-LY';
+      speechRecognition.onresult = ev => { ta.value = Array.from(ev.results).map(r => r[0].transcript).join(' '); };
+      speechRecognition.onend = () => { isRecordingVoice = false; status.textContent = 'جاهز'; };
+      speechRecognition.start();
+      isRecordingVoice = true;
+      status.textContent = 'يستمع...';
+    }
+
+    function addPropertyFromVoiceText() {
+      const ta = document.getElementById('voice-dictation-input');
+      const text = (ta?.value || '').trim();
+      if (!text) return showToast('اكتب أو تحدث أولاً', 'error');
+      properties.unshift({
+        id: `prop-v-${Date.now()}`,
+        code: `TAB-${String(properties.length + 23).padStart(4, '0')}`,
+        title: text.slice(0, 80),
+        deal: /إيجار|ايجار/.test(text) ? 'إيجار' : 'بيع',
+        category: /فيلا/.test(text) ? 'فيلا' : /منزل|بيت/.test(text) ? 'منزل' : 'شقة',
+        location: 'طرابلس',
+        price: Number((text.match(/\d{3,9}/) || [0])[0]) || 0,
+        currency: 'د.ل',
+        description: text,
+        closedStatus: '', investorDeal: false, pinnedRank: 0, pinnedAt: 0, images: [],
+        createdAt: new Date().toISOString(),
+      });
+      ta.value = '';
+      commitAdminMutationAndSync('تم نشر العقار الصوتي ومزامنته');
     }
 
     function openAdminLoginModal() { const m = document.getElementById('admin-login-modal'); m.classList.remove('hidden'); m.classList.add('flex'); }
@@ -947,7 +1137,7 @@
         crossTabChannel.onmessage = e => { if (e.data?.type === 'SYNC') applyRemotePayload(e.data.payload); };
       }
       window.addEventListener('storage', e => {
-        if (e.key === STORAGE_KEY || e.key === DELETED_IDS_KEY || e.key === SYNC_VER_KEY) {
+        if ([STORAGE_KEY, DELETED_IDS_KEY, SYNC_VER_KEY].includes(e.key)) {
           try {
             properties = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
             deletedPropertyIds = JSON.parse(localStorage.getItem(DELETED_IDS_KEY) || '[]');
@@ -958,14 +1148,8 @@
         }
       });
       if (isIsolatedPreview()) return;
-      pollTimers.push(setInterval(async () => {
-        const d = await pullFromFirestore();
-        if (d) applyRemotePayload(d);
-      }, 900));
-      pollTimers.push(setInterval(async () => {
-        const d = await pullFromGitHub();
-        if (d) applyRemotePayload(d);
-      }, 2000));
+      setInterval(async () => { const d = await pullFromFirestore(); if (d) applyRemotePayload(d); }, 1500);
+      setInterval(async () => { const d = await pullFromGitHub(); if (d) applyRemotePayload(d); }, 3000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) forcePullAndVerifySync(); });
       window.addEventListener('focus', forcePullAndVerifySync);
     }
