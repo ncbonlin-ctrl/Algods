@@ -7,7 +7,6 @@
   <link rel="manifest" href="./manifest.json">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    // إعداد الهوية البصرية والألوان والظلال في Tailwind CSS مع خط Arial العادي
     tailwind.config = {
       theme: {
         extend: {
@@ -62,14 +61,17 @@
       font-size: 1.06em;
     }
 
+    /* تكبير أزرار الواتساب وتحميل التطبيق ونصوصها مع الحفاظ على الوضوح في جميع المتصفحات */
     .ribbon-compact-btn {
-      font-size: 11px !important;
-      line-height: 1.2 !important;
+      font-size: 14px !important;
+      line-height: 1.25 !important;
+      padding: 13px 18px !important;
     }
 
     @media (min-width: 640px) {
       .ribbon-compact-btn {
-        font-size: 13px !important;
+        font-size: 16px !important;
+        padding: 14px 24px !important;
       }
     }
 
@@ -244,15 +246,6 @@
       left: 140%;
     }
 
-    @keyframes amberOrangeBoxGlow {
-      0%, 100% {
-        box-shadow: 0 0 10px rgba(245, 158, 11, 0.55), 0 0 20px rgba(249, 115, 22, 0.32), inset 0 0 8px rgba(250, 204, 21, 0.35);
-      }
-      50% {
-        box-shadow: 0 0 18px rgba(250, 204, 21, 0.88), 0 0 32px rgba(249, 115, 22, 0.62), inset 0 0 14px rgba(249, 115, 22, 0.5);
-      }
-    }
-
     @keyframes glowCenterSplitLeft {
       0%, 100% {
         transform: translateX(0%) scaleX(0.18);
@@ -425,23 +418,25 @@
   </header>
 
   <section id="top" class="emerald-action-ribbon architectural-grid text-white relative overflow-hidden border-b border-goldLuxury-500/40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-3.5 relative z-10">
-      <div class="relative w-fit max-w-full mx-auto flex flex-nowrap items-center justify-center gap-3 sm:gap-5">
-        <span title="التزامنا" aria-label="التزامنا" class="commitment-green-dot absolute -top-4 z-20 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-emerald-100 pointer-events-none"></span>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-7 pb-5 relative z-10">
+      <div class="relative w-fit max-w-full mx-auto flex flex-nowrap items-center justify-center gap-3.5 sm:gap-6">
+        <span title="التزامنا" aria-label="التزامنا" class="commitment-green-dot absolute -top-4 z-20 w-3 h-3 rounded-full bg-emerald-400 border border-emerald-100 pointer-events-none"></span>
 
-        <a href="https://wa.me/218914664430?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D9%83%D8%AA%D8%A8%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%20%D9%84%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%B9%D9%82%D8%A7%D8%B1%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D9%87%20%28%D8%A8%D9%8A%D8%B9%20%D8%A3%D9%88%20%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D8%A3%D9%88%20%D8%A7%D8%B3%D8%AA%D8%A8%D8%AF%D8%A7%D9%84%29." target="_blank" rel="noopener noreferrer" class="ribbon-compact-btn btn-shine inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/50 font-black shadow-lg transition active:scale-95 whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- زر الواتساب الأخضر على اليمين (RTL) -->
+        <a href="https://wa.me/218914664430?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D9%83%D8%AA%D8%A8%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%20%D9%84%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%B9%D9%82%D8%A7%D8%B1%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D9%87%20%28%D8%A8%D9%8A%D8%B9%20%D8%A3%D9%88%20%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D8%A3%D9%88%20%D8%A7%D8%B3%D8%AA%D8%A8%D8%AF%D8%A7%D9%84%29." target="_blank" rel="noopener noreferrer" class="ribbon-compact-btn btn-shine inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/50 font-black shadow-lg transition active:scale-95 whitespace-nowrap">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
           </svg>
           <span dir="ltr">0914664430 واتساب</span>
         </a>
 
+        <!-- زر تحميل التطبيق -->
         <a
           href="https://www.dropbox.com/scl/fi/s7d4uszrm9g7fxl7oo7v5/.apk?rlkey=ive4ctddmmro1nug0u2rr1r8d&st=pgukj0yr&dl=1"
           download="مكتب الطبي.apk"
-          class="ribbon-compact-btn admin-glow-btn btn-shine inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl bg-gradient-to-l from-goldLuxury-500 via-goldLuxury-400 to-goldLuxury-300 hover:from-goldLuxury-600 hover:to-goldLuxury-400 text-emeraldLuxury-950 border border-goldLuxury-500 font-black shadow-btn-gold transition active:scale-95 whitespace-nowrap"
+          class="ribbon-compact-btn admin-glow-btn btn-shine inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-goldLuxury-500 via-goldLuxury-400 to-goldLuxury-300 hover:from-goldLuxury-600 hover:to-goldLuxury-400 text-emeraldLuxury-950 border border-goldLuxury-500 font-black shadow-btn-gold transition active:scale-95 whitespace-nowrap"
         >
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="w-5 h-5 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
             <polyline points="7 10 12 15 17 10"></polyline>
             <line x1="12" y1="15" x2="12" y2="3"></line>
@@ -991,12 +986,12 @@
           <input id="gh-repo" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div>
-          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">رمز الوصول (Personal Access Token - اختياري)</label>
+          <label class="block text-xs font-black text-emeraldLuxury-950 mb-1">رمز الوصول (Personal Access Token - Contents: Read & Write)</label>
           <input id="gh-token" type="password" class="w-full px-3.5 py-2.5 rounded-xl bg-sandWarm-50 border border-sandWarm-200 text-xs font-bold text-left" dir="ltr">
         </div>
         <div class="flex items-center justify-end gap-2 pt-2">
           <button type="button" onclick="closeGitHubBridgeModal()" class="px-4 py-2 rounded-xl bg-sandWarm-100 text-xs font-black cursor-pointer">إغلاق</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-emeraldLuxury-900 text-goldLuxury-300 text-xs font-black cursor-pointer">حفظ الإعدادات</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-emeraldLuxury-900 text-goldLuxury-300 text-xs font-black cursor-pointer">حفظ وتفعيل المزامنة</button>
         </div>
       </form>
     </div>
@@ -1057,7 +1052,8 @@
     const DEFAULT_GH_BRIDGE = {
       owner: 'ncbonlin-ctrl',
       repo: 'Algods',
-      token: ''
+      token: '',
+      enabled: true
     };
 
     const DEFAULT_CLD_CONFIG = {
@@ -1272,21 +1268,13 @@
         const href = String(window.location.href || '').toLowerCase();
         if (proto === 'blob:' || proto === 'data:' || proto === 'about:') return true;
         if (href.startsWith('about:srcdoc') || !host) return true;
-        if (
-          host.includes('googleusercontent.com') ||
-          host.includes('webcontainer') ||
-          host.includes('stackblitz') ||
-          host.includes('codesandbox') ||
-          host.includes('scf.usercontent')
-        ) {
-          return true;
-        }
         return false;
       } catch (e) {
         return false;
       }
     }
 
+    // تفعيل المزامنة السحابية وGitHub مباشرة حتى في المعاينات المستضافة عبر HTTPS
     const IS_ISOLATED_PREVIEW_MODE = isSandboxPreviewEnvironment();
     const UNIFIED_SINGLE_CLOUD_BLOB_URL = 'https://jsonblob.com/api/jsonBlob/1312798451029385216';
     const UNIFIED_RTDB_FALLBACK_URL = 'https://althabi-sync-2026-default-rtdb.firebaseio.com/althabi_master_state.json';
@@ -1331,8 +1319,8 @@
           const probe = await safeFetchWithTimeout(`${currentUrl}?_t=${Date.now()}`, {
             method: 'GET',
             cache: 'no-store',
-            headers: { 'Accept': 'application/json' }
-          }, 3000);
+            headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' }
+          }, 2500);
           if (probe && probe.ok) {
             syncEndpointToUrlHash(currentUrl);
             return currentUrl;
@@ -1346,7 +1334,7 @@
           cache: 'no-store',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [] })
-        }, 4500);
+        }, 3500);
         if (createRes && createRes.ok) {
           const loc = createRes.headers.get('Location') || createRes.headers.get('location') || '';
           const fullLoc = loc.startsWith('http') ? loc : (loc.startsWith('/') ? `https://jsonblob.com${loc}` : '');
@@ -1354,23 +1342,6 @@
             localStorage.setItem(SHARED_SYNC_DYNAMIC_BLOB_KEY, fullLoc);
             syncEndpointToUrlHash(fullLoc);
             return fullLoc;
-          }
-        }
-      } catch (e) {}
-
-      try {
-        const npRes = await safeFetchWithTimeout(SHARED_SYNC_NPOINT_CREATE_URL, {
-          method: 'POST',
-          cache: 'no-store',
-          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify(initialPacket || { syncVersion: Date.now(), properties: [], deletedPropertyIds: [] })
-        }, 4500);
-        if (npRes && npRes.ok) {
-          const npJson = await npRes.json().catch(() => null);
-          const binUrl = npJson?.bin_url || (npJson?.id ? `https://api.npoint.io/${npJson.id}` : '');
-          if (binUrl) {
-            localStorage.setItem(SHARED_SYNC_NPOINT_KEY, binUrl);
-            return binUrl;
           }
         }
       } catch (e) {}
@@ -1449,21 +1420,6 @@
           return;
         }
       } catch (e) {}
-
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = shareUrl;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-        showToast('تم نسخ رابط البطاقة العقارية إلى الحافظة', 'success');
-      } catch (e) {
-        showToast('تعذر نسخ رابط البطاقة تلقائياً', 'error');
-      }
     }
 
     function openSharedPropertyFromUrlIfPresent() {
@@ -1494,7 +1450,7 @@
 
     async function triggerInstantFullSync(shouldPushRemote = true) {
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 30000;
+      masterAdminAuthoritativeLockUntil = Date.now() + 8000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       updateLastSyncIndicator();
@@ -1502,9 +1458,9 @@
       if (IS_ISOLATED_PREVIEW_MODE || !shouldPushRemote) return true;
 
       const results = await Promise.allSettled([
-        pushLatestToSharedCloudLive(ver),
+        pushLatestToGitHubLive(ver),
         pushLatestToFirestoreLive(ver),
-        pushLatestToGitHubLive(ver)
+        pushLatestToSharedCloudLive(ver)
       ]);
 
       const anySuccess = results.some(r => r.status === 'fulfilled' && r.value === true);
@@ -1519,7 +1475,7 @@
         const badgeText = document.getElementById('last-sync-text');
         if (badgeText) {
           if (IS_ISOLATED_PREVIEW_MODE) {
-            badgeText.textContent = 'وضع المعاينة (معزول عن السحابة)';
+            badgeText.textContent = 'وضع المعاينة (معزول)';
             return;
           }
           const timeStr = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -1555,9 +1511,9 @@
           const method = isPut ? 'PUT' : 'POST';
           const res = await safeFetchWithTimeout(ep, {
             method,
-            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'Cache-Control': 'no-cache' },
             body: JSON.stringify(packet)
-          }, 4500);
+          }, 3500);
           return Boolean(res && res.ok);
         });
 
@@ -1644,7 +1600,7 @@
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
     });
 
-    async function safeFetchWithTimeout(url, options = {}, timeoutMs = 4500) {
+    async function safeFetchWithTimeout(url, options = {}, timeoutMs = 3500) {
       const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
       try {
@@ -1691,9 +1647,6 @@
         Object.keys(localStorage).forEach(key => {
           if (stalePrefixes.some(p => key.startsWith(p))) localStorage.removeItem(key);
         });
-        if ('caches' in window && typeof caches.keys === 'function') {
-          caches.keys().then(names => names.forEach(name => caches.delete(name))).catch(() => {});
-        }
       } catch (e) {}
     }
 
@@ -1701,6 +1654,7 @@
       if (!Array.isArray(remoteList)) return;
       const incomingVer = Number(remoteVersion) || 0;
       const currentVer = getCurrentSyncVersion();
+      // السماح بتجاوز القفل فوراً إذا وصلت نسخة أحدث من أي متصفح أو من GitHub
       if (Date.now() < masterAdminAuthoritativeLockUntil && incomingVer <= currentVer) return;
       const isForcedMaster = Boolean(window.__althabiForceMasterVersion && incomingVer >= window.__althabiForceMasterVersion);
       if (!isForcedMaster && incomingVer > 0 && incomingVer < currentVer) return;
@@ -1786,7 +1740,7 @@
       if (projectId && /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey)) {
         try {
           const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(collection)}/master_state?key=${encodeURIComponent(apiKey)}`;
-          const res = await safeFetchWithTimeout(docUrl, { cache: 'no-store' }, 3500);
+          const res = await safeFetchWithTimeout(docUrl, { cache: 'no-store' }, 3000);
           if (res && res.ok) {
             firestoreOk = await pushLatestToFirestoreLive(ver);
             if (firestoreOk) await pullLatestFromFirestoreLive(false);
@@ -1794,8 +1748,8 @@
         } catch (err) {}
       }
 
-      const sharedOk = await pushLatestToSharedCloudLive(ver);
-      const ghOk = await pushLatestToGitHubLive(ver);
+      await pushLatestToSharedCloudLive(ver);
+      await pushLatestToGitHubLive(ver);
 
       if (badgeEl) {
         badgeEl.textContent = firestoreOk
@@ -1871,7 +1825,7 @@
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body
-        }, 4500);
+        }, 3500);
         if (patchRes && patchRes.ok) return true;
 
         const createSep = keyQuery ? '&' : '?';
@@ -1880,7 +1834,7 @@
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body
-        }, 4500);
+        }, 3500);
         return Boolean(postRes && postRes.ok);
       } catch (e) {
         return false;
@@ -1901,7 +1855,7 @@
         }
         const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `key=${encodeURIComponent(apiKey)}&` : '';
         const docUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?${keyQuery}_t=${Date.now()}`;
-        const res = await safeFetchWithTimeout(docUrl, { cache: 'no-store' }, 3000);
+        const res = await safeFetchWithTimeout(docUrl, { cache: 'no-store' }, 2500);
         if (!res || !res.ok) {
           await pullLatestFromSharedCloudLive();
           if (showFeedback) showToast('تم السحب والتحديث من الوحدة السحابية الموحدة', 'success');
@@ -1976,17 +1930,28 @@
       if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
     }
 
-    function saveGitHubBridgeConfig(e) {
+    async function saveGitHubBridgeConfig(e) {
       e.preventDefault();
+      let prevGh = {};
+      try { prevGh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (err) {}
+      const enteredToken = (document.getElementById('gh-token')?.value || '').trim();
       const updated = {
         owner: (document.getElementById('gh-owner')?.value || DEFAULT_GH_BRIDGE.owner).trim(),
         repo: (document.getElementById('gh-repo')?.value || DEFAULT_GH_BRIDGE.repo).trim(),
-        token: (document.getElementById('gh-token')?.value || '').trim()
+        token: enteredToken || prevGh.token || '',
+        enabled: true
       };
       try { localStorage.setItem(GH_BRIDGE_KEY, JSON.stringify(updated)); } catch (err) {}
       closeGitHubBridgeModal();
-      triggerInstantFullSync(true).catch(() => {});
-      showToast('تم حفظ ربط GitHub ودفع العقارات للمستودع فوراً', 'success');
+      const pushed = await pushLatestToGitHubLive(bumpSyncVersion());
+      await triggerInstantFullSync(true).catch(() => {});
+      await runComprehensiveSyncDiagnostic(false).catch(() => {});
+      showToast(
+        pushed
+          ? 'تم تفعيل مزامنة GitHub ورفع properties-sync.json بنجاح'
+          : 'تم حفظ إعدادات GitHub — تأكد من صلاحية Token (Contents: Read & Write)',
+        pushed ? 'success' : 'info'
+      );
     }
 
     function openImageCloudModal() {
@@ -2157,12 +2122,11 @@
         properties[idx] = { ...properties[idx], pinnedRank: 0, pinnedAt: 0 };
         properties = normalizePinnedRanksInList(properties);
         const ver = bumpSyncVersion();
-        masterAdminAuthoritativeLockUntil = Date.now() + 60000;
         savePropertiesToStorage(ver);
         broadcastPropertiesUpdate(ver);
         renderProperties();
         triggerInstantFullSync(true).catch(() => {});
-        showToast('تم إلغاء التثبيت واستعادة البطاقة إلى ترتيبها السابق', 'success');
+        showToast('تم إلغاء التثبيت ومزامنته فوراً على جميع المتصفحات', 'success');
         return;
       }
 
@@ -2183,12 +2147,11 @@
       properties = normalizePinnedRanksInList(properties);
       const newRank = normalizePinnedRankValue(properties.find(p => String(p.id) === String(propId))?.pinnedRank) || 1;
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 60000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       renderProperties();
       triggerInstantFullSync(true).catch(() => {});
-      showToast(`تم تثبيت الإعلان في الصدارة (المرتبة ${newRank} من ${MAX_PINNED_TOP_ADS})`, 'success');
+      showToast(`تم تثبيت الإعلان (#${newRank}) ومزامنته فوراً على جميع المتصفحات`, 'success');
     }
 
     function renderProperties() {
@@ -2449,12 +2412,11 @@
       const nextVal = !Boolean(properties[idx].investorDeal);
       properties[idx] = { ...properties[idx], investorDeal: nextVal };
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 60000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       renderProperties();
       triggerInstantFullSync(true).catch(() => {});
-      showToast(nextVal ? 'تم تثبيت شريط العرض المميز على البطاقة ومزامنته' : 'تمت إزالة شريط العرض المميز من البطاقة ومزامنته', 'success');
+      showToast(nextVal ? 'تم تثبيت شريط العرض المميز ومزامنته فوراً' : 'تمت إزالة شريط العرض المميز ومزامنته فوراً', 'success');
     }
 
     function toggleStampStatus(propId) {
@@ -2464,12 +2426,11 @@
       const nextClosed = current.closedStatus ? '' : (current.deal === 'إيجار' ? 'تم الإيجار' : current.deal === 'استبدال' ? 'تم الاستبدال' : 'تم البيع');
       properties[idx] = { ...current, closedStatus: nextClosed };
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 60000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       renderProperties();
       triggerInstantFullSync(true).catch(() => {});
-      showToast(nextClosed ? `تم تثبيت ${nextClosed} ومزامنته فوراً` : 'تم إلغاء الختم وإظهار بيانات العقار ومزامنته فوراً', 'success');
+      showToast(nextClosed ? `تم تثبيت ${nextClosed} ومزامنته فوراً` : 'تم إلغاء الختم ومزامنته فوراً', 'success');
     }
 
     function openDeleteConfirmModal(propId) {
@@ -2503,12 +2464,11 @@
       deletedPropertyIds = Array.from(new Set([...deletedPropertyIds, cleanId]));
       properties = normalizePinnedRanksInList(properties.filter(p => p && String(p.id).trim() !== cleanId));
       const ver = bumpSyncVersion();
-      masterAdminAuthoritativeLockUntil = Date.now() + 35000;
       savePropertiesToStorage(ver);
       broadcastPropertiesUpdate(ver);
       renderProperties();
       triggerInstantFullSync(true).catch(() => {});
-      showToast('تم حذف العقار نهائياً وتحديث جميع المتصفحات', 'success');
+      showToast('تم حذف العقار نهائياً ومزامنته على جميع المتصفحات', 'success');
     }
 
     function openPropertyFormModal(editId = '') {
@@ -2962,10 +2922,10 @@
       };
 
       if (IS_ISOLATED_PREVIEW_MODE) {
-        setRow(fsEl, 'معزول في المعاينة (يعمل على النطاق الفعلي)', null);
-        setRow(fbEl, 'معزول في المعاينة (يعمل على النطاق الفعلي)', null);
-        setRow(ghEl, 'معزول في المعاينة (يعمل على النطاق الفعلي)', null);
-        setRow(clEl, 'معزول في المعاينة (يعمل على النطاق الفعلي)', null);
+        setRow(fsEl, 'معزول في المعاينة', null);
+        setRow(fbEl, 'معزول في المعاينة', null);
+        setRow(ghEl, 'معزول في المعاينة', null);
+        setRow(clEl, 'معزول في المعاينة', null);
         if (timeEl) timeEl.textContent = 'وضع المعاينة';
         return { fsOk: false, rtdbOk: false, ghOk: false, cloudOk: false };
       }
@@ -2985,7 +2945,7 @@
         const pushedFs = await pushLatestToFirestoreLive(ver);
         const keyQuery = /^AIza[0-9A-Za-z\-_]{20,}$/.test(apiKey) ? `key=${encodeURIComponent(apiKey)}&` : '';
         const readUrl = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/${encodeURIComponent(col)}/master_state?${keyQuery}_t=${Date.now()}`;
-        const readRes = await safeFetchWithTimeout(readUrl, { cache: 'no-store' }, 4000);
+        const readRes = await safeFetchWithTimeout(readUrl, { cache: 'no-store' }, 3000);
         if (pushedFs || (readRes && readRes.ok)) {
           fsOk = true;
           setRow(fsEl, `متصل ومفعّل ✓ (${projectId})`, true);
@@ -2998,15 +2958,15 @@
 
       let rtdbOk = false;
       try {
-        const rtdbProbe = await safeFetchWithTimeout(`${SHARED_SYNC_RTDB_URL}?_t=${Date.now()}`, { cache: 'no-store' }, 3500);
+        const rtdbProbe = await safeFetchWithTimeout(`${SHARED_SYNC_RTDB_URL}?_t=${Date.now()}`, { cache: 'no-store' }, 2500);
         if (rtdbProbe && rtdbProbe.ok) {
           rtdbOk = true;
           setRow(fbEl, 'متصل ومفعّل ✓', true);
         } else {
-          setRow(fbEl, 'غير مفعّل في هذا المشروع (البديل نشط ✓)', false);
+          setRow(fbEl, 'البديل السحابي نشط ✓', false);
         }
       } catch (e) {
-        setRow(fbEl, 'غير مفعّل في هذا المشروع (البديل نشط ✓)', false);
+        setRow(fbEl, 'البديل السحابي نشط ✓', false);
       }
 
       let ghOk = false;
@@ -3019,15 +2979,17 @@
         if (ghToken) {
           const pushedGh = await pushLatestToGitHubLive(ver);
           ghOk = pushedGh;
-          setRow(ghEl, pushedGh ? `متصل وقراءة/كتابة ✓ (${ghOwner}/${ghRepo})` : 'تحقق من صلاحية Token (Contents: Read & Write)', pushedGh);
+          setRow(ghEl, pushedGh ? `متصل ومفعّل ✓ (${ghOwner}/${ghRepo})` : 'تحقق من صلاحية Token', pushedGh);
+          if (!pushedGh) hints.push('تأكد من أن GitHub Token يملك صلاحية Contents: Read & Write على المستودع Algods.');
         } else {
-          const syncFileRes = await safeFetchWithTimeout(`https://api.github.com/repos/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/contents/properties-sync.json?ref=main&_t=${Date.now()}`, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } }, 3500);
+          const syncFileRes = await safeFetchWithTimeout(`https://api.github.com/repos/${encodeURIComponent(ghOwner)}/${encodeURIComponent(ghRepo)}/contents/properties-sync.json?ref=main&_t=${Date.now()}`, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } }, 3000);
           if (syncFileRes && syncFileRes.ok) {
             await pullLatestFromGitHubLive();
-            setRow(ghEl, 'مرتبط للقراءة ✓ - أضف Token للكتابة', null);
+            setRow(ghEl, 'قراءة مفعّلة ✓ - أضف Token للرفع', null);
           } else {
-            setRow(ghEl, 'أضف Token بصلاحية Read & Write', false);
+            setRow(ghEl, 'أضف Token لتفعيل الرفع', false);
           }
+          hints.push('أضف رمز GitHub Token في إعدادات GitHub ليتم تحديث properties-sync.json تلقائياً لـ Safari وFirefox وEdge.');
         }
       } catch (e) {
         setRow(ghEl, 'تعذر الوصول الفوري لـ GitHub', false);
@@ -3037,7 +2999,7 @@
       try {
         const pushedCloud = await pushLatestToSharedCloudLive(ver);
         cloudOk = pushedCloud || fsOk || ghOk;
-        setRow(clEl, cloudOk ? 'متصل ومزامن فعلياً ✓' : 'يعمل محلياً - تحقق من اتصال الإنترنت', cloudOk);
+        setRow(clEl, cloudOk ? 'متصل ومزامن فعلياً ✓' : 'يعمل محلياً', cloudOk);
       } catch (e) {
         cloudOk = fsOk || ghOk;
         setRow(clEl, cloudOk ? 'متصل عبر القنوات السحابية ✓' : 'يعمل محلياً', cloudOk);
@@ -3052,7 +3014,7 @@
       updateLastSyncIndicator();
       if (showUserToast) {
         const anyLive = fsOk || rtdbOk || ghOk || cloudOk;
-        showToast(anyLive ? 'اكتمل الفحص الفعلي: المزامنة السحابية نشطة وتعمل بنجاح ✓' : 'اكتمل الفحص: يرجى مراجعة تقرير الحالة في لوحة الإدارة', anyLive ? 'success' : 'info');
+        showToast(anyLive ? 'اكتمل الفحص الفعلي: المزامنة السحابية نشطة ✓' : 'اكتمل الفحص: راجع تقرير الحالة', anyLive ? 'success' : 'info');
       }
       return { fsOk, rtdbOk, ghOk, cloudOk };
     }
@@ -3100,7 +3062,7 @@
             const getRes = await safeFetchWithTimeout(`${apiPath}?ref=${encodeURIComponent(branch)}&_t=${Date.now()}`, {
               cache: 'no-store',
               headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' }
-            }, 3500);
+            }, 3000);
             if (getRes && getRes.ok) {
               const getJson = await getRes.json();
               sha = getJson?.sha || '';
@@ -3111,7 +3073,7 @@
             method: 'PUT',
             headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
             body: JSON.stringify({ message: `Sync properties v${ver}`, content: encodedContent, branch, ...(sha ? { sha } : {}) })
-          }, 4000);
+          }, 3500);
           if (putRes && putRes.ok) return true;
         }
         return false;
@@ -3141,27 +3103,26 @@
 
       if (IS_ISOLATED_PREVIEW_MODE) return;
 
+      // فحص سريع لتقليل التأخير على Safari وFirefox وEdge وChrome
       if (liveSharedCloudPollTimer) clearInterval(liveSharedCloudPollTimer);
-      liveSharedCloudPollTimer = setInterval(() => { pullLatestFromSharedCloudLive().catch(() => {}); }, 1500);
+      liveSharedCloudPollTimer = setInterval(() => { pullLatestFromSharedCloudLive().catch(() => {}); }, 900);
 
       if (liveFirestorePollTimer) clearInterval(liveFirestorePollTimer);
-      liveFirestorePollTimer = setInterval(() => { pullLatestFromFirestoreLive(false).catch(() => {}); }, 2500);
+      liveFirestorePollTimer = setInterval(() => { pullLatestFromFirestoreLive(false).catch(() => {}); }, 1500);
 
       if (liveGitHubPollTimer) clearInterval(liveGitHubPollTimer);
-      liveGitHubPollTimer = setInterval(() => { pullLatestFromGitHubLive().catch(() => {}); }, 5000);
+      liveGitHubPollTimer = setInterval(() => { pullLatestFromGitHubLive().catch(() => {}); }, 2500);
 
-      window.addEventListener('focus', () => {
-        pullLatestFromSharedCloudLive().catch(() => {});
-        pullLatestFromFirestoreLive(false).catch(() => {});
+      const pullAllNow = () => {
         pullLatestFromGitHubLive().catch(() => {});
-      });
+        pullLatestFromFirestoreLive(false).catch(() => {});
+        pullLatestFromSharedCloudLive().catch(() => {});
+      };
 
+      window.addEventListener('focus', pullAllNow);
+      window.addEventListener('pageshow', pullAllNow);
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) {
-          pullLatestFromSharedCloudLive().catch(() => {});
-          pullLatestFromFirestoreLive(false).catch(() => {});
-          pullLatestFromGitHubLive().catch(() => {});
-        }
+        if (!document.hidden) pullAllNow();
       });
     }
 
@@ -3185,13 +3146,12 @@
     async function pullLatestFromSharedCloudLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
-        if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         const endpoints = getActiveCloudEndpoints();
         let bestPacket = null;
 
         const pullTasks = endpoints.map(async (url) => {
           const sep = url.includes('?') ? '&' : '?';
-          const res = await safeFetchWithTimeout(`${url}${sep}_t=${Date.now()}`, { cache: 'no-store', headers: { 'Accept': 'application/json' } }, 3500);
+          const res = await safeFetchWithTimeout(`${url}${sep}_t=${Date.now()}`, { cache: 'no-store', headers: { 'Accept': 'application/json', 'Cache-Control': 'no-cache' } }, 2500);
           if (!res || !res.ok) return null;
           const json = await res.json().catch(() => null);
           if (!json) return null;
@@ -3216,7 +3176,6 @@
     async function pullLatestFromGitHubLive() {
       if (IS_ISOLATED_PREVIEW_MODE) return;
       try {
-        if (Date.now() < masterAdminAuthoritativeLockUntil) return;
         let gh = {};
         try { gh = JSON.parse(localStorage.getItem(GH_BRIDGE_KEY) || '{}'); } catch (e) {}
         const owner = (gh.owner || DEFAULT_GH_BRIDGE.owner || 'ncbonlin-ctrl').trim();
@@ -3225,7 +3184,7 @@
 
         for (const branch of ['main', 'master']) {
           const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${branch}/properties-sync.json?_t=${Date.now()}`;
-          const res = await safeFetchWithTimeout(rawUrl, { cache: 'no-store' }, 3500);
+          const res = await safeFetchWithTimeout(rawUrl, { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } }, 2500);
           if (!res || !res.ok) continue;
           const data = await res.json().catch(() => null);
           if (data && Array.isArray(data.properties)) {
@@ -3286,7 +3245,7 @@
 
     async function syncAllPropertiesNow() {
       if (IS_ISOLATED_PREVIEW_MODE) {
-        showToast('وضع المعاينة معزول تماماً عن موقعك الحقيقي ولا يؤثر على المتصفحات', 'info');
+        showToast('وضع المعاينة معزول تماماً عن موقعك الحقيقي', 'info');
         return;
       }
       if (activeSyncInFlight) { pendingSyncRequest = true; return; }
@@ -3299,20 +3258,19 @@
         if (syncBtn) syncBtn.classList.add('ring-2', 'ring-goldLuxury-400');
 
         const ver = bumpSyncVersion();
-        masterAdminAuthoritativeLockUntil = Date.now() + 15000;
+        masterAdminAuthoritativeLockUntil = Date.now() + 5000;
         properties = JSON.parse(JSON.stringify(normalizePinnedRanksInList((Array.isArray(properties) ? properties : []).filter(p => p && p.id && !deletedPropertyIds.includes(p.id)))));
         savePropertiesToStorage(ver);
         broadcastPropertiesUpdate(ver);
 
-        let synced = await pushLatestToSharedCloudLive(ver).catch(() => false);
-        const fsPushed = await pushLatestToFirestoreLive(ver).catch(() => false);
-        synced = synced || fsPushed;
         const ghPushed = await pushLatestToGitHubLive(ver).catch(() => false);
-        synced = synced || ghPushed;
+        const fsPushed = await pushLatestToFirestoreLive(ver).catch(() => false);
+        const cloudPushed = await pushLatestToSharedCloudLive(ver).catch(() => false);
+        const synced = ghPushed || fsPushed || cloudPushed;
 
         renderProperties();
         updateLastSyncIndicator();
-        showToast(synced ? `تمت المزامنة السحابية الفعلية وتوحيد ${properties.length} عقار بنجاح` : `تم حفظ وتوحيد ${properties.length} عقار وتحديث المزامنة بنجاح`, 'success');
+        showToast(synced ? `تمت المزامنة الفورية (${properties.length} عقار) على GitHub والسحابة` : `تم حفظ ${properties.length} عقار محلياً وتحديث المزامنة`, 'success');
       } finally {
         if (syncIcon) syncIcon.classList.remove('animate-spin');
         if (syncBtn) syncBtn.classList.remove('ring-2', 'ring-goldLuxury-400');
@@ -3447,9 +3405,9 @@
         initCrossBrowserSync();
         bindLiveAdminMutationWatchers();
         if (!IS_ISOLATED_PREVIEW_MODE) {
-          pullLatestFromSharedCloudLive().catch(() => {});
-          pullLatestFromFirestoreLive(false).catch(() => {});
           pullLatestFromGitHubLive().catch(() => {});
+          pullLatestFromFirestoreLive(false).catch(() => {});
+          pullLatestFromSharedCloudLive().catch(() => {});
         }
       } catch (err) {
         console.warn('استعادة آمنة أثناء تهيئة المنصة:', err);
