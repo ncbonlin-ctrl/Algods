@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1797881773577,
-  "updatedAt": "2026-12-21T19:36:16.205Z",
+  "syncVersion": 1797881796221,
+  "updatedAt": "2026-12-21T19:36:36.377Z",
   "properties": [
     {
       "id": "prop-voice-1796920888962-vc0j",
@@ -95,8 +95,8 @@
       ],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 0,
-      "pinnedAt": 0,
+      "pinnedRank": 1,
+      "pinnedAt": 1797881796103,
       "createdAt": "2026-12-07T12:59:32.948Z",
       "displayDate": "2026-12-07",
       "displayTime": "02:59 PM"
