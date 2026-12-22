@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1797932783497,
-  "updatedAt": "2026-12-22T09:46:25.004Z",
+  "syncVersion": 1797932856426,
+  "updatedAt": "2026-12-22T09:47:36.574Z",
   "properties": [
     {
       "id": "prop-voice-1796920888962-vc0j",
@@ -63,9 +63,9 @@
       "description": "قطعه ارض في منطقة الفرناج تبعد عن الجزيره حوالي 200 م مساحتها 247 متر موثقه في التسجيل العقاري الاوراق تمام بها بناء قديم هدم سعر المتر 6000 دينار موقعها ممتاز جدا تجاري وسكني يمكن انشاء عماره استثماريه في هذا الموقع",
       "images": [],
       "closedStatus": "",
-      "investorDeal": false,
-      "pinnedRank": 0,
-      "pinnedAt": 0,
+      "investorDeal": true,
+      "pinnedRank": 4,
+      "pinnedAt": 1796811883944,
       "createdAt": "2026-12-09T10:23:30.368Z",
       "displayDate": "2026-12-09",
       "displayTime": "12:23 PM"
@@ -96,7 +96,7 @@
       "closedStatus": "",
       "investorDeal": true,
       "pinnedRank": 1,
-      "pinnedAt": 1797881796103,
+      "pinnedAt": 1797643814329,
       "createdAt": "2026-12-07T12:59:32.948Z",
       "displayDate": "2026-12-07",
       "displayTime": "02:59 PM"
@@ -116,9 +116,9 @@
       "description": "شقه للايجار نظام استوديو في طريق الشوك بالقرب من مزرعه البلعزي و بالقرب من جامعه طرابلس وبالقرب من جزيره الفرناج موقع ممتاز السعر المطلوب 1300 دينار شهرين مقدم مكونات الاستوديو دار وصاله وحمام ومطبخ مطلوب أجانب فقط",
       "images": [],
       "closedStatus": "",
-      "investorDeal": false,
-      "pinnedRank": 0,
-      "pinnedAt": 0,
+      "investorDeal": true,
+      "pinnedRank": 5,
+      "pinnedAt": 1796547179487,
       "createdAt": "2026-12-06T08:52:05.334Z",
       "displayDate": "2026-12-06",
       "displayTime": "10:52 AM"
@@ -500,9 +500,9 @@
       "description": "شقه للايجار نظام استوديو غرفه وصاله ومطبخ وحمام وبلكونه بحاله ممتازه بها مكيف الدور الاول في عمارات الطبي السعر المطلوب 1500 دينار مقدم ثلاث شهور مطلوب عائله صغيره",
       "images": [],
       "closedStatus": "",
-      "investorDeal": false,
-      "pinnedRank": 0,
-      "pinnedAt": 0,
+      "investorDeal": true,
+      "pinnedRank": 3,
+      "pinnedAt": 1796816740965,
       "createdAt": "2026-12-01T19:59:12.484Z",
       "displayDate": "2026-12-01",
       "displayTime": "09:59 PM"
@@ -523,8 +523,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 0,
-      "pinnedAt": 0,
+      "pinnedRank": 2,
+      "pinnedAt": 1796816831273,
       "createdAt": "2026-12-01T19:55:57.395Z",
       "displayDate": "2026-12-01",
       "displayTime": "09:55 PM"
