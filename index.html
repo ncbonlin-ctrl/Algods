@@ -58,7 +58,7 @@
     }
 
     button,
-    a[class*="btn-"]:not(.ribbon-compact-btn):not(.ribbon-wa-btn):not(.header-admin-btn) {
+    a[class*="btn-"]:not(.ribbon-compact-btn) {
       font-size: 1.06em;
     }
 
@@ -70,22 +70,6 @@
     @media (min-width: 640px) {
       .ribbon-compact-btn {
         font-size: 13px !important;
-      }
-    }
-
-    /* تكبير طفيف لزر الواتساب وزر دخول المشرفين وتوسيطهما */
-    .ribbon-wa-btn,
-    .header-admin-btn {
-      font-size: 13.5px !important;
-      padding: 0.62rem 1.1rem !important;
-      line-height: 1.25 !important;
-    }
-
-    @media (min-width: 640px) {
-      .ribbon-wa-btn,
-      .header-admin-btn {
-        font-size: 15px !important;
-        padding: 0.72rem 1.35rem !important;
       }
     }
 
@@ -260,6 +244,15 @@
       left: 140%;
     }
 
+    @keyframes amberOrangeBoxGlow {
+      0%, 100% {
+        box-shadow: 0 0 10px rgba(245, 158, 11, 0.55), 0 0 20px rgba(249, 115, 22, 0.32), inset 0 0 8px rgba(250, 204, 21, 0.35);
+      }
+      50% {
+        box-shadow: 0 0 18px rgba(250, 204, 21, 0.88), 0 0 32px rgba(249, 115, 22, 0.62), inset 0 0 14px rgba(249, 115, 22, 0.5);
+      }
+    }
+
     @keyframes glowCenterSplitLeft {
       0%, 100% {
         transform: translateX(0%) scaleX(0.18);
@@ -402,38 +395,9 @@
         </p>
       </div>
 
-      <div id="admin-session-controls" class="items-center gap-2 shrink-0 hidden">
-        <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emeraldLuxury-50 text-emeraldLuxury-900 border border-emeraldLuxury-200 text-xs font-extrabold">
-          <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
-          <span id="admin-active-email">حساب المشرف</span>
-        </span>
-        <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition cursor-pointer">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path>
-            <polyline points="16 17 21 12 16 7"></polyline>
-            <line x1="21" y1="12" x2="9" y2="12"></line>
-          </svg>
-          <span>خروج</span>
-        </button>
-      </div>
-    </div>
-  </header>
-
-  <!-- الشريط العلوي: تجميع زر الواتساب وزر دخول المشرف في الوسط مع تكبير طفيف -->
-  <section id="top" class="emerald-action-ribbon architectural-grid text-white relative overflow-hidden border-b border-goldLuxury-500/40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4 relative z-10 flex flex-col items-center justify-center gap-3">
-      <div class="relative w-fit max-w-full mx-auto flex flex-wrap items-center justify-center gap-3 sm:gap-5">
-        <span title="التزامنا" aria-label="التزامنا" class="commitment-green-dot absolute -top-4 z-20 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-emerald-100 pointer-events-none"></span>
-
-        <a href="https://wa.me/218914664430?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D9%83%D8%AA%D8%A8%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%20%D9%84%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%B9%D9%82%D8%A7%D8%B1%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D9%87%20%28%D8%A8%D9%8A%D8%B9%20%D8%A3%D9%88%20%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D8%A3%D9%88%20%D8%A7%D8%B3%D8%AA%D8%A8%D8%AF%D8%A7%D9%84%29." target="_blank" rel="noopener noreferrer" class="ribbon-wa-btn btn-shine inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/50 font-black shadow-lg transition active:scale-95 whitespace-nowrap">
-          <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
-          </svg>
-          <span dir="ltr">0914664430 واتساب</span>
-        </a>
-
-        <button id="admin-login-trigger-btn" type="button" onclick="openAdminLoginModal()" class="header-admin-btn admin-glow-btn btn-shine inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-goldLuxury-400 via-goldLuxury-300 to-goldLuxury-400 text-emeraldLuxury-950 font-black border border-goldLuxury-500 transition cursor-pointer active:scale-95 whitespace-nowrap">
-          <svg class="w-4 h-4 sm:w-5 sm:h-5 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <button id="admin-login-trigger-btn" type="button" onclick="openAdminLoginModal()" class="admin-glow-btn btn-shine inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-gradient-to-l from-goldLuxury-400 via-goldLuxury-300 to-goldLuxury-400 text-emeraldLuxury-950 font-black text-xs sm:text-sm border border-goldLuxury-500 transition cursor-pointer active:scale-95 shrink-0">
+          <svg class="w-4 h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="8" cy="15" r="4"></circle>
             <path d="M10.85 12.15L19 4"></path>
             <path d="M18 5l2 2"></path>
@@ -441,20 +405,50 @@
           </svg>
           <span>دخول المشرف</span>
         </button>
-      </div>
 
-      <a
-        href="https://www.dropbox.com/scl/fi/s7d4uszrm9g7fxl7oo7v5/.apk?rlkey=ive4ctddmmro1nug0u2rr1r8d&st=pgukj0yr&dl=1"
-        download="مكتب الطبي.apk"
-        class="ribbon-compact-btn btn-shine inline-flex items-center justify-center gap-1.5 sm:gap-2 px-4 sm:px-5 py-2 rounded-xl bg-gradient-to-l from-goldLuxury-500 via-goldLuxury-400 to-goldLuxury-300 hover:from-goldLuxury-600 hover:to-goldLuxury-400 text-emeraldLuxury-950 border border-goldLuxury-500 font-black shadow-btn-gold transition active:scale-95 whitespace-nowrap"
-      >
-        <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
-          <polyline points="7 10 12 15 17 10"></polyline>
-          <line x1="12" y1="15" x2="12" y2="3"></line>
-        </svg>
-        <span>تحميل التطبيق (APK)</span>
-      </a>
+        <div id="admin-session-controls" class="items-center gap-2 shrink-0 hidden">
+          <span class="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emeraldLuxury-50 text-emeraldLuxury-900 border border-emeraldLuxury-200 text-xs font-extrabold">
+            <span class="w-2 h-2 rounded-full bg-emerald-600 animate-pulse"></span>
+            <span id="admin-active-email">حساب المشرف</span>
+          </span>
+          <button type="button" onclick="logoutAdmin()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+            <span>خروج</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section id="top" class="emerald-action-ribbon architectural-grid text-white relative overflow-hidden border-b border-goldLuxury-500/40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-3.5 relative z-10">
+      <div class="relative w-fit max-w-full mx-auto flex flex-nowrap items-center justify-center gap-3 sm:gap-5">
+        <span title="التزامنا" aria-label="التزامنا" class="commitment-green-dot absolute -top-4 z-20 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-emerald-100 pointer-events-none"></span>
+
+        <a href="https://wa.me/218914664430?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%20%D9%85%D9%83%D8%AA%D8%A8%20%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%20%D9%84%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D8%A7%D8%AA%D8%8C%20%D9%84%D8%AF%D9%8A%20%D8%B9%D9%82%D8%A7%D8%B1%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B9%D8%B1%D8%B6%D9%87%20%28%D8%A8%D9%8A%D8%B9%20%D8%A3%D9%88%20%D8%A5%D9%8A%D8%AC%D8%A7%D8%B1%20%D8%A3%D9%88%20%D8%A7%D8%B3%D8%AA%D8%A8%D8%AF%D8%A7%D9%84%29." target="_blank" rel="noopener noreferrer" class="ribbon-compact-btn btn-shine inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white border border-emerald-300/50 font-black shadow-lg transition active:scale-95 whitespace-nowrap">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8v.5z"></path>
+          </svg>
+          <span dir="ltr">0914664430 واتساب</span>
+        </a>
+
+        <a
+          href="https://www.dropbox.com/scl/fi/s7d4uszrm9g7fxl7oo7v5/.apk?rlkey=ive4ctddmmro1nug0u2rr1r8d&st=pgukj0yr&dl=1"
+          download="مكتب الطبي.apk"
+          class="ribbon-compact-btn admin-glow-btn btn-shine inline-flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-5 py-2.5 rounded-xl bg-gradient-to-l from-goldLuxury-500 via-goldLuxury-400 to-goldLuxury-300 hover:from-goldLuxury-600 hover:to-goldLuxury-400 text-emeraldLuxury-950 border border-goldLuxury-500 font-black shadow-btn-gold transition active:scale-95 whitespace-nowrap"
+        >
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emeraldLuxury-950 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>تحميل التطبيق (APK)</span>
+        </a>
+      </div>
 
       <span id="last-sync-badge" class="hidden">
         <span id="last-sync-text">متزامن</span>
@@ -1076,9 +1070,6 @@
       deletedIds: []
     };
 
-    // متغير لحفظ معرّف العقار المطلوب من رابط المشاركة حتى يتم فتحه فور وصول البيانات
-    let pendingSharedPropertyId = '';
-
     function normalizePinnedRankValue(rawRank) {
       const n = Number(rawRank);
       if (!Number.isFinite(n) || n < 1) return 0;
@@ -1418,20 +1409,6 @@
         .replace(/'/g, '&#39;');
     }
 
-    function getSharedPropertyIdFromUrl() {
-      try {
-        const params = new URLSearchParams(window.location.search || '');
-        const fromQuery = (params.get('property') || params.get('id') || '').trim();
-        if (fromQuery) return fromQuery;
-
-        // دعم الروابط التي تحتوي على #property=...
-        const hash = String(window.location.hash || '');
-        const match = hash.match(/property=([^&]+)/i);
-        if (match && match[1]) return decodeURIComponent(match[1]).trim();
-      } catch (e) {}
-      return '';
-    }
-
     function buildPropertyShareUrl(prop) {
       try {
         const cleanId = encodeURIComponent(String(prop?.id || prop?.code || '').trim());
@@ -1490,22 +1467,15 @@
     }
 
     function openSharedPropertyFromUrlIfPresent() {
-      const target = pendingSharedPropertyId || getSharedPropertyIdFromUrl();
-      if (!target) return false;
-
-      pendingSharedPropertyId = target;
-
-      const found = properties.find(
-        p => String(p.id) === target || String(p.code || '').toLowerCase() === target.toLowerCase()
-      );
-
-      if (found) {
-        pendingSharedPropertyId = ''; // تم الفتح بنجاح
-        openPropertyDetailModal(found.id);
-        return true;
-      }
-
-      return false; // لم يصل العقار بعد من السحابة
+      try {
+        const params = new URLSearchParams(window.location.search || '');
+        const rawTarget = (params.get('property') || params.get('id') || '').trim();
+        if (!rawTarget) return;
+        const found = properties.find(
+          p => String(p.id) === rawTarget || String(p.code || '').toLowerCase() === rawTarget.toLowerCase()
+        );
+        if (found) openPropertyDetailModal(found.id);
+      } catch (e) {}
     }
 
     function getCurrentSyncVersion() {
@@ -1768,11 +1738,6 @@
       } else {
         updateStatisticsUi();
       }
-
-      if (pendingSharedPropertyId) {
-        openSharedPropertyFromUrlIfPresent();
-      }
-
       updateLastSyncIndicator();
     }
 
