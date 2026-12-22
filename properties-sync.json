@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1797939465565,
-  "updatedAt": "2026-12-22T11:37:45.747Z",
+  "syncVersion": 1797939474970,
+  "updatedAt": "2026-12-22T11:37:55.145Z",
   "properties": [
     {
       "id": "prop-voice-1796920888962-vc0j",
@@ -95,7 +95,7 @@
       ],
       "closedStatus": "تم الإيجار",
       "investorDeal": false,
-      "pinnedRank": 2,
+      "pinnedRank": 3,
       "pinnedAt": 1797643814329,
       "createdAt": "2026-12-07T12:59:32.948Z",
       "displayDate": "2026-12-07",
@@ -161,7 +161,7 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": false,
-      "pinnedRank": 1,
+      "pinnedRank": 2,
       "pinnedAt": 1797939438014,
       "createdAt": "2026-12-04T11:07:18.820Z",
       "displayDate": "2026-12-04",
@@ -501,8 +501,8 @@
       "images": [],
       "closedStatus": "",
       "investorDeal": true,
-      "pinnedRank": 0,
-      "pinnedAt": 0,
+      "pinnedRank": 1,
+      "pinnedAt": 1797939474846,
       "createdAt": "2026-12-01T19:59:12.484Z",
       "displayDate": "2026-12-01",
       "displayTime": "09:59 PM"
