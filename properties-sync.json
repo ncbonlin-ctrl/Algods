@@ -1,6 +1,6 @@
 {
-  "syncVersion": 1797939438164,
-  "updatedAt": "2026-12-22T11:37:18.343Z",
+  "syncVersion": 1797939465565,
+  "updatedAt": "2026-12-22T11:37:45.747Z",
   "properties": [
     {
       "id": "prop-voice-1796920888962-vc0j",
@@ -343,7 +343,7 @@
         "https://res.cloudinary.com/gccyljpr/image/upload/v1796267171/glanreeiitr5vitpy55r.jpg",
         "https://res.cloudinary.com/gccyljpr/image/upload/v1796267172/seqcvghjnopnmormk5r2.jpg"
       ],
-      "closedStatus": "",
+      "closedStatus": "تم الإيجار",
       "investorDeal": true,
       "pinnedRank": 0,
       "pinnedAt": 0,
