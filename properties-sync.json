@@ -1,7 +1,29 @@
 {
-  "syncVersion": 1798718827750,
-  "updatedAt": "2026-12-31T12:07:09.574Z",
+  "syncVersion": 1798718964146,
+  "updatedAt": "2026-12-31T12:09:24.345Z",
   "properties": [
+    {
+      "id": "prop-1798718964142-o9a8",
+      "code": "TAB-0054",
+      "title": "شقة للبيع في عمارات الطبي الدور السادس",
+      "deal": "بيع",
+      "category": "شقة",
+      "location": "طرابلس الفرناج",
+      "price": 210000,
+      "currency": "د.ل",
+      "phone": "0914664430",
+      "ownerName": "هيثم / عمارة 207",
+      "ownerPhone": "0944665083",
+      "description": "شقه للبيع في عمارات الطبيه الدور السادس شقه نظيفه بحاله ممتازه مكوناتها ثلاث غرف وصاله صغيره وحمام ومطبخ وبلكونه السعر 210 الف دينار",
+      "images": [],
+      "closedStatus": "",
+      "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
+      "createdAt": "2026-12-31T12:09:24.138Z",
+      "displayDate": "2026-12-31",
+      "displayTime": "02:09 PM"
+    },
     {
       "id": "prop-1798287899249-hrt9",
       "code": "TAB-0053",
