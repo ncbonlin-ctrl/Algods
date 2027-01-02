@@ -1,7 +1,29 @@
 {
-  "syncVersion": 1798891021385,
-  "updatedAt": "2027-01-02T11:57:02.775Z",
+  "syncVersion": 1798891189562,
+  "updatedAt": "2027-01-02T11:59:49.759Z",
   "properties": [
+    {
+      "id": "prop-1798891189558-h4eu",
+      "code": "TAB-0055",
+      "title": "طرابلس قرب جزيرة الفرناج",
+      "deal": "بيع",
+      "category": "منزل",
+      "location": "طرابلس الفرناج",
+      "price": 750000,
+      "currency": "د.ل",
+      "phone": "0914664430",
+      "ownerName": "رمضان القرقوطي",
+      "ownerPhone": "0935777339",
+      "description": "عرض اليوم حصري في منطقة الفرناج\nمنزل قرب الساليطة ومصحة طرابلس مساحة الأرض 144 متر دورين وملحق يحتاج تشطيب السعر 750 البيع كاش به شهادة عقارية سند قطعي للملكية..",
+      "images": [],
+      "closedStatus": "",
+      "investorDeal": false,
+      "pinnedRank": 0,
+      "pinnedAt": 0,
+      "createdAt": "2027-01-02T11:59:49.556Z",
+      "displayDate": "2027-01-02",
+      "displayTime": "01:59 PM"
+    },
     {
       "id": "prop-1798718964142-o9a8",
       "code": "TAB-0054",
